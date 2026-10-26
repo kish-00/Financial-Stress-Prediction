@@ -1,0 +1,202 @@
+# Zindi Financial Stress Prediction Challenge — Baseline
+
+Reproducible baseline for the Zindi **Financial Stress Prediction Challenge (October Edition)**:
+predict `liquidity_stress_next_30d` (binary) for each customer from 6 months of
+mobile-money transaction history. Output is a probability per `ID`.
+
+---
+
+## 1. Competition context
+
+| Item | Value |
+|---|---|
+| Objective | Predict P(customer experiences financial stress in next 30 days) |
+| Train rows | 40,000 |
+| Test rows  | 30,000 |
+| Target rate | 15 % positive |
+| Metric (public) | `0.6 * LogLoss + 0.4 * (1 - ROC-AUC)` |
+| Per-row features | 184 raw columns, expanded to 707 engineered features |
+| Key constraint | Probabilities only — **no thresholding / rounding**; open-source libs only; max 10 submissions/day, 200 total |
+
+---
+
+## 2. Repository layout
+
+```
+zindi_financial_stress_baseline/
+├── README.md                       <- this file
+├── code/
+│   └── baseline_model.py           <- end-to-end pipeline (FE + CV + ensemble + submit)
+├── data/                           <- competition source data
+│   ├── Train.csv
+│   ├── Test.csv
+│   ├── SampleSubmission.csv
+│   ├── data_dictionary.csv
+│   └── StarterNotebook.ipynb
+└── outputs/                        <- generated artifacts
+    ├── submission_baseline.csv         <- LightGBM 5-fold (preferred)
+    ├── submission_baseline_folds3.csv  <- LGB+XGB ensemble, 3-fold
+    ├── oof_baseline.csv                <- out-of-fold predictions (for stacking)
+    ├── oof_baseline_folds3.csv
+    ├── cv_metrics.json
+    └── cv_metrics_folds3.json
+```
+
+---
+
+## 3. Reproduce
+
+```bash
+# (1) LightGBM 5-fold baseline — ~4 min — produces submission_baseline.csv
+python code/baseline_model.py
+
+# (2) Full LGB+XGB ensemble, 3 folds — ~6 min — produces submission_baseline_folds3.csv
+N_SPLITS=3 python code/baseline_model.py
+
+# (3) LightGBM-only quick sanity check (skips XGBoost)
+SKIP_XGB=1 python code/baseline_model.py
+```
+
+Environment tested: Python 3.x with `lightgbm==4.5.0`, `xgboost==2.1.3`,
+`scikit-learn==1.5.2`, `pandas`, `numpy`. All seeds fixed (`SEED=42`).
+
+Data paths inside `baseline_model.py` are absolute (`/home/z/my-project/upload/`
+and `/home/z/my-project/download/`); edit `DATA_DIR` and `OUT_DIR` constants at
+the top of the file to relocate.
+
+---
+
+## 4. Feature engineering summary
+
+For each row the raw CSV provides 6-month snapshots (M1=most recent, M6=oldest)
+across 7 transaction categories × 4 metrics. We add the following:
+
+1. **Per-category × per-metric 6-month aggregates** — `sum6, mean6, std6, max6,
+   m1, m6, wma` (weighted moving average, weights 6→1), `recent_minus_old`,
+   `m1_share`, `zero_months`.
+2. **Balance trends** — `mean6, std6, min6, max6, recent_minus_old,
+   recent_minus_old_pct` over the six monthly `daily_avg_bal` values.
+3. **Cross-category aggregates** — per-month total volume/value, 6-month totals,
+   inflow (`received + deposit + transfer_from_bank`), outflow
+   (`mm_send + withdraw + paybill + merchantpay`), and `net_flow` features.
+4. **`log1p` transforms** on all heavy-tailed monetary features
+   (`total_value`, `highest_amount`, `wma`, `sum6`, `mean6`, `max6`).
+5. **Categorical handling** — kept as `category` dtype for LightGBM, plus
+   integer codes (`_code` suffix) for XGBoost.
+
+Final feature matrix: 707 numeric features.
+
+---
+
+## 5. Modeling approach
+
+- **Cross-validation:** stratified K-fold (no time column available per row — each
+  row is itself a 6-month aggregate), `shuffle=True`, `random_state=42`.
+- **LightGBM** — `objective=binary`, `lr=0.05`, `num_leaves=31`,
+  `min_data_in_leaf=30`, `feature_fraction=0.8`, `bagging_fraction=0.8`,
+  `lambda_l2=1.0`, early stopping at 60 rounds, max 1500 rounds.
+- **XGBoost** — `binary:logistic`, `lr=0.05`, `max_depth=6`,
+  `min_child_weight=5`, `subsample=0.8`, `colsample_bytree=0.7`,
+  `reg_lambda=1.0`, early stopping at 40 rounds, max 600 rounds.
+- **Ensemble** — grid search over `w` in 21 steps; final prediction =
+  `w * lgb + (1-w) * xgb` chosen by OOF logloss.
+- **No `scale_pos_weight`** — important because LogLoss is calibration-sensitive;
+  reweighting would inflate AUC but worsen logloss.
+
+---
+
+## 6. Cross-validation results
+
+| Variant | CV LogLoss | CV AUC | Notes |
+|---|---|---|---|
+| LightGBM (5 folds) | **0.2700** | **0.8892** | preferred submission |
+| LGB + XGB ensemble (3 folds) | 0.2721 | 0.8875 | `w_lgb = 0.70` |
+
+Per-fold LightGBM logloss ranged 0.265 – 0.275, indicating stable CV.
+
+---
+
+## 7. Submission format
+
+Both `submission_baseline.csv` and `submission_baseline_folds3.csv` match
+`SampleSubmission.csv` exactly:
+- shape = `(30000, 2)`, columns = `ID, Target`
+- IDs match `SampleSubmission.csv` exactly
+- probabilities are floats in `(0, 1)` — no rounding, no thresholding
+
+Predicted probability mean (≈ 0.14) is close to the train base rate (0.15),
+indicating reasonable calibration.
+
+---
+
+## 8. Suggested next iterations
+
+1. **Hyperparameter tuning** — Optuna sweep over `num_leaves`,
+   `min_data_in_leaf`, `learning_rate`, regularization.
+2. **Add diversity** — CatBoost and LogisticRegression-on-engineered-features
+   for ensemble variance reduction.
+3. **Feature selection** — drop low-gain features via LightGBM importance.
+4. **Target encoding** for high-cardinality categoricals like
+   `region × segment × earning_pattern`.
+5. **Stacking** — train a meta-LR on `outputs/oof_*.csv`.
+6. **Adversarial validation** — verify train/test distribution alignment so
+   CV rank is a reliable proxy for leaderboard rank.
+
+---
+
+## 9. Reproducibility checklist
+
+- [x] Single seed (`SEED=42`) used for `numpy`, `random`, LightGBM, XGBoost,
+      `StratifiedKFold`.
+- [x] Deterministic CV split (`shuffle=True, random_state=42`).
+- [x] All outputs saved as CSV/JSON.
+- [x] No external pre-trained models.
+- [x] No automated ML frameworks (AutoML, TPOT, etc.).
+- [x] Submission contains probabilities only — no thresholds or rounding.
+
+---
+
+# v2 improvements (score iteration)
+
+## What was done
+
+| Step | Script | Result |
+|---|---|---|
+| Adversarial validation | `code/adv_validation.py` | Adv AUC = **0.5057** — train/test aligned, stratified CV is a trustworthy proxy |
+| Feature audit | `code/adv_validation.py` | 32 zero-gain + 161 tiny-gain (<0.01%) features; top signal = balance/net-flow block |
+| LGB tuning (optuna) | `code/tune_lgb.py` | best: lr=0.049, leaves=25, min_data=138, ff=0.69, bf=0.88, l1=0.06, l2=0.04 |
+| Diversified CV models | `code/cv_model.py` | LGB-tuned 0.2686, CatBoost 0.2723, XGB 0.2771, LGB-base 0.2700 (OOF logloss) |
+| Blending | `code/blend_v2.py` | prob-blend 0.26665, logit-blend 0.26647, **nested logistic stack 0.26337 (winner)** |
+
+## Score progression (OOF logloss / AUC)
+
+| Version | LogLoss | AUC | Method |
+|---|---|---|---|
+| v1 baseline | 0.2700 | 0.8892 | LightGBM 5-fold |
+| v2 single tuned | 0.2686 | 0.8905 | tuned LightGBM 5-fold |
+| **v2 stacked (final)** | **0.2634** | **0.8931** | logistic stack on 4 model logits |
+
+## Pipeline for v2
+
+```bash
+python3 code/cv_model.py --model lgb --folds 5 --tag lgb_base   # baseline LGB
+python3 code/cv_model.py --model lgb --folds 5 --tag lgb_tuned --params outputs/lgb_best_params.json
+python3 code/cv_model.py --model cat --folds 3 --tag cat_f3
+python3 code/cv_model.py --model xgb --folds 3 --tag xgb_f3
+python3 code/blend_v2.py                                        # -> submission_v2.csv
+```
+
+## Key learnings
+
+1. **No `scale_pos_weight`** — LogLoss is calibration-sensitive; self-calibrating models win.
+2. **Nested stacking is honest** — the meta-LR is fit out-of-fold, so 0.26337 is a
+   trustworthy estimate (unlike in-sample stacking which showed an inflated 0.263).
+3. **XGBoost adds nothing here** — weakest and highly correlated with LGB; gets ~zero
+   stack weight. Drop it in future iterations to save compute.
+4. **CatBoost is the best diversity source** — symmetric trees on the same features.
+5. Prune the 32 zero-gain features for faster runs (no accuracy loss expected).
+
+## Final submission file
+
+`outputs/submission_v2.csv` — 30,000 rows, row order matches SampleSubmission.csv exactly,
+probabilities in (0.0009, 0.9984), mean 0.1548 (base rate 0.15 — well calibrated).

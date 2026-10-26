@@ -1,0 +1,128 @@
+{
+  "adversarial_auc": 0.5056568287500001,
+  "zero_gain_features": 32,
+  "tiny_gain_features": 161,
+  "features_to_95pct_gain": 353,
+  "top30": [
+    {
+      "feature": "bal_recent_minus_old_pct",
+      "gain_pct": 4.914391598800945
+    },
+    {
+      "feature": "m3_daily_avg_bal",
+      "gain_pct": 4.674454135947934
+    },
+    {
+      "feature": "m2_daily_avg_bal",
+      "gain_pct": 4.592407449486831
+    },
+    {
+      "feature": "m2_inflow_value",
+      "gain_pct": 4.177116239421136
+    },
+    {
+      "feature": "m4_daily_avg_bal",
+      "gain_pct": 4.158051252900055
+    },
+    {
+      "feature": "m5_daily_avg_bal",
+      "gain_pct": 4.130431961457995
+    },
+    {
+      "feature": "m3_inflow_value",
+      "gain_pct": 3.9199798725655537
+    },
+    {
+      "feature": "m1_inflow_value",
+      "gain_pct": 3.618790273649056
+    },
+    {
+      "feature": "m2_net_flow_value",
+      "gain_pct": 3.204692641395076
+    },
+    {
+      "feature": "m3_net_flow_value",
+      "gain_pct": 3.183450476410933
+    },
+    {
+      "feature": "m1_net_flow_value",
+      "gain_pct": 3.0980435072455217
+    },
+    {
+      "feature": "bal_recent_minus_old",
+      "gain_pct": 1.8173076139136881
+    },
+    {
+      "feature": "bal_std6",
+      "gain_pct": 1.6503679987196476
+    },
+    {
+      "feature": "deposit_total_value_m1_share",
+      "gain_pct": 0.7983228857431145
+    },
+    {
+      "feature": "withdraw_total_value_sum6",
+      "gain_pct": 0.7714555429904176
+    },
+    {
+      "feature": "m5_withdraw_volume",
+      "gain_pct": 0.6936691233179954
+    },
+    {
+      "feature": "bal_max6",
+      "gain_pct": 0.6817401608353134
+    },
+    {
+      "feature": "deposit_total_value_recent_minus_old",
+      "gain_pct": 0.6749970618664568
+    },
+    {
+      "feature": "m4_net_flow_value",
+      "gain_pct": 0.6461748193722815
+    },
+    {
+      "feature": "x_90_d_activity_rate",
+      "gain_pct": 0.6415655459376726
+    },
+    {
+      "feature": "m5_withdraw_highest_amount",
+      "gain_pct": 0.6124507616210809
+    },
+    {
+      "feature": "m5_net_flow_value",
+      "gain_pct": 0.605308803519168
+    },
+    {
+      "feature": "m4_withdraw_highest_amount",
+      "gain_pct": 0.5642527901064615
+    },
+    {
+      "feature": "m6_withdraw_volume",
+      "gain_pct": 0.5535539408336796
+    },
+    {
+      "feature": "m4_withdraw_total_value",
+      "gain_pct": 0.5467121408371003
+    },
+    {
+      "feature": "m6_withdraw_highest_amount",
+      "gain_pct": 0.5369793433527921
+    },
+    {
+      "feature": "m1_daily_avg_bal",
+      "gain_pct": 0.5308116872248753
+    },
+    {
+      "feature": "m6_inflow_value",
+      "gain_pct": 0.5283961996264324
+    },
+    {
+      "feature": "m5_inflow_value",
+      "gain_pct": 0.49899881689010817
+    },
+    {
+      "feature": "m5_withdraw_total_value",
+      "gain_pct": 0.47363853286106883
+    }
+  ]
+}

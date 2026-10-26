@@ -1,0 +1,20 @@
+{
+  "method": "C_nested_stack",
+  "oof_logloss": 0.26336720367831207,
+  "oof_auc": 0.8931114656862744,
+  "candidates": {
+    "A_prob_blend": 0.26664916372487174,
+    "B_logit_blend": 0.2664749579956067,
+    "C_nested_stack": 0.26336720367831207
+  },
+  "detail": {
+    "coefs": {
+      "lgb_tuned": 0.46462350109722844,
+      "lgb_base": 0.3087520014051813,
+      "cat_f3": 0.4523828285403261,
+      "xgb_f3": -0.031629403351806376
+    },
+    "intercept": 0.3950370863801878,
+    "space": "logit_stack"
+  }
+}
