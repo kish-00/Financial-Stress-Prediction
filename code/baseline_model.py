@@ -29,8 +29,8 @@ warnings.filterwarnings("ignore")
 # Configuration
 # ----------------------------------------------------------------------
 SEED = 42
-DATA_DIR = Path("/home/kish/Documents/projects/Zindi/Financial Stress Prediction Challenge (October Edition)/Data")
-OUT_DIR  = Path("/home/kish/Documents/projects/Zindi/Financial Stress Prediction Challenge (October Edition)/zindi_financial_stress_baseline/outputs")
+DATA_DIR = Path("/home/z/my-project/upload")
+OUT_DIR  = Path("/home/z/my-project/download")
 OUT_DIR.mkdir(parents=True, exist_ok=True)
 
 TARGET = "liquidity_stress_next_30d"

@@ -1,0 +1,15 @@
+{
+  "cv_logloss_sub": 0.2770362271277184,
+  "params": {
+    "learning_rate": 0.048823703907672884,
+    "num_leaves": 25,
+    "min_data_in_leaf": 138,
+    "feature_fraction": 0.6917630434914993,
+    "bagging_fraction": 0.8770141706699814,
+    "lambda_l1": 0.05723735067553354,
+    "lambda_l2": 0.03882064450899376,
+    "min_gain_to_split": 0.05462356954265757
+  },
+  "n_trials": 9,
+  "budget_s": 500.0
+}

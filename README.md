@@ -153,3 +153,50 @@ indicating reasonable calibration.
 - [x] No external pre-trained models.
 - [x] No automated ML frameworks (AutoML, TPOT, etc.).
 - [x] Submission contains probabilities only — no thresholds or rounding.
+
+---
+
+# v2 improvements (score iteration)
+
+## What was done
+
+| Step | Script | Result |
+|---|---|---|
+| Adversarial validation | `code/adv_validation.py` | Adv AUC = **0.5057** — train/test aligned, stratified CV is a trustworthy proxy |
+| Feature audit | `code/adv_validation.py` | 32 zero-gain + 161 tiny-gain (<0.01%) features; top signal = balance/net-flow block |
+| LGB tuning (optuna) | `code/tune_lgb.py` | best: lr=0.049, leaves=25, min_data=138, ff=0.69, bf=0.88, l1=0.06, l2=0.04 |
+| Diversified CV models | `code/cv_model.py` | LGB-tuned 0.2686, CatBoost 0.2723, XGB 0.2771, LGB-base 0.2700 (OOF logloss) |
+| Blending | `code/blend_v2.py` | prob-blend 0.26665, logit-blend 0.26647, **nested logistic stack 0.26337 (winner)** |
+
+## Score progression (OOF logloss / AUC)
+
+| Version | LogLoss | AUC | Method |
+|---|---|---|---|
+| v1 baseline | 0.2700 | 0.8892 | LightGBM 5-fold |
+| v2 single tuned | 0.2686 | 0.8905 | tuned LightGBM 5-fold |
+| **v2 stacked (final)** | **0.2634** | **0.8931** | logistic stack on 4 model logits |
+
+## Pipeline for v2
+
+```bash
+python3 code/cv_model.py --model lgb --folds 5 --tag lgb_base   # baseline LGB
+python3 code/cv_model.py --model lgb --folds 5 --tag lgb_tuned --params outputs/lgb_best_params.json
+python3 code/cv_model.py --model cat --folds 3 --tag cat_f3
+python3 code/cv_model.py --model xgb --folds 3 --tag xgb_f3
+python3 code/blend_v2.py                                        # -> submission_v2.csv
+```
+
+## Key learnings
+
+1. **No `scale_pos_weight`** — LogLoss is calibration-sensitive; self-calibrating models win.
+2. **Nested stacking is honest** — the meta-LR is fit out-of-fold, so 0.26337 is a
+   trustworthy estimate (unlike in-sample stacking which showed an inflated 0.263).
+3. **XGBoost adds nothing here** — weakest and highly correlated with LGB; gets ~zero
+   stack weight. Drop it in future iterations to save compute.
+4. **CatBoost is the best diversity source** — symmetric trees on the same features.
+5. Prune the 32 zero-gain features for faster runs (no accuracy loss expected).
+
+## Final submission file
+
+`outputs/submission_v2.csv` — 30,000 rows, row order matches SampleSubmission.csv exactly,
+probabilities in (0.0009, 0.9984), mean 0.1548 (base rate 0.15 — well calibrated).
