@@ -27,7 +27,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--model", default="lgb",
                     choices=["lgb", "cat", "xgb", "hgb", "logreg",
-                             "lgbreg", "catreg", "hgbreg"])
+                             "lgbreg", "catreg", "hgbreg", "mlp"])
     ap.add_argument("--level", type=int, default=3, choices=[1, 2, 3])
     ap.add_argument("--folds", type=int, default=5)
     ap.add_argument("--seed", type=int, default=P.SEED)
@@ -89,6 +89,10 @@ def main():
         Xt = P.as_numeric(Xt, cat_cols)
         fp = M.hgb_reg_fp(params, cat_cols=None if args.no_native_cats else cat_cols,
                           seed=args.seed)
+    elif args.model == "mlp":
+        X = P.as_numeric(X, cat_cols)
+        Xt = P.as_numeric(Xt, cat_cols)
+        fp = M.mlp_fp(params, seed=args.seed)
     else:
         X = P.as_numeric(X, cat_cols)
         Xt = P.as_numeric(Xt, cat_cols)

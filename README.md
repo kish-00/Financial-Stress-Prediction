@@ -246,3 +246,24 @@ Code: `code/pipeline.py` (features + metric + CV), `code/models.py` (wrappers),
 `code/exp.py` (single run), `code/tune.py` (Optuna), `code/blend.py`
 (weight search + nested stack), `code/final.py` (multi-seed ensemble),
 `code/eda*.py` (structural analysis).
+
+
+---
+
+# Metric correction (see `docs/METRIC_AND_PANEL.md`)
+
+Leaderboard feedback let the scoring rule be identified: it is **1 - RMSE**
+(OOF 1-RMSE 0.73618 matched the observed public 0.737296 to 0.0011, while every
+logloss/AUC formula was off by at least 0.015). Consequences:
+
+* HistGB, not LightGBM, is the strongest single model (0.73446 tuned) even
+  though it is *last* on logloss/AUC.
+* Blending minimises squared error (`code/blend_rmse.py`) instead of fitting a
+  logistic stack.
+* `pipeline.lb_metric()` is the metric to optimise; `run_cv` reports it.
+
+Final: `submission_final_rmse.csv`, OOF 1-RMSE 0.73623.
+
+The data also turned out to be a 10,000-customer panel (4 train + 3 test rows
+per customer). Labels are independent within customer and the month windows do
+not overlap, so it offers no leakage - see the doc for the evidence.

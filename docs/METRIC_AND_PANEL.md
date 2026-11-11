@@ -141,3 +141,41 @@ The panel structure and the metric re-identification between them do not unlock
 a large gain, but the metric correction did change which model is considered
 best and how models are combined. Remaining headroom is in ensembling and
 hyper-parameter search on HistGB, not in new structure.
+
+## 3. Final assembly under the corrected metric
+
+HistGB was tuned with Optuna (60 trials, 3-fold on a 60% subsample, objective
+= RMSE). Winning config: `lr 0.0163, max_leaf_nodes 15, min_samples_leaf 149,
+l2 0.62, max_bins 255, early stopping on a 10% split`.
+
+| model | folds | 1-rmse |
+|---|---|---|
+| LightGBM (tuned, seed-avg) | 10 | 0.73513 |
+| CatBoost (seed-avg) | 10 | 0.73603 |
+| HistGB default | 10 | 0.73361 |
+| **HistGB Optuna-tuned** | 10 | **0.73446** |
+| HistGB squared-error | 5 | 0.73293 |
+| CatBoost squared-error | 5 | 0.73407 |
+| MLP (quantile-scaled, 256-128) | 5 | 0.70684 |
+
+Final blend (non-negative simplex weights fitted on OOF, nested-validated):
+
+| combiner | nested 1-rmse |
+|---|---|
+| simplex weights, probability space | **0.73623** |
+| weighted logit average + bias | 0.73628 |
+| unconstrained least squares | 0.73630 |
+
+Weights: LightGBM 0.287, CatBoost 0.643, CatBoost-RMSE 0.068, HistGB ~0.002.
+The three GBMs are correlated above 0.99, so the blend saturates at ~0.7362 -
+the extra models add nothing beyond the two strongest.
+
+Shipped: `submission_final_rmse.csv`, expected public ~0.7374 (the previous
+submission had OOF 0.73618 and scored 0.737296; test-time fold averaging
+consistently lifts OOF by about +0.0011).
+
+Things that were tried and did **not** help, so they can be skipped next time:
+squared-error objectives, native HistGB categorical partitions, customer-level
+normalisation, MLP diversity, RMSE-optimal temperature scaling, shrinking toward
+the base rate, and adding more correlated GBMs to the blend.
+

@@ -86,6 +86,8 @@ def main():
     ap.add_argument("--tag", default="blend_rmse")
     ap.add_argument("--folds", type=int, default=5)
     ap.add_argument("--write", action="store_true")
+    ap.add_argument("--combiner", default="auto",
+                    choices=["auto", "prob", "logit", "lin"])
     args = ap.parse_args()
 
     _, _, y, _, _, _ = P.build_features(level=1)
@@ -114,7 +116,7 @@ def main():
         results[name] = P.lb_metric(y, oof)
         print(f"  {name:6s} nested 1-rmse={results[name]:.5f}")
 
-    best = max(results, key=results.get)
+    best = max(results, key=results.get) if args.combiner == "auto" else args.combiner
     print(f"\nbest combiner: {best} (1-rmse={results[best]:.5f})")
 
     # refit the winner on all rows for the test prediction
