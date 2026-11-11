@@ -30,12 +30,13 @@ optuna.logging.set_verbosity(optuna.logging.WARNING)
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--model", default="lgb", choices=["lgb", "cat"])
+    ap.add_argument("--model", default="lgb", choices=["lgb", "cat", "hgb"])
     ap.add_argument("--trials", type=int, default=15)
     ap.add_argument("--budget", type=int, default=2400, help="seconds")
     ap.add_argument("--subsample", type=float, default=0.6)
     ap.add_argument("--folds", type=int, default=3)
     ap.add_argument("--level", type=int, default=3)
+    ap.add_argument("--metric", default="rmse", choices=["rmse", "comp"])
     args = ap.parse_args()
 
     X, Xt, y, _, _, meta = P.build_features(level=args.level)
@@ -70,6 +71,18 @@ def main():
                 max_bin=trial.suggest_categorical("max_bin", [127, 255]),
                 n_estimators=3000,
             )
+        elif args.model == "hgb":
+            params = dict(
+                learning_rate=trial.suggest_float("learning_rate", 0.015, 0.12, log=True),
+                max_leaf_nodes=trial.suggest_int("max_leaf_nodes", 15, 127, log=True),
+                min_samples_leaf=trial.suggest_int("min_samples_leaf", 20, 200),
+                l2_regularization=trial.suggest_float("l2_regularization", 1e-3, 50.0, log=True),
+                max_bins=trial.suggest_categorical("max_bins", [63, 127, 255]),
+                max_iter=2000,
+                early_stopping=True,
+                validation_fraction=0.1,
+                n_iter_no_change=30,
+            )
         else:
             params = dict(
                 learning_rate=trial.suggest_float("learning_rate", 0.015, 0.08, log=True),
@@ -87,10 +100,15 @@ def main():
         for tr, va in skf.split(Xs, ys):
             if args.model == "lgb":
                 fp = M.lgb_fp(params, cat_cols=cat_cols, seed=P.SEED)
+            elif args.model == "hgb":
+                fp = M.hgb_fp(params, cat_cols=cat_cols, seed=P.SEED)
             else:
                 fp = M.cat_fp(params, cat_cols=cat_cols, seed=P.SEED)
             p_va, _, _ = fp(Xs.iloc[tr], ys[tr], Xs.iloc[va], ys[va], X_dummy, 0)
-            sc, ll, auc = P.comp_metric(ys[va], p_va)
+            if args.metric == "rmse":
+                sc = 1.0 - P.lb_metric(ys[va], p_va)   # minimise RMSE
+            else:
+                sc, _, _ = P.comp_metric(ys[va], p_va)
             scores.append(sc)
             if time.time() - t0 > args.budget:
                 break

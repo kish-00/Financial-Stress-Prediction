@@ -1,0 +1,7 @@
+{
+  "learning_rate": 0.020525209418444348,
+  "max_leaf_nodes": 24,
+  "min_samples_leaf": 39,
+  "l2_regularization": 0.1608951396350143,
+  "max_bins": 255
+}

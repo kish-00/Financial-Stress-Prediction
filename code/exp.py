@@ -25,7 +25,9 @@ import pipeline as P
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--model", default="lgb", choices=["lgb", "cat", "xgb", "hgb", "logreg"])
+    ap.add_argument("--model", default="lgb",
+                    choices=["lgb", "cat", "xgb", "hgb", "logreg",
+                             "lgbreg", "catreg", "hgbreg"])
     ap.add_argument("--level", type=int, default=3, choices=[1, 2, 3])
     ap.add_argument("--folds", type=int, default=5)
     ap.add_argument("--seed", type=int, default=P.SEED)
@@ -69,14 +71,32 @@ def main():
     elif args.model == "hgb":
         X = P.as_numeric(X, cat_cols)
         Xt = P.as_numeric(Xt, cat_cols)
-        fp = M.hgb_fp(params, seed=args.seed)
+        fp = M.hgb_fp(params, cat_cols=None if args.no_native_cats else cat_cols,
+                      seed=args.seed)
+    elif args.model == "lgbreg":
+        if args.no_native_cats:
+            X = P.as_numeric(X, cat_cols)
+            Xt = P.as_numeric(Xt, cat_cols)
+            fp = M.lgb_reg_fp(params, cat_cols=None, seed=args.seed)
+        else:
+            fp = M.lgb_reg_fp(params, cat_cols=cat_cols, seed=args.seed)
+    elif args.model == "catreg":
+        X = P.as_strings(X, cat_cols)
+        Xt = P.as_strings(Xt, cat_cols)
+        fp = M.cat_reg_fp(params, cat_cols=cat_cols, seed=args.seed)
+    elif args.model == "hgbreg":
+        X = P.as_numeric(X, cat_cols)
+        Xt = P.as_numeric(Xt, cat_cols)
+        fp = M.hgb_reg_fp(params, cat_cols=None if args.no_native_cats else cat_cols,
+                          seed=args.seed)
     else:
         X = P.as_numeric(X, cat_cols)
         Xt = P.as_numeric(Xt, cat_cols)
         fp = M.logreg_fp(seed=args.seed)
 
     res = P.run_cv(tag, fp, X, y, Xt, n_splits=args.folds, seed=args.seed)
-    print(f"[{tag}] score={res['score']:.5f} logloss={res['logloss']:.5f} auc={res['auc']:.5f}")
+    print(f"[{tag}] score={res['score']:.5f} logloss={res['logloss']:.5f} "
+          f"auc={res['auc']:.5f} 1-rmse={res['lb']:.5f}")
 
 
 if __name__ == "__main__":

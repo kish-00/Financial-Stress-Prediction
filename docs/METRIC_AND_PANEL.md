@@ -1,0 +1,143 @@
+# Metric identification and panel structure
+
+Two things were established empirically after the first leaderboard feedback.
+Both matter more than any further feature engineering.
+
+## 1. The leaderboard metric is `1 - RMSE`
+
+Earlier work optimised
+
+```
+comp_metric = 0.6 * LogLoss + 0.4 * (1 - ROC_AUC)
+```
+
+That was a guess. Once a submission score came back it could be tested. The
+shipped model (`submission_final.csv`) had these out-of-fold statistics:
+
+| quantity | OOF value |
+|---|---|
+| logloss | 0.23178 |
+| AUC | 0.91949 |
+| Brier | 0.06960 |
+| RMSE | 0.26382 |
+
+and scored **0.737296136** on the public board. Candidate formulas evaluated on
+the same OOF predictions:
+
+| candidate | value | distance to the observed 0.73730 |
+|---|---|---|
+| **1 - RMSE** | **0.73618** | **0.00112** |
+| 0.5·(1-logloss) + 0.5·(1-RMSE) | 0.75220 | 0.01490 |
+| 1 - logloss | 0.76822 | 0.03092 |
+| 0.6·(1-logloss) + 0.4·AUC | 0.82873 | 0.09143 |
+| AUC | 0.91949 | 0.18219 |
+
+`1 - RMSE` is the only candidate within sampling noise, and the residual
++0.0011 is the expected direction: the submitted test predictions are averaged
+over fold models, so their RMSE is slightly better than the single-model OOF
+predictions it is compared against.
+
+Consequences, all of which change the modelling:
+
+* The right offline target is `P.lb_metric` (`1 - RMSE`), now reported by
+  `run_cv` next to the old composite.
+* **LightGBM was not the best model.** Ranked by the real metric on identical
+  5-fold OOF predictions:
+
+  | model | 1-rmse |
+  |---|---|
+  | HistGB | **0.73277** |
+  | LightGBM | 0.73381 |
+  | CatBoost | 0.73580 |
+
+  HistGB is *last* on logloss/AUC and *first* on RMSE. It also trains in 160 s
+  vs 600 s+ for LightGBM.
+* Model combination must minimise squared error, not logloss. `code/blend_rmse.py`
+  fits three combiners (simplex weights in probability space, weighted logit
+  average with bias, unconstrained least squares) under an outer CV, and picks
+  the best by `1 - RMSE`.
+* Post-processing tuned for RMSE gave nothing: nested MSE-optimal temperature
+  scaling moved the score by +0.0001, and shrinking toward the base rate hurt.
+
+### Why training with a squared-error objective did not help
+
+`lgbreg` / `catreg` / `hgbreg` wrappers optimise L2 on the 0/1 target directly
+(the Brier-score gradient). Results were flat:
+
+| run | 5-fold 1-rmse |
+|---|---|
+| HistGB, logloss | 0.73277 |
+| HistGB, squared error | 0.73293 |
+| LightGBM, squared error | 0.73367 |
+| CatBoost, squared error | 0.73407 |
+
+The labels are binary, so any well-regularised fit is pulled to the same
+conditional mean; only the loss's tail weighting differs, and that is handled
+by early stopping.
+
+### Where the remaining error lives
+
+Squared error by decile of predicted risk (current stack, Brier 0.0696):
+
+| decile | mean pred | observed rate | share of total SSE |
+|---|---|---|---|
+| 0-5 | 0.004-0.046 | 0.002-0.051 | 13.1% |
+| 6 | 0.084 | 0.098 | 12.6% |
+| 7 | 0.167 | 0.173 | 20.3% |
+| 8 | 0.355 | 0.351 | 31.8% |
+| 9 | 0.788 | 0.776 | 21.1% |
+
+Calibration is right everywhere; the error is pure discrimination noise in the
+0.1-0.8 band. There is no cheap win in the tails.
+
+## 2. The data is a 10,000-customer panel
+
+Hashing the eight profile columns (`arpu, age, gender, region, smartphone,
+segment, earning_pattern, x_90_d_activity_rate`):
+
+```
+train rows: 40,000     unique profiles: 10,000     rows per profile: exactly 4
+test  rows: 30,000     all 30,000 fall inside a train profile group
+```
+
+Every profile column is constant within a group, while the behavioural columns
+are not — i.e. the profile is a customer key and each row is a different
+observation period of the same customer (4 in train, 3 in test).
+
+This looks like the exploitable structure of the challenge. It is not:
+
+* **Labels do not persist.** Distribution of the per-customer stress rate over
+  the 4 train rows:
+
+  | stressed rows of 4 | 0 | 1 | 2 | 3 | 4 |
+  |---|---|---|---|---|---|
+  | observed | 5260 | 3629 | 973 | 127 | 11 |
+  | binomial(4, 0.15) | 5220 | 3684 | 975 | 115 | 5 |
+
+  Independence across periods, so a customer's train labels say nothing about
+  its test rows beyond the base rate (and the AUC of a customer's historical
+  stress rate on its own rows is ~0.5).
+* **The month windows do not overlap.** Across all 120,000 ordered
+  within-customer row pairs there is not a single exact 1-month or 2-month shift
+  match in the balance series, so the panel cannot be stitched into one long
+  timeline and there is no "future row" that reveals the target window.
+
+The one legitimate use of the panel is transductive normalisation: a
+customer-level statistic over its 7 rows uses features only, never labels, so
+it is available at prediction time. `code/exp_cust.py` adds within-customer
+z-scores and deviations for balances and flows, built over train+test together:
+
+| run | 5-fold 1-rmse |
+|---|---|
+| HistGB v3 | 0.73277 |
+| HistGB v3 + customer-normalised features | 0.73256 |
+
++0.0002 — noise. The customer's own scale is already implied by the
+within-row `r3/o3` ratios.
+
+## Conclusion
+
+The panel structure and the metric re-identification between them do not unlock
+a large gain, but the metric correction did change which model is considered
+best and how models are combined. Remaining headroom is in ensembling and
+hyper-parameter search on HistGB, not in new structure.

@@ -1,0 +1,20 @@
+{
+  "tag": "blend_rmse_all",
+  "combiner": "lin",
+  "runs": [
+    "lgb_seedavg",
+    "cat_seedavg",
+    "hgb_v3_f10",
+    "hgbreg_v3",
+    "lgbreg_v3",
+    "catreg_v3",
+    "hgb_cat_v3"
+  ],
+  "one_minus_rmse": 0.7362675560259397,
+  "all": {
+    "prob": 0.7362320251666683,
+    "logit": 0.7362474627322013,
+    "lin": 0.7362675560259397
+  },
+  "test_mean": 0.15317247108199317
+}

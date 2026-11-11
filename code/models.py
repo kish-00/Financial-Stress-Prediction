@@ -160,12 +160,100 @@ def hgb_fp(params: dict | None = None, cat_cols: list[str] | None = None,
         random_state=seed,
     )
     p.update(params or {})
+    if cat_cols:
+        # native categorical partitions instead of treating the codes as ordinal
+        p["categorical_features"] = [str(c) for c in cat_cols]
 
     def fp(X_tr, y_tr, X_va, y_va, X_te, fold):
         model = HistGradientBoostingClassifier(**p)
         model.fit(X_tr, y_tr)
         p_va = model.predict_proba(X_va)[:, 1]
         p_te = model.predict_proba(X_te)[:, 1]
+        return p_va, p_te, {"n_iter": int(model.n_iter_)}
+
+    return fp
+
+
+# --------------------------------------------------------------------------- #
+# Squared-error variants — the leaderboard metric is 1 - RMSE, so these
+# optimise the scoring rule directly instead of logloss.
+# --------------------------------------------------------------------------- #
+def lgb_reg_fp(params: dict | None = None, cat_cols: list[str] | None = None,
+               early_stopping: int = 100, seed: int = 42):
+    import lightgbm as lgb
+
+    p = dict(DEFAULT_LGB)
+    p.update(objective="regression", metric="rmse")
+    p.update(params or {})
+    p["random_state"] = seed
+
+    def fp(X_tr, y_tr, X_va, y_va, X_te, fold):
+        model = lgb.LGBMRegressor(**p)
+        fit_kw = {}
+        if cat_cols:
+            fit_kw["categorical_feature"] = cat_cols
+        model.fit(
+            X_tr, y_tr.astype(float),
+            eval_set=[(X_va, y_va.astype(float))],
+            callbacks=[lgb.early_stopping(early_stopping, verbose=False)],
+            **fit_kw,
+        )
+        p_va = np.clip(model.predict(X_va), 0.0, 1.0)
+        p_te = np.clip(model.predict(X_te), 0.0, 1.0)
+        return p_va, p_te, {"best_iter": int(model.best_iteration_)}
+
+    return fp
+
+
+def cat_reg_fp(params: dict | None = None, cat_cols: list[str] | None = None,
+               early_stopping: int = 100, seed: int = 42):
+    from catboost import CatBoostRegressor
+
+    p = dict(DEFAULT_CAT)
+    p.update(loss_function="RMSE", eval_metric="RMSE")
+    p.update(params or {})
+    p["random_seed"] = seed
+
+    def fp(X_tr, y_tr, X_va, y_va, X_te, fold):
+        model = CatBoostRegressor(**p)
+        model.fit(
+            X_tr, y_tr.astype(float),
+            cat_features=cat_cols or [],
+            eval_set=(X_va, y_va.astype(float)),
+            early_stopping_rounds=early_stopping,
+            verbose=False,
+        )
+        p_va = np.clip(model.predict(X_va), 0.0, 1.0)
+        p_te = np.clip(model.predict(X_te), 0.0, 1.0)
+        return p_va, p_te, {"best_iter": int(model.get_best_iteration())}
+
+    return fp
+
+
+def hgb_reg_fp(params: dict | None = None, cat_cols: list[str] | None = None,
+               seed: int = 42):
+    from sklearn.ensemble import HistGradientBoostingRegressor
+
+    p = dict(
+        loss="squared_error",
+        max_iter=500,
+        learning_rate=0.06,
+        max_leaf_nodes=31,
+        min_samples_leaf=40,
+        l2_regularization=1.0,
+        early_stopping=True,
+        validation_fraction=0.1,
+        random_state=seed,
+    )
+    p.update(params or {})
+    if cat_cols:
+        p["categorical_features"] = [str(c) for c in cat_cols]
+
+    def fp(X_tr, y_tr, X_va, y_va, X_te, fold):
+        model = HistGradientBoostingRegressor(**p)
+        model.fit(X_tr, y_tr.astype(float))
+        p_va = np.clip(model.predict(X_va), 0.0, 1.0)
+        p_te = np.clip(model.predict(X_te), 0.0, 1.0)
         return p_va, p_te, {"n_iter": int(model.n_iter_)}
 
     return fp
