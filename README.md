@@ -200,3 +200,49 @@ python3 code/blend_v2.py                                        # -> submission_
 
 `outputs/submission_v2.csv` — 30,000 rows, row order matches SampleSubmission.csv exactly,
 probabilities in (0.0009, 0.9984), mean 0.1548 (base rate 0.15 — well calibrated).
+
+---
+
+# v3 improvements (structural feature engineering) — see `docs/V3_NOTES.md`
+
+## The key insight
+
+Signal is **not** in the 6-month averages. Univariate AUC by month shows the
+label depends on a **recent (M1-M3) vs older (M4-M6)** contrast:
+
+| series | M1 | M2 | M3 | M4 | M5 | M6 |
+|---|---|---|---|---|---|---|
+| `daily_avg_bal` | .561 | .562 | .561 | .515 | .513 | .517 |
+| `deposit_total_value` | .569 | .572 | .572 | .509 | .516 | .513 |
+| `withdraw_total_value` | .518 | .513 | .514 | .547 | .536 | .542 |
+
+The best single engineered feature, `bal_r3 / bal_o3` (mean balance M1-M3 over
+mean balance M4-M6), reaches **AUC 0.726** on its own; `inflow_r3 / outflow_r3`
+reaches 0.719. v3 therefore adds a systematic window-statistic block for every
+series (`r3`/`o3` level, difference, ratio, relative change, plus an `r2`/`o4`
+variant) together with coverage and runway ratios.
+
+## Score progression (OOF, 5-fold, seed 42)
+
+| run | features | score ↓ | logloss | AUC |
+|---|---|---|---|---|
+| LightGBM v1 baseline | 707 | 0.2067 | 0.2706 | 0.8893 |
+| LightGBM v2 | 979 | 0.1829 | 0.2452 | 0.9104 |
+| CatBoost v2 | 979 | 0.1812 | 0.2428 | 0.9111 |
+| LightGBM v3 | 1211 | 0.1750 | 0.2362 | 0.9168 |
+| CatBoost v3 | 1211 | 0.1720 | 0.2327 | 0.9190 |
+| stacked (v3) | 1211 | **0.1718** | 0.2323 | 0.9190 |
+
+`score = 0.6*LogLoss + 0.4*(1-ROC_AUC)` (lower is better). The v1 row
+reproduces the original baseline exactly, which validates the harness.
+
+## Reproduce
+
+```bash
+./run_all.sh     # creates .venv, runs 5-fold LGB + CatBoost, stacks, writes submission
+```
+
+Code: `code/pipeline.py` (features + metric + CV), `code/models.py` (wrappers),
+`code/exp.py` (single run), `code/tune.py` (Optuna), `code/blend.py`
+(weight search + nested stack), `code/final.py` (multi-seed ensemble),
+`code/eda*.py` (structural analysis).

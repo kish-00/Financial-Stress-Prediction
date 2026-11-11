@@ -1,0 +1,110 @@
+"""
+Optuna hyper-parameter search on the level-3 feature set.
+
+Tunes on a stratified subsample (default 60%) with 3 folds and early stopping to
+keep each trial cheap, then reports the best config.  The winning params are
+evaluated on the full 5-fold CV by `exp.py`.
+
+    python code/tune.py --model lgb --trials 20 --budget 2400
+    python code/tune.py --model cat --trials 12 --budget 3600
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import sys
+import time
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+
+import numpy as np
+import optuna
+from sklearn.model_selection import StratifiedKFold, train_test_split
+
+import models as M
+import pipeline as P
+
+optuna.logging.set_verbosity(optuna.logging.WARNING)
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--model", default="lgb", choices=["lgb", "cat"])
+    ap.add_argument("--trials", type=int, default=15)
+    ap.add_argument("--budget", type=int, default=2400, help="seconds")
+    ap.add_argument("--subsample", type=float, default=0.6)
+    ap.add_argument("--folds", type=int, default=3)
+    ap.add_argument("--level", type=int, default=3)
+    args = ap.parse_args()
+
+    X, Xt, y, _, _, meta = P.build_features(level=args.level)
+    cat_cols = meta["cat_cols"]
+    if args.model == "cat":
+        X = P.as_strings(X, cat_cols)
+    else:
+        X = P.as_numeric(X, cat_cols)
+
+    if args.subsample < 1.0:
+        Xs, _, ys, _ = train_test_split(
+            X, y, train_size=args.subsample, stratify=y, random_state=P.SEED
+        )
+    else:
+        Xs, ys = X, y
+    X_dummy = Xs.iloc[:5]  # same feature space as Xs (test preds unused while tuning)
+    print(f"tuning on {len(ys)} rows, {X.shape[1]} features", flush=True)
+
+    t0 = time.time()
+    skf = StratifiedKFold(n_splits=args.folds, shuffle=True, random_state=P.SEED)
+
+    def objective(trial):
+        if args.model == "lgb":
+            params = dict(
+                learning_rate=trial.suggest_float("learning_rate", 0.01, 0.06, log=True),
+                num_leaves=trial.suggest_int("num_leaves", 16, 128, log=True),
+                min_child_samples=trial.suggest_int("min_child_samples", 20, 200),
+                subsample=trial.suggest_float("subsample", 0.6, 1.0),
+                colsample_bytree=trial.suggest_float("colsample_bytree", 0.3, 1.0),
+                reg_alpha=trial.suggest_float("reg_alpha", 1e-3, 5.0, log=True),
+                reg_lambda=trial.suggest_float("reg_lambda", 1e-3, 10.0, log=True),
+                max_bin=trial.suggest_categorical("max_bin", [127, 255]),
+                n_estimators=3000,
+            )
+        else:
+            params = dict(
+                learning_rate=trial.suggest_float("learning_rate", 0.015, 0.08, log=True),
+                depth=trial.suggest_int("depth", 5, 9),
+                l2_leaf_reg=trial.suggest_float("l2_leaf_reg", 0.5, 20.0, log=True),
+                random_strength=trial.suggest_float("random_strength", 0.5, 5.0, log=True),
+                bagging_temperature=trial.suggest_float("bagging_temperature", 0.0, 1.5),
+                border_count=trial.suggest_categorical("border_count", [128, 254]),
+                rsm=trial.suggest_float("rsm", 0.3, 1.0),
+                one_hot_max_size=trial.suggest_categorical("one_hot_max_size", [2, 16, 64]),
+                iterations=2500,
+            )
+
+        scores = []
+        for tr, va in skf.split(Xs, ys):
+            if args.model == "lgb":
+                fp = M.lgb_fp(params, cat_cols=cat_cols, seed=P.SEED)
+            else:
+                fp = M.cat_fp(params, cat_cols=cat_cols, seed=P.SEED)
+            p_va, _, _ = fp(Xs.iloc[tr], ys[tr], Xs.iloc[va], ys[va], X_dummy, 0)
+            sc, ll, auc = P.comp_metric(ys[va], p_va)
+            scores.append(sc)
+            if time.time() - t0 > args.budget:
+                break
+        return float(np.mean(scores))
+
+    study = optuna.create_study(direction="minimize")
+    study.optimize(objective, n_trials=args.trials, timeout=args.budget)
+
+    print(f"\nbest value: {study.best_value:.5f}")
+    print(f"best params: {json.dumps(study.best_params, indent=2)}")
+    out = P.OUT_DIR / f"best_params_{args.model}_v{args.level}.json"
+    out.write_text(json.dumps(study.best_params, indent=2))
+    print(f"-> {out}")
+
+
+if __name__ == "__main__":
+    main()

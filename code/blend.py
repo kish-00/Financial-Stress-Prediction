@@ -93,14 +93,14 @@ def search_weights(mats: np.ndarray, y: np.ndarray, mode: str = "logit",
 
 def nested_stack(oofs: np.ndarray, y: np.ndarray, n_splits: int = 5, seed: int = P.SEED):
     """Logistic stack on logits with an outer CV -> honest score + test preds."""
-    Z = to_logit(oofs)
+    Z = to_logit(oofs).T  # (n_samples, n_models)
     skf = StratifiedKFold(n_splits=n_splits, shuffle=True, random_state=seed)
     oof = np.zeros(len(y))
     coefs = []
     for tr, va in skf.split(Z, y):
         m = LogisticRegression(C=1.0, max_iter=2000)
-        m.fit(Z[:, tr], y[tr])
-        oof[va] = m.predict_proba(Z[:, va])[:, 1]
+        m.fit(Z[tr], y[tr])
+        oof[va] = m.predict_proba(Z[va])[:, 1]
         coefs.append((m.coef_[0], m.intercept_[0]))
     return oof, coefs
 
@@ -147,8 +147,8 @@ def main():
         for name, (c, b) in zip(args.runs, coefs):
             print(f"    {name:16s} coef={np.round(c, 4)} intercept={b:.4f}")
         # full-data stack for the test predictions
-        Z = to_logit(oofs)
-        Zt = to_logit(tests)
+        Z = to_logit(oofs).T
+        Zt = to_logit(tests).T
         m = LogisticRegression(C=1.0, max_iter=2000)
         m.fit(Z, y)
         test_pred = m.predict_proba(Zt)[:, 1]

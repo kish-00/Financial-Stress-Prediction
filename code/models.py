@@ -106,7 +106,7 @@ def cat_fp(params: dict | None = None, cat_cols: list[str] | None = None,
 # --------------------------------------------------------------------------- #
 DEFAULT_XGB = dict(
     objective="binary:logistic",
-    n_estimators=2000,
+    n_estimators=1500,
     learning_rate=0.03,
     max_depth=6,
     min_child_weight=5,
@@ -115,6 +115,7 @@ DEFAULT_XGB = dict(
     reg_lambda=1.0,
     reg_alpha=0.05,
     tree_method="hist",
+    early_stopping_rounds=100,
     n_jobs=4,
     random_state=42,
 )
@@ -166,6 +167,43 @@ def hgb_fp(params: dict | None = None, cat_cols: list[str] | None = None,
         p_va = model.predict_proba(X_va)[:, 1]
         p_te = model.predict_proba(X_te)[:, 1]
         return p_va, p_te, {"n_iter": int(model.n_iter_)}
+
+    return fp
+
+
+# --------------------------------------------------------------------------- #
+# MLP (neural net) — diversity source, needs scaled inputs
+# --------------------------------------------------------------------------- #
+def mlp_fp(params: dict | None = None, seed: int = 42):
+    from sklearn.compose import TransformedTargetRegressor  # noqa: F401
+    from sklearn.neural_network import MLPClassifier
+    from sklearn.pipeline import make_pipeline
+    from sklearn.preprocessing import QuantileTransformer
+
+    p = dict(
+        hidden_layer_sizes=(256, 128),
+        activation="relu",
+        alpha=1e-3,
+        batch_size=512,
+        learning_rate_init=1e-3,
+        max_iter=120,
+        early_stopping=True,
+        n_iter_no_change=10,
+        validation_fraction=0.1,
+        random_state=seed,
+    )
+    p.update(params or {})
+
+    def fp(X_tr, y_tr, X_va, y_va, X_te, fold):
+        model = make_pipeline(
+            QuantileTransformer(n_quantiles=1000, output_distribution="normal",
+                                subsample=50_000, random_state=seed),
+            MLPClassifier(**p),
+        )
+        model.fit(X_tr, y_tr)
+        p_va = model.predict_proba(X_va)[:, 1]
+        p_te = model.predict_proba(X_te)[:, 1]
+        return p_va, p_te, {}
 
     return fp
 
