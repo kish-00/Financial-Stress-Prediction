@@ -16,7 +16,7 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-BUILD = "2026-11-12.1"
+BUILD = "2026-11-12.2"
 HERE = Path(__file__).resolve().parent
 
 MARKDOWN_HEAD = """# Financial Stress Prediction — Colab runner (GPU)
@@ -80,8 +80,23 @@ def run(cmd: str) -> str:
         return ""
 
 print(f"python   : {run('python -V')}")
-print(f"RAM      : {os.cpu_count()} cores, "
-      f"{round(int(open('/proc/meminfo').read().split('MemTotal')[1].split()[0])/1e6,1) if os.path.exists('/proc/meminfo') else '?'} GB")
+
+def ram_gb() -> str:
+    """Total RAM in GB, read line by line.
+
+    /proc/meminfo lines look like 'MemTotal:       7479332 kB', so splitting
+    the whole file on 'MemTotal' and taking the next token yields ':' - parse
+    the line instead.
+    """
+    try:
+        for line in open("/proc/meminfo"):
+            if line.startswith("MemTotal:"):
+                return f"{int(line.split()[1]) / 1e6:.1f}"
+    except Exception:
+        pass
+    return "?"
+
+print(f"RAM      : {os.cpu_count()} cores, {ram_gb()} GB")
 print(f"disk     : {shutil.disk_usage('/content').free/1e9:.0f} GB free")
 
 try:
@@ -112,7 +127,9 @@ else:
 
 CLONE = '''# ------------------------------------------------------------------ repository
 # Private repository: cloned over HTTPS with a read-only, repo-scoped token
-# stored as a Colab secret named GH_TOKEN (same secret as the GenAI project).
+# stored as a Colab secret named GH_TOKEN.  The token must be scoped to THIS
+# repository (Contents: read) - a token minted for another project will not
+# clone it.
 
 import pathlib, sys, re
 
@@ -314,13 +331,25 @@ TUNING = '''# ------------------------------------------------------------------
 # HistGB params are worse than the defaults on the full 10-fold (0.73446 vs
 # 0.73361).  These searches use full data and the RMSE objective.
 
-import subprocess
+import subprocess, shutil
 
 def tune(model: str, trials: int, budget: int, subsample: float = 1.0):
+    """Optuna search on GPU.
+
+    The result is copied to Drive as well as to the clone, because the clone
+    is wiped on every session start: without the Drive copy, a session that
+    dies after the search would throw away up to 45 minutes of tuning.
+    """
     suffix = "_gpu"
-    dest = pathlib.Path(f"{WORK_DIR}/outputs/best_params_{model}_v3_interact{suffix}.json")
+    name = f"best_params_{model}_v3_interact{suffix}.json"
+    dest = pathlib.Path(f"{WORK_DIR}/outputs/{name}")
+    drive_copy = OUT / name
+    if drive_copy.exists():
+        print(f"[skip] {name} (already on Drive)")
+        return
     if dest.exists():
-        print(f"[skip] {dest.name}")
+        shutil.copy(dest, drive_copy)
+        print(f"[skip] {name} (recovered from the clone)")
         return
     cmd = (f"cd {WORK_DIR} && .venv/bin/python -W ignore code/tune.py --model {model} "
            f"--trials {trials} --budget {budget} --subsample {subsample} "
@@ -335,6 +364,10 @@ def tune(model: str, trials: int, budget: int, subsample: float = 1.0):
     print((out.stdout or "")[-2500:])
     if out.returncode != 0:
         print(out.stderr[-2500:])
+        return
+    if dest.exists():
+        shutil.copy(dest, drive_copy)
+        print(f"[saved]  {name} -> {drive_copy}")
     print(f"[tuning] {model} finished in {time.time()-t0:.0f}s")
 
 
@@ -345,19 +378,29 @@ if "tune_xgb" in JOBS:
     tune("xgb", trials=60, budget=2700, subsample=1.0)
 
 # ---- best_gpu: run whatever was just tuned at the full fold count -------- #
+def tuned_params(model: str) -> dict | None:
+    """The tuned params, from Drive first (a session restart wipes the clone)."""
+    name = f"best_params_{model}_v3_interact_gpu.json"
+    for p in (OUT / name, pathlib.Path(f"{WORK_DIR}/outputs/{name}")):
+        if p.exists():
+            return json.loads(p.read_text())
+    return None
+
 if "best_gpu" in JOBS:
-    if pathlib.Path(f"{WORK_DIR}/outputs/best_params_cat_v3_interact_gpu.json").exists():
-        p = json.loads(pathlib.Path(
-            f"{WORK_DIR}/outputs/best_params_cat_v3_interact_gpu.json").read_text())
+    p = tuned_params("cat")
+    if p:
         p["iterations"] = CAT_ITERS
         train("cat_tuned_gpu_s42", lambda s: M.cat_gpu_fp(p, cat_cols=cat_cols, seed=s),
               FOLDS, 42, prepare=as_cat)
-    if pathlib.Path(f"{WORK_DIR}/outputs/best_params_xgb_v3_interact_gpu.json").exists():
-        p = json.loads(pathlib.Path(
-            f"{WORK_DIR}/outputs/best_params_xgb_v3_interact_gpu.json").read_text())
+    else:
+        print("[skip] cat: no tuned params yet")
+    p = tuned_params("xgb")
+    if p:
         p = dict(n_estimators=XGB_ITERS, early_stopping_rounds=100, **p)
         train("xgb_tuned_gpu_s42", lambda s: M.xgb_fp(p, seed=s, gpu=ON_GPU),
               FOLDS, 42, prepare=as_num)
+    else:
+        print("[skip] xgb: no tuned params yet")
 
 print()
 print("tuning done." if JOBS else "nothing to do.")
@@ -373,7 +416,9 @@ from sklearn.model_selection import StratifiedKFold
 
 _, _, y_full, _, _, _ = P.build_features(level=1)
 
-runs = sorted(OUT.glob("cv_*.npz"))
+# cv_gpu_blend.npz is this cell's own output from a previous run - it is a
+# blend, not a member, and blending it into itself would corrupt the result.
+runs = [f for f in sorted(OUT.glob("cv_*.npz")) if f.stem != "cv_gpu_blend"]
 names, oofs, tests = [], [], []
 for f in runs:
     z = np.load(f)
@@ -393,29 +438,33 @@ if oofs:
         oof = np.zeros(len(y_full))
         for tr, va in skf.split(Pm, y_full):
             if name == "prob":
-                w = BR.fit_prob(Pm[tr], y_full[tr]); oof[va] = np.clip(Pm[va] @ w, 0, 1)
+                w = BR.fit_prob(Pm[tr], y_full[tr]); oof[va] = BR.safe_clip(Pm[va] @ w)
             elif name == "logit":
                 w, b = BR.fit_logit(Zm[tr], y_full[tr]); oof[va] = expit(Zm[va] @ w + b)
             elif name == "lin":
-                w, b = BR.fit_lin(Pm[tr], y_full[tr]); oof[va] = np.clip(Pm[va] @ w + b, 0, 1)
+                w, b = BR.fit_lin(Pm[tr], y_full[tr]); oof[va] = BR.safe_clip(Pm[va] @ w + b)
             else:
-                m = BR.fit_gbm(Zm[tr], y_full[tr]); oof[va] = np.clip(m.predict(Zm[va]), 0, 1)
+                m = BR.fit_gbm(Zm[tr], y_full[tr]); oof[va] = BR.safe_clip(m.predict(Zm[va]))
         scores[name] = P.lb_metric(y_full, oof)
         blended[name] = oof
-    best_name = max(scores, key=scores.get)
+    # the same rule the local pipeline uses: prefer the robust combiner
+    # (simplex weights) unless a more flexible one wins by more than the
+    # margin.  Picking the raw maximum would ship a combiner that only edged
+    # ahead by noise.
+    best_name = BR.choose_combiner(scores)
     blend_score = scores[best_name]
     print()
     print("  combiner scores: " + "  ".join(f"{k}={v:.5f}" for k, v in scores.items()))
     print(f"  -> best={best_name}  1-rmse={blend_score:.5f}")
 
     if best_name == "prob":
-        w = BR.fit_prob(Pm, y_full); test_pred = np.clip(Pt @ w, 0, 1)
+        w = BR.fit_prob(Pm, y_full); test_pred = BR.safe_clip(Pt @ w)
     elif best_name == "logit":
         w, b = BR.fit_logit(Zm, y_full); test_pred = expit(Zt @ w + b)
     elif best_name == "lin":
-        w, b = BR.fit_lin(Pm, y_full); test_pred = np.clip(Pt @ w + b, 0, 1)
+        w, b = BR.fit_lin(Pm, y_full); test_pred = BR.safe_clip(Pt @ w + b)
     else:
-        m = BR.fit_gbm(Zm, y_full); test_pred = np.clip(m.predict(Zt), 0, 1)
+        m = BR.fit_gbm(Zm, y_full); test_pred = BR.safe_clip(m.predict(Zt))
 
     np.savez_compressed(OUT / "cv_gpu_blend.npz", oof=blended[best_name], test=test_pred)
 
@@ -429,7 +478,7 @@ if oofs:
                      key=lambda t: -t[1])
     best_single = singles[0][0]
     i = names.index(best_single)
-    best_test = np.clip(tests[i], 0, 1)
+    best_test = BR.safe_clip(tests[i])
     pd.DataFrame({"ID": sample["ID"].to_numpy(), "Target": best_test}).to_csv(
         OUT / "submission_gpu_single.csv", index=False)
     print(f"  -> submission_gpu_single.csv ({best_single}, 1-rmse={singles[0][1]:.5f})")
