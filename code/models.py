@@ -179,6 +179,11 @@ def cat_gpu_fp(params: dict | None = None, cat_cols: list[str] | None = None,
     GPU restrictions that matter here: `rsm` is not supported for the RMSE
     objective on some builds and Ordered boosting is capped by dataset size, so
     the wrapper falls back to Plain / rsm=1.0 rather than failing the run.
+
+    If the runtime has no usable CUDA device, every GPU attempt fails with a
+    cuda_manager error, so the last candidate runs on CPU.  The notebook
+    promises a CPU fallback, and without this the job runner dies on the
+    first CatBoost job.
     """
     from catboost import CatBoostClassifier
 
@@ -194,6 +199,8 @@ def cat_gpu_fp(params: dict | None = None, cat_cols: list[str] | None = None,
         cand.append({"boosting_type": "Plain", "rsm": 1.0})
         if len(X_tr) > 50_000:
             cand.insert(0, {})
+        # last resort: this runtime has no GPU (or it is unusable)
+        cand.append({"task_type": "CPU", "rsm": 1.0})
         last_err = None
         for override in cand:
             q = dict(p)

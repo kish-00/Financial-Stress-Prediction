@@ -355,6 +355,12 @@ gate — so for practical purposes they are the same model. The shipped
 candidate is the three-member set: simplest of the four, best point estimate,
 and its weights are stable (0.456 / 0.341 / 0.203).
 
+One caveat that applies to every member: the boosters early-stop on their own
+validation fold, so their OOF scores carry a small optimism. The bias is
+*uniform* — the same pattern in every wrapper, local and GPU — which is what
+keeps the members comparable with each other, and the observed LB offset
+(OOF 0.73618 → public 0.737296) covers it.
+
 `submission_v6blend.csv` is that blend. The combiner is the simplex in
 probability space (`prob`); `lin` is 0.00005 behind it, inside the margin, so
 the robust combiner is kept.
