@@ -16,7 +16,7 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-BUILD = "2026-11-12.2"
+BUILD = "2026-11-12.3"
 HERE = Path(__file__).resolve().parent
 
 MARKDOWN_HEAD = """# Financial Stress Prediction — Colab runner (GPU)
@@ -144,9 +144,14 @@ assert TOKEN, "add a Colab secret named GH_TOKEN (fine-grained, Contents: read o
 import subprocess
 subprocess.run(["rm", "-rf", WORK_DIR], check=False)
 
-# keep the token out of the clone URL where it would show in error messages
+# keep the token out of the clone URL where it would show in error messages.
+# The username must be the account that owns the repository: GitHub only
+# accepts "oauth2" as the username for classic/OAuth tokens, and a
+# fine-grained PAT presented that way is rejected with "Write access to
+# repository not granted".
+GITHUB_USER = REPO.split("/")[0]
 with open("/root/.git-credentials", "w") as fh:
-    fh.write("https://oauth2:" + TOKEN + "@github.com\\n")
+    fh.write(f"https://{GITHUB_USER}:" + TOKEN + "@github.com\n")
 os.chmod("/root/.git-credentials", 0o600)
 run("git config --global credential.helper store")
 
