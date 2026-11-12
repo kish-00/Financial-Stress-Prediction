@@ -79,6 +79,19 @@ def fit_lin(Pmat, y):
     return th[:-1], th[-1]
 
 
+def fit_gbm(Z, y, seed: int = 42):
+    """Non-linear stack: small HistGB on the base-model logits."""
+    from sklearn.ensemble import HistGradientBoostingRegressor
+
+    model = HistGradientBoostingRegressor(
+        loss="squared_error", max_iter=300, learning_rate=0.05,
+        max_leaf_nodes=8, min_samples_leaf=200, l2_regularization=1.0,
+        early_stopping=True, validation_fraction=0.1, random_state=seed,
+    )
+    model.fit(Z, y.astype(float))
+    return model
+
+
 def main():
     global _Y
     ap = argparse.ArgumentParser()
@@ -87,7 +100,7 @@ def main():
     ap.add_argument("--folds", type=int, default=5)
     ap.add_argument("--write", action="store_true")
     ap.add_argument("--combiner", default="auto",
-                    choices=["auto", "prob", "logit", "lin"])
+                    choices=["auto", "prob", "logit", "lin", "gbm"])
     args = ap.parse_args()
 
     _, _, y, _, _, _ = P.build_features(level=1)
@@ -101,7 +114,7 @@ def main():
     skf = StratifiedKFold(n_splits=args.folds, shuffle=True, random_state=7)
     results = {}
 
-    for name in ["prob", "logit", "lin"]:
+    for name in ["prob", "logit", "lin", "gbm"]:
         oof = np.zeros(len(y))
         for tr, va in skf.split(Pm, y):
             if name == "prob":
@@ -110,9 +123,12 @@ def main():
             elif name == "logit":
                 w, b = fit_logit(Zm[tr], y[tr])
                 oof[va] = expit(Zm[va] @ w + b)
-            else:
+            elif name == "lin":
                 w, b = fit_lin(Pm[tr], y[tr])
                 oof[va] = np.clip(Pm[va] @ w + b, 0, 1)
+            else:
+                m = fit_gbm(Zm[tr], y[tr])
+                oof[va] = np.clip(m.predict(Zm[va]), 0, 1)
         results[name] = P.lb_metric(y, oof)
         print(f"  {name:6s} nested 1-rmse={results[name]:.5f}")
 
@@ -128,6 +144,10 @@ def main():
         w, b = fit_logit(Zm, y)
         test_pred = expit(Zt @ w + b)
         params = {"weights": w.tolist(), "bias": b}
+    elif best == "gbm":
+        m = fit_gbm(Zm, y)
+        test_pred = np.clip(m.predict(Zt), 0, 1)
+        params = {"stack": "hgb-on-logits"}
     else:
         w, b = fit_lin(Pm, y)
         test_pred = np.clip(Pt @ w + b, 0, 1)

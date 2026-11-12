@@ -38,7 +38,8 @@ import pandas as pd
 
 import pipeline as P
 
-FAMILIES = ["runway", "shock", "recency", "regime", "segment", "interact", "flags"]
+FAMILIES = ["runway", "shock", "recency", "regime", "segment", "interact", "flags",
+            "timing", "custagg"]
 
 # features used for the segment-relative normalisation (B5)
 SEGMENT_KEYS = [
@@ -335,7 +336,19 @@ def fam_interact(df: pd.DataFrame, top_cols: list[str] | None = None) -> pd.Data
     if top_cols is None:
         f = P.OUT_DIR / "top_feats.json"
         top_cols = json.loads(f.read_text())["top"] if f.exists() else []
-    top_cols = [c for c in top_cols if c in df.columns][:20]
+    # keep only numeric columns (categorical combos need their integer code)
+    cols = []
+    for c in top_cols:
+        if c not in df.columns:
+            continue
+        if str(df[c].dtype) == "category":
+            code = c + "_code"
+            if code in df.columns:
+                df[code] = df[code].astype(np.float64)
+                cols.append(code)
+            continue
+        cols.append(c)
+    top_cols = cols[:20]
     if len(top_cols) < 2:
         return df
     for i in range(len(top_cols)):
@@ -344,9 +357,111 @@ def fam_interact(df: pd.DataFrame, top_cols: list[str] | None = None) -> pd.Data
             va = df[a].to_numpy(dtype=np.float64)
             vb = df[b].to_numpy(dtype=np.float64)
             df[f"b6_{a}_x_{b}"] = va * vb
-            # ratio of two positive features
-            if np.nanmin(np.abs(va)) >= 0 and np.nanmin(np.abs(vb)) >= 0:
+            # ratio of two non-negative features
+            if np.isfinite(va).all() and np.isfinite(vb).all() and va.min() >= 0 and vb.min() >= 0:
                 df[f"b6_{a}_r_{b}"] = _safe_div(va + 1.0, vb + 1.0)
+    return df
+
+
+def fam_timing(df: pd.DataFrame) -> pd.DataFrame:
+    """B8 - cash-timing mismatch and composite liquidity indices.
+
+    v3 compares *same-window* ratios (inflow vs outflow inside M1-M3).  A
+    customer can also be squeezed by a timing mismatch: money arrived during
+    M4-M6 and is being spent during M1-M3.  These cross-window features and a
+    few composite indices express that directly.
+    """
+    inflow = np.column_stack([
+        df[[f"m{i}_{c}_total_value" for c in P.INFLOW_CATS]].sum(axis=1).to_numpy(float)
+        for i in range(1, 7)
+    ])
+    outflow = np.column_stack([
+        df[[f"m{i}_{c}_total_value" for c in P.OUTFLOW_CATS]].sum(axis=1).to_numpy(float)
+        for i in range(1, 7)
+    ])
+    bal = _mon(df, "daily_avg_bal")
+    net = inflow - outflow
+
+    inf_r3, inf_o3 = inflow[:, :3].sum(1), inflow[:, 3:].sum(1)
+    out_r3, out_o3 = outflow[:, :3].sum(1), outflow[:, 3:].sum(1)
+    bal_r3, bal_o3 = bal[:, :3].mean(1), bal[:, 3:].mean(1)
+
+    df["b8_cum_net_r3_over_bal"] = _safe_div(net[:, :3].sum(1), bal_r3)
+    df["b8_cum_net_o3_over_bal"] = _safe_div(net[:, 3:].sum(1), bal_o3)
+    df["b8_mismatch_in_old_spend_new"] = _safe_div(inf_o3 - out_r3, bal_r3)
+    df["b8_mismatch_in_new_spend_old"] = _safe_div(inf_r3 - out_o3, bal_r3)
+    df["b8_inflow_o3_over_outflow_r3"] = _safe_div(inf_o3, out_r3)
+    df["b8_inflow_r3_over_outflow_o3"] = _safe_div(inf_r3, out_o3)
+    df["b8_net_r3_over_bal_o3"] = _safe_div(net[:, :3].sum(1), bal_o3)
+    df["b8_net_o3_over_bal_r3"] = _safe_div(net[:, 3:].sum(1), bal_r3)
+
+    # worst single-month net flow relative to the recent balance
+    df["b8_min_net_m1m3_over_bal"] = _safe_div(net[:, :3].min(axis=1), bal_r3)
+    df["b8_min_net_m4m6_over_bal"] = _safe_div(net[:, 3:].min(axis=1), bal_r3)
+
+    # composite indices (z-scored, label-free, computed on train+test)
+    def z(v):
+        v = np.asarray(v, dtype=np.float64)
+        s = v.std()
+        return (v - v.mean()) / (s if s > 0 else 1.0)
+
+    idx_bal = z(np.log((bal_r3 + 1.0) / (bal_o3 + 1.0)))
+    idx_flow = z(np.log((inf_r3 + 1.0) / (out_r3 + 1.0)))
+    idx_cover = z(_safe_div(bal_r3 + inf_r3, out_r3))
+    df["b8_idx_stress"] = -(idx_bal + idx_flow)
+    df["b8_idx_stress_bal"] = -idx_bal
+    df["b8_idx_stress_flow"] = -idx_flow
+    df["b8_idx_cover"] = idx_cover
+    df["b8_idx_stress_mix"] = -(0.5 * idx_bal + 0.5 * idx_flow) + 0.25 * idx_cover
+    return df
+
+
+def fam_custagg(df: pd.DataFrame) -> pd.DataFrame:
+    """B9 - customer-level aggregates of the key features (label-free).
+
+    The data is a 10,000-customer panel: every customer contributes 4 train
+    and 3 test rows.  A customer's rows are independent draws (labels are
+    independent, ICC ~0.007), but they share latent characteristics, so the
+    *customer mean* of a noisy row-level quantity is a less noisy estimate of
+    that customer's typical behaviour than the single row is.
+
+    These aggregates are computed over train+test together (features only, no
+    labels) and are therefore available for every row at prediction time.
+
+    Note this is *not* redundant with the earlier deviation/z-score features:
+    a tree cannot reconstruct `mean = value - deviation` by splitting, so the
+    aggregate has to be supplied explicitly.
+    """
+    prof = ["arpu", "age", "gender", "region", "smartphone", "segment",
+            "earning_pattern", "x_90_d_activity_rate"]
+    key = pd.factorize(pd.util.hash_pandas_object(df[prof], index=False).to_numpy())[0]
+    df = df.copy()
+    df["_ckey"] = key
+
+    keys = [c for c in [
+        "bal_r3_over_o3", "inflow_r3_over_outflow_r3", "runway_months_r3",
+        "net_r3_over_bal_r3", "funds_cover_r3", "bal_r3", "bal_r3_over_arpu",
+        "bal_r3_pct_change", "inflow_r3_pct_change", "bal_cv", "bal_std6",
+        "total_value_6m", "bal_mean6", "inflow_r3", "outflow_r3",
+        "b1_net_over_arpu_r3", "b1_gross_over_arpu_r3", "b2_consecutive_declines",
+        "x_90_d_activity_rate", "arpu",
+    ] if c in df.columns]
+
+    grouped = df.groupby("_ckey")
+    for c in keys:
+        g = grouped[c]
+        df[f"b9_{c}_cmean"] = g.transform("mean")
+        df[f"b9_{c}_cmedian"] = g.transform("median")
+        df[f"b9_{c}_cmax"] = g.transform("max")
+        df[f"b9_{c}_cmin"] = g.transform("min")
+        df[f"b9_{c}_cstd"] = g.transform("std").fillna(0.0)
+    # customer-level relative position of this row
+    for c in keys:
+        mu = df[f"b9_{c}_cmean"].to_numpy()
+        sd = df[f"b9_{c}_cstd"].to_numpy().copy()
+        sd[sd == 0] = np.nan
+        df[f"b9_{c}_cz"] = ((df[c].to_numpy(dtype=np.float64) - mu) / sd).fillna(0.0)
+    df = df.drop(columns=["_ckey"])
     return df
 
 
@@ -388,6 +503,10 @@ def build_features_v4(families: list[str] | None = None, level: int = 3,
             both = fam_segment(both)
         elif fam == "flags":
             both = fam_flags(both)
+        elif fam == "timing":
+            both = fam_timing(both)
+        elif fam == "custagg":
+            both = fam_custagg(both)
         elif fam == "interact":
             before = set(both.columns)
             both = fam_interact(both, top_cols)

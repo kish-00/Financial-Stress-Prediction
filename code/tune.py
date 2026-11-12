@@ -73,27 +73,29 @@ def main():
             )
         elif args.model == "hgb":
             params = dict(
-                learning_rate=trial.suggest_float("learning_rate", 0.015, 0.12, log=True),
-                max_leaf_nodes=trial.suggest_int("max_leaf_nodes", 15, 127, log=True),
-                min_samples_leaf=trial.suggest_int("min_samples_leaf", 20, 200),
-                l2_regularization=trial.suggest_float("l2_regularization", 1e-3, 50.0, log=True),
+                learning_rate=trial.suggest_float("learning_rate", 0.008, 0.08, log=True),
+                max_leaf_nodes=trial.suggest_int("max_leaf_nodes", 8, 63, log=True),
+                min_samples_leaf=trial.suggest_int("min_samples_leaf", 20, 400),
+                l2_regularization=trial.suggest_float("l2_regularization", 1e-3, 100.0, log=True),
                 max_bins=trial.suggest_categorical("max_bins", [63, 127, 255]),
-                max_iter=2000,
+                max_features=trial.suggest_float("max_features", 0.3, 1.0),
+                max_iter=1500,
                 early_stopping=True,
                 validation_fraction=0.1,
-                n_iter_no_change=30,
+                n_iter_no_change=20,
             )
         else:
             params = dict(
-                learning_rate=trial.suggest_float("learning_rate", 0.015, 0.08, log=True),
-                depth=trial.suggest_int("depth", 5, 9),
-                l2_leaf_reg=trial.suggest_float("l2_leaf_reg", 0.5, 20.0, log=True),
-                random_strength=trial.suggest_float("random_strength", 0.5, 5.0, log=True),
-                bagging_temperature=trial.suggest_float("bagging_temperature", 0.0, 1.5),
-                border_count=trial.suggest_categorical("border_count", [128, 254]),
+                learning_rate=trial.suggest_float("learning_rate", 0.01, 0.07, log=True),
+                depth=trial.suggest_int("depth", 4, 10),
+                l2_leaf_reg=trial.suggest_float("l2_leaf_reg", 0.5, 30.0, log=True),
+                random_strength=trial.suggest_float("random_strength", 0.0, 5.0),
+                bagging_temperature=trial.suggest_float("bagging_temperature", 0.0, 2.0),
+                border_count=trial.suggest_categorical("border_count", [64, 128, 254]),
                 rsm=trial.suggest_float("rsm", 0.3, 1.0),
                 one_hot_max_size=trial.suggest_categorical("one_hot_max_size", [2, 16, 64]),
-                iterations=2500,
+                boosting_type=trial.suggest_categorical("boosting_type", ["Ordered", "Plain"]),
+                iterations=3000,
             )
 
         scores = []
