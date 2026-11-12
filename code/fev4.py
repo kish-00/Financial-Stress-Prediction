@@ -39,7 +39,7 @@ import pandas as pd
 import pipeline as P
 
 FAMILIES = ["runway", "shock", "recency", "regime", "segment", "interact", "flags",
-            "timing", "custagg", "interact2"]
+            "timing", "custagg", "interact2", "interact3"]
 
 # features used for the segment-relative normalisation (B5)
 SEGMENT_KEYS = [
@@ -499,6 +499,53 @@ def fam_interact2(df: pd.DataFrame, top_cols: list[str] | None = None,
     return df
 
 
+def fam_interact3(df: pd.DataFrame, top_cols: list[str] | None = None,
+                  n_top: int = 20) -> pd.DataFrame:
+    """B11 - interactions of *centered log-ratios*.
+
+    B6 multiplied raw ratios, which mixes scale with direction.  Here each
+    strong ratio is first mapped to a signed "distance from normal" value
+
+        d(x) = log(x) for positive ratio-like features,
+               asinh(x) for signed features,
+
+    so that the product d(a) * d(b) is positive exactly when both features move
+    in the same direction away from their neutral point.  That is the
+    "balance drawdown AND cash-flow squeeze together" signal.
+    """
+    if top_cols is None:
+        f = P.OUT_DIR / "top_feats.json"
+        top_cols = json.loads(f.read_text())["top"] if f.exists() else []
+    cols = []
+    for c in top_cols:
+        if c not in df.columns:
+            continue
+        if str(df[c].dtype) == "category":
+            code = c + "_code"
+            if code in df.columns:
+                df[code] = df[code].astype(np.float64)
+                cols.append(code)
+            continue
+        cols.append(c)
+    top_cols = cols[:n_top]
+    if len(top_cols) < 2:
+        return df
+
+    def centered(c):
+        v = df[c].to_numpy(dtype=np.float64)
+        if v.min() >= 0 and v.max() > 0:
+            # ratio-like: distance from 1 in log space
+            return np.log(np.clip(v, 1e-6, None))
+        return np.arcsinh(v)
+
+    d = {c: centered(c) for c in top_cols}
+    for i in range(len(top_cols)):
+        for j in range(i + 1, len(top_cols)):
+            a, b = top_cols[i], top_cols[j]
+            df[f"b11_{a}_d_{b}"] = d[a] * d[b]
+    return df
+
+
 # --------------------------------------------------------------------------- #
 # build
 # --------------------------------------------------------------------------- #
@@ -543,6 +590,8 @@ def build_features_v4(families: list[str] | None = None, level: int = 3,
             both = fam_custagg(both)
         elif fam == "interact2":
             both = fam_interact2(both)
+        elif fam == "interact3":
+            both = fam_interact3(both)
         elif fam == "interact":
             before = set(both.columns)
             both = fam_interact(both, top_cols)
