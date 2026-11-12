@@ -401,8 +401,15 @@ The dev box has 4 cores / 7 GB, so a tuned CatBoost 10-fold run takes three hour
 | `mlp_gpu` | PyTorch MLP + embeddings, 3 seeds x 5-fold | squared-error loss, matching the RMSE metric |
 | `tune_cat`, `tune_xgb` | Optuna on GPU, full data | both local searches used a 60% subsample and over-regularised |
 
-**Your side: three clicks.** Open the Colab link in `colab/README.md`, set the runtime to GPU, press *Run all*, then download `MyDrive/zindi-financial-stress/out/` into the repo as `outputs_gpu/`.
+**Your side: three clicks.** Set the runtime to GPU, press *Run all*, then
+download `MyDrive/zindi-financial-stress/out/` into the repo as `outputs_gpu/`.
+
+The repository is private, so the badge link below only opens if Colab is
+connected to your GitHub account; otherwise upload `colab/run_colab.ipynb`
+(**File → Open notebook → Upload**). The notebook needs a `GH_TOKEN` Colab
+secret scoped to **this** repository (`Contents: read`) — a token minted for
+another project cannot clone it. `colab/README.md` has the full runbook.
 
 [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/kish-00/Financial-Stress-Prediction/blob/v3/colab/run_colab.ipynb)
 
-Every job checkpoints its own `.npz` to Drive, so a session death costs at most one job. The token needed is the same read-only `GH_TOKEN` used for the GenAI project.
+Every job checkpoints its own `.npz` to Drive, so a session death costs at most one job; the tuned parameters are copied to Drive too, so a search is not thrown away.

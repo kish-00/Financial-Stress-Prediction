@@ -21,8 +21,9 @@ Colab and no write token is needed.
 
 ## Step 1 — the secret
 
-The token you already use for the GenAI project works here too, as long as it
-is scoped to **read** on this repository.
+The repository is private, so the notebook needs a token that can read **this
+repository**. A token scoped to another project cannot clone it, even if it
+is a fine-grained token with the same permissions.
 
 * GitHub → Settings → Developer settings → Personal access tokens → Fine-grained
   tokens → `Contents: read` on `kish-00/Financial-Stress-Prediction` only
@@ -41,9 +42,25 @@ session).
 
 ## Step 3 — open the notebook
 
+The repository is private, so how you open it depends on whether Colab can
+see your GitHub account.
+
+**Upload (always works).** In Colab: **File → Open notebook → Upload**, then
+pick `colab/run_colab.ipynb` from this repository on disk. It is 24 KB. You
+can also drag the file onto a Colab notebook page.
+
+**GitHub link (works once Colab is connected to your account).** Connect
+Colab to GitHub — in the Open-notebook dialog, **GitHub tab → Connect to
+GitHub** — and the private repositories you own appear in the picker. The
+badge link then opens this notebook directly:
+
 [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/kish-00/Financial-Stress-Prediction/blob/v3/colab/run_colab.ipynb)
 
-Open the link, then **Run all**. The probe cell prints what the runtime
+Without that connection the link fails with `404 Not Found`: Colab's GitHub
+browser queries GitHub anonymously, and GitHub does not tell anonymous
+callers that a private repository exists.
+
+Either way: press **Run all**. The probe cell prints what the runtime
 actually got — GPU model, VRAM, RAM, disk — and the expected time for each job.
 
 ## Step 4 — collect the results
