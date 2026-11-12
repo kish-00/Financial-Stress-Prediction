@@ -106,14 +106,14 @@ def cat_fp(params: dict | None = None, cat_cols: list[str] | None = None,
 # --------------------------------------------------------------------------- #
 DEFAULT_XGB = dict(
     objective="binary:logistic",
-    n_estimators=1500,
-    learning_rate=0.03,
-    max_depth=6,
-    min_child_weight=5,
+    n_estimators=4000,
+    learning_rate=0.02,
+    max_depth=4,
+    min_child_weight=20,
     subsample=0.8,
-    colsample_bytree=0.7,
-    reg_lambda=1.0,
-    reg_alpha=0.05,
+    colsample_bytree=0.6,
+    reg_lambda=5.0,
+    reg_alpha=0.1,
     tree_method="hist",
     early_stopping_rounds=100,
     n_jobs=4,
@@ -292,6 +292,59 @@ def mlp_fp(params: dict | None = None, seed: int = 42):
         p_va = model.predict_proba(X_va)[:, 1]
         p_te = model.predict_proba(X_te)[:, 1]
         return p_va, p_te, {}
+
+    return fp
+
+
+# --------------------------------------------------------------------------- #
+# Spline GAM on log-ratios — a smooth, additive model with a different bias
+# from the tree ensembles.
+# --------------------------------------------------------------------------- #
+GAM_FEATURES = [
+    "bal_r3_over_o3_log", "bal_r3_pct_change", "bal_r3_minus_o3", "bal_cv",
+    "bal_min_r3_over_o3", "bal_slope", "bal_rel_slope", "bal_std6", "bal_min_mean_ratio",
+    "inflow_r3_over_o3", "inflow_r3_pct_change", "outflow_r3_over_o3",
+    "outflow_r3_pct_change", "inflow_r3_over_outflow_r3", "net_r3_over_o3",
+    "net_r3_over_bal_r3", "net_r3_minus_o3", "runway_months_r3", "runway_change",
+    "funds_cover_r3", "dep_r3_over_wd_r3", "dep_r3_over_o3", "wd_r3_over_o3",
+    "inflow_value_6m_log1p", "outflow_value_6m_log1p", "net_flow_6m_log1p",
+    "total_value_6m_log1p", "total_volume_6m_log1p", "bal_arpu_ratio",
+    "net_flow_over_arpu", "arpu_over_total_value", "arpu_per_age",
+    "inflow_outflow_ratio", "net_flow_over_bal", "monthly_volume_trend_ratio",
+    "bal_outflow_cover", "x_90_d_activity_rate", "arpu", "age",
+]
+
+
+def gam_fp(params: dict | None = None, cat_cols: list[str] | None = None,
+           seed: int = 42):
+    """Generalized additive model: spline basis on log-ratios + logistic link."""
+    from sklearn.linear_model import LogisticRegression
+    from sklearn.pipeline import make_pipeline
+    from sklearn.preprocessing import SplineTransformer, StandardScaler
+
+    p = dict(n_knots=5, degree=2, C=0.05, max_iter=3000, n_features=60)
+    p.update(params or {})
+
+    def fp(X_tr, y_tr, X_va, y_va, X_te, fold):
+        cols = [c for c in GAM_FEATURES if c in X_tr.columns]
+        if len(cols) < 5:
+            raise ValueError("no GAM features available")
+        cols = cols[: p["n_features"]]
+        A = X_tr[cols].to_numpy(dtype=np.float64)
+        B = X_va[cols].to_numpy(dtype=np.float64)
+        C = X_te[cols].to_numpy(dtype=np.float64)
+        # log-like transform keeps the spline basis stable on monetary features
+        A, B, C = (np.arcsinh(np.nan_to_num(v)) for v in (A, B, C))
+        model = make_pipeline(
+            SplineTransformer(n_knots=p["n_knots"], degree=p["degree"],
+                              extrapolation="linear", include_bias=False),
+            StandardScaler(),
+            LogisticRegression(C=p["C"], max_iter=p["max_iter"], random_state=seed),
+        )
+        model.fit(A, y_tr)
+        p_va = model.predict_proba(B)[:, 1]
+        p_te = model.predict_proba(C)[:, 1]
+        return p_va, p_te, {"n_gam_feats": len(cols)}
 
     return fp
 

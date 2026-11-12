@@ -19,6 +19,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import numpy as np
 import pandas as pd
 
+import fev4
 import models as M
 import pipeline as P
 
@@ -27,12 +28,14 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--model", default="lgb",
                     choices=["lgb", "cat", "xgb", "hgb", "logreg",
-                             "lgbreg", "catreg", "hgbreg", "mlp"])
+                             "lgbreg", "catreg", "hgbreg", "mlp", "gam"])
     ap.add_argument("--level", type=int, default=3, choices=[1, 2, 3])
     ap.add_argument("--folds", type=int, default=5)
     ap.add_argument("--seed", type=int, default=P.SEED)
     ap.add_argument("--tag", default=None)
     ap.add_argument("--params", default=None, help="JSON file or inline JSON of model params")
+    ap.add_argument("--families", nargs="*", default=[],
+                    help="v4 feature families to include (e.g. interact)")
     ap.add_argument("--no-native-cats", action="store_true",
                     help="encode categoricals as integer codes instead of native splits")
     args = ap.parse_args()
@@ -48,7 +51,10 @@ def main():
     tag = args.tag or f"{args.model}_v{args.level}_f{args.folds}_s{args.seed}"
     print(f"=== {tag} ===", flush=True)
 
-    X, Xt, y, ids, tids, meta = P.build_features(level=args.level)
+    if args.families:
+        X, Xt, y, ids, tids, meta = fev4.build_features_v4(args.families, level=args.level)
+    else:
+        X, Xt, y, ids, tids, meta = P.build_features(level=args.level)
     print(f"features: {meta['n_features']} (num {len(meta['num_cols'])}, cat {len(meta['cat_cols'])})",
           flush=True)
     cat_cols = meta["cat_cols"]
@@ -89,6 +95,10 @@ def main():
         Xt = P.as_numeric(Xt, cat_cols)
         fp = M.hgb_reg_fp(params, cat_cols=None if args.no_native_cats else cat_cols,
                           seed=args.seed)
+    elif args.model == "gam":
+        X = P.as_numeric(X, cat_cols)
+        Xt = P.as_numeric(Xt, cat_cols)
+        fp = M.gam_fp(params, seed=args.seed)
     elif args.model == "mlp":
         X = P.as_numeric(X, cat_cols)
         Xt = P.as_numeric(Xt, cat_cols)

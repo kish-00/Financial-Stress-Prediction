@@ -39,7 +39,7 @@ import pandas as pd
 import pipeline as P
 
 FAMILIES = ["runway", "shock", "recency", "regime", "segment", "interact", "flags",
-            "timing", "custagg"]
+            "timing", "custagg", "interact2"]
 
 # features used for the segment-relative normalisation (B5)
 SEGMENT_KEYS = [
@@ -460,8 +460,42 @@ def fam_custagg(df: pd.DataFrame) -> pd.DataFrame:
         mu = df[f"b9_{c}_cmean"].to_numpy()
         sd = df[f"b9_{c}_cstd"].to_numpy().copy()
         sd[sd == 0] = np.nan
-        df[f"b9_{c}_cz"] = ((df[c].to_numpy(dtype=np.float64) - mu) / sd).fillna(0.0)
+        df[f"b9_{c}_cz"] = pd.Series(
+            ((df[c].to_numpy(dtype=np.float64) - mu) / sd)).fillna(0.0).to_numpy()
     df = df.drop(columns=["_ckey"])
+    return df
+
+
+def fam_interact2(df: pd.DataFrame, top_cols: list[str] | None = None,
+                  n_top: int = 40) -> pd.DataFrame:
+    """B10 - wider, scale-free interactions.
+
+    Same idea as B6 but with more base features and an `asinh` transform
+    before multiplying, so that heavy-tailed monetary features interact on a
+    log-like scale instead of raw magnitudes.
+    """
+    if top_cols is None:
+        f = P.OUT_DIR / "top_feats.json"
+        top_cols = json.loads(f.read_text())["top"] if f.exists() else []
+    cols = []
+    for c in top_cols:
+        if c not in df.columns:
+            continue
+        if str(df[c].dtype) == "category":
+            code = c + "_code"
+            if code in df.columns:
+                df[code] = df[code].astype(np.float64)
+                cols.append(code)
+            continue
+        cols.append(c)
+    top_cols = cols[:n_top]
+    if len(top_cols) < 2:
+        return df
+    t = {c: np.arcsinh(df[c].to_numpy(dtype=np.float64)) for c in top_cols}
+    for i in range(len(top_cols)):
+        for j in range(i + 1, len(top_cols)):
+            a, b = top_cols[i], top_cols[j]
+            df[f"b10_{a}_t_{b}"] = t[a] * t[b]
     return df
 
 
@@ -507,6 +541,8 @@ def build_features_v4(families: list[str] | None = None, level: int = 3,
             both = fam_timing(both)
         elif fam == "custagg":
             both = fam_custagg(both)
+        elif fam == "interact2":
+            both = fam_interact2(both)
         elif fam == "interact":
             before = set(both.columns)
             both = fam_interact(both, top_cols)

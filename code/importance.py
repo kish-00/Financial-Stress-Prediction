@@ -18,7 +18,7 @@ import numpy as np
 import pipeline as P
 
 
-def main(top: int = 30):
+def main(top: int = 60):
     X, Xt, y, _, _, meta = P.build_features(level=3)
     cat_cols = meta["cat_cols"]
     X = P.as_numeric(X, cat_cols)

@@ -22,6 +22,7 @@ import numpy as np
 import optuna
 from sklearn.model_selection import StratifiedKFold, train_test_split
 
+import fev4
 import models as M
 import pipeline as P
 
@@ -37,9 +38,14 @@ def main():
     ap.add_argument("--folds", type=int, default=3)
     ap.add_argument("--level", type=int, default=3)
     ap.add_argument("--metric", default="rmse", choices=["rmse", "comp"])
+    ap.add_argument("--families", nargs="*", default=[],
+                    help="v4 feature families to include")
     args = ap.parse_args()
 
-    X, Xt, y, _, _, meta = P.build_features(level=args.level)
+    if args.families:
+        X, Xt, y, _, _, meta = fev4.build_features_v4(args.families, level=args.level)
+    else:
+        X, Xt, y, _, _, meta = P.build_features(level=args.level)
     cat_cols = meta["cat_cols"]
     if args.model == "cat":
         X = P.as_strings(X, cat_cols)
@@ -121,7 +127,8 @@ def main():
 
     print(f"\nbest value: {study.best_value:.5f}")
     print(f"best params: {json.dumps(study.best_params, indent=2)}")
-    out = P.OUT_DIR / f"best_params_{args.model}_v{args.level}.json"
+    suffix = ("_" + "_".join(args.families)) if args.families else ""
+    out = P.OUT_DIR / f"best_params_{args.model}_v{args.level}{suffix}.json"
     out.write_text(json.dumps(study.best_params, indent=2))
     print(f"-> {out}")
 
