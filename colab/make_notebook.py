@@ -16,7 +16,7 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-BUILD = "2026-11-12.3"
+BUILD = "2026-11-12.4"
 HERE = Path(__file__).resolve().parent
 
 MARKDOWN_HEAD = """# Financial Stress Prediction — Colab runner (GPU)
@@ -151,7 +151,7 @@ subprocess.run(["rm", "-rf", WORK_DIR], check=False)
 # repository not granted".
 GITHUB_USER = REPO.split("/")[0]
 with open("/root/.git-credentials", "w") as fh:
-    fh.write(f"https://{GITHUB_USER}:" + TOKEN + "@github.com\n")
+    fh.write(f"https://{GITHUB_USER}:" + TOKEN + "@github.com\\n")
 os.chmod("/root/.git-credentials", 0o600)
 run("git config --global credential.helper store")
 
@@ -526,6 +526,30 @@ def cell_md(src: str) -> dict:
             "source": [line for line in src.splitlines(keepends=True)]}
 
 
+def verify_cells(cells: list[dict]) -> None:
+    """Compile every code cell before the notebook is written.
+
+    A template escape mishap (e.g. "\\n" written as "\n", which bakes a real
+    newline into the generated source) otherwise only surfaces as a
+    SyntaxError when the notebook is run on Colab.  IPython-only lines
+    ("!" shell calls, "%" magics) are stripped first: they are legal in a
+    notebook but not in plain Python.
+    """
+    broken = []
+    for i, cell in enumerate(cells):
+        if cell["cell_type"] != "code":
+            continue
+        src = "".join(line for line in cell["source"]
+                      if not line.lstrip().startswith(("!", "%")))
+        try:
+            compile(src, f"cell{i}", "exec")
+        except SyntaxError as e:
+            broken.append(f"  cell {i}: line {e.lineno}: {e.msg}")
+    if broken:
+        raise SystemExit("notebook would not run - broken cells:\n"
+                         + "\n".join(broken))
+
+
 def main() -> None:
     cells = [
         cell_md(MARKDOWN_HEAD),
@@ -549,6 +573,7 @@ def main() -> None:
         },
         "cells": cells,
     }
+    verify_cells(cells)
     (HERE / "run_colab.ipynb").write_text(json.dumps(nb, indent=1))
     (HERE / "notebook_build.txt").write_text(BUILD + "\n")
     print(f"-> {HERE / 'run_colab.ipynb'} ({len(cells)} cells)")
