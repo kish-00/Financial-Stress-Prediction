@@ -317,6 +317,75 @@ once — a missing interaction, not a calibration artefact.
 | `code/assemble_v4.py` | Stage D: families × seeds × models → blend → submission |
 | `code/candidates.py` | emit several distinct candidate submissions |
 | `code/blend_rmse.py` | RMSE-optimal combiners (simplex / logit / lstsq / GBM stack) |
+| `code/select_members.py` | choose the blend members (greedy search + multi-seed validation) |
+| `code/check_submission.py` | gate a submission file before a slot is spent on it |
+| `code/test_blend_selection.py` | pins down the combiner-selection rule |
+
+
+---
+
+# v5 — choosing what to submit
+
+The models were never the bottleneck; the *combination* was. Every member's
+residual correlates with every other's at 0.986–0.995, so which models go
+into the blend matters more than how they are weighted — and adding a member
+can make things worse.
+
+## The member search
+
+`code/select_members.py` picks the blend members under the leaderboard metric
+(`1 - RMSE`, **higher is better**):
+
+1. greedy forward selection on one outer split (seed 7), starting from the
+   best single member;
+2. validation on seven *other* outer splits (13 / 21 / 101 / 202 / 303 / 404 /
+   505), so the recommendation is not an artefact of the split it was chosen on.
+
+| member set | mean nested 1-RMSE (7 unseen splits) |
+|---|---|
+| **`cat_tuned_f10` + `abl_interact_s1337` + `cat_seedavg`** | **0.73696** |
+| `cat_tuned_f10` + `abl_interact_s1337` + `hgb_inter_f10` + `cat_seedavg` | 0.73695 |
+| `cat_tuned_f10` + `abl_interact_s1337` | 0.73693 |
+| previous v5 set (5 members) | 0.73682 |
+| best single member (`cat_tuned_f10`) | 0.73645 |
+| previous shipped set (`final_rmse`, 6 members) | 0.73623 |
+
+The top four are within 0.00003 of each other — far below the +0.0005 ship
+gate — so for practical purposes they are the same model. The shipped
+candidate is the three-member set: simplest of the four, best point estimate,
+and its weights are stable (0.456 / 0.341 / 0.203).
+
+`submission_v6blend.csv` is that blend. The combiner is the simplex in
+probability space (`prob`); `lin` is 0.00005 behind it, inside the margin, so
+the robust combiner is kept.
+
+## The submission gate
+
+`code/check_submission.py <file.csv>` validates a candidate before a daily
+submission slot is spent on it: columns, row count, IDs against
+`SampleSubmission.csv` *in order*, finite values, probabilities strictly
+inside (0, 1), mean against the 0.15 base rate, and a non-degenerate target
+column. It exits non-zero on failure.
+
+## Fixes made while verifying this
+
+* **the saved blend artefact disagreed with its own metrics file** —
+  `blend_rmse.py` saved the OOF of the *last* combiner evaluated rather than
+  the one it shipped, so `cv_v5blend.npz` held the `gbm` OOF (0.73621) while
+  its metrics said `prob` (0.73683). The artefact is now the shipped
+  combiner's OOF.
+* **the simplex weight fit could die** — Nelder-Mead on the normalised
+  objective can collapse to all-zero weights, which divides by zero and kills
+  the optimiser. The weights are now the exact solution of the constrained
+  least squares (enumerate the faces of the simplex), which is both robust
+  and fast enough to run a member search.
+* **the combiner choice had no test** — `choose_combiner` is now a named
+  function, with `code/test_blend_selection.py` pinning down the direction of
+  the comparison (the metric is 1-RMSE, so *higher* is better).
+* **the blend scripts passed the sample IDs as the prediction IDs**, which
+  would have hidden a mismatch between the test-prediction order and the
+  submission order. They now pass the real test IDs, and `write_submission`
+  reorders them onto `SampleSubmission.csv`.
 
 
 ---

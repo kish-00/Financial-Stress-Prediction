@@ -1,0 +1,72 @@
+{
+  "members": [
+    "cat_tuned_f10",
+    "abl_interact_s1337"
+  ],
+  "weights": [
+    0.6293626556063431,
+    0.370637344393657
+  ],
+  "validation_scores": [
+    0.7369247884268386,
+    0.7369275074198025,
+    0.7369407743880139
+  ],
+  "mean_score": 0.7369310234115517,
+  "contenders": {
+    "selected": {
+      "members": [
+        "cat_tuned_f10",
+        "abl_interact_s1337"
+      ],
+      "scores": [
+        0.7369247884268386,
+        0.7369275074198025,
+        0.7369407743880139
+      ],
+      "mean": 0.7369310234115517
+    },
+    "hgb_v3_f10;hgb_inter_f10;cat_tuned_f10;lgb_seedavg;cat_seedavg": {
+      "members": [
+        "hgb_v3_f10",
+        "hgb_inter_f10",
+        "cat_tuned_f10",
+        "lgb_seedavg",
+        "cat_seedavg"
+      ],
+      "scores": [
+        0.7368181973271819,
+        0.7368287822869977,
+        0.7368075267548939
+      ],
+      "mean": 0.7368181687896911
+    },
+    "single:cat_tuned_f10": {
+      "members": [
+        "cat_tuned_f10"
+      ],
+      "scores": [
+        0.7364452215978241,
+        0.7364452215978241,
+        0.7364452215978241
+      ],
+      "mean": 0.736445221597824
+    },
+    "lgb_seedavg;cat_seedavg;hgb_tuned_f10;hgbreg_v3;lgbreg_v3;catreg_v3": {
+      "members": [
+        "lgb_seedavg",
+        "cat_seedavg",
+        "hgb_tuned_f10",
+        "hgbreg_v3",
+        "lgbreg_v3",
+        "catreg_v3"
+      ],
+      "scores": [
+        0.7362294816438444,
+        0.7362316792437325,
+        0.7362505692638086
+      ],
+      "mean": 0.7362372433837953
+    }
+  }
+}

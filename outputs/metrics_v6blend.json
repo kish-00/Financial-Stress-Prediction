@@ -1,0 +1,17 @@
+{
+  "tag": "v6blend",
+  "combiner": "prob",
+  "runs": [
+    "cat_tuned_f10",
+    "abl_interact_s1337",
+    "cat_seedavg"
+  ],
+  "one_minus_rmse": 0.736977635881675,
+  "all": {
+    "prob": 0.736977635881675,
+    "logit": 0.7369919199152806,
+    "lin": 0.737032909420293,
+    "gbm": 0.7362516371736921
+  },
+  "test_mean": 0.15225035892515212
+}

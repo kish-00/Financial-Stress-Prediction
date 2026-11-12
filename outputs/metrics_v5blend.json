@@ -1,0 +1,19 @@
+{
+  "tag": "v5blend",
+  "combiner": "prob",
+  "runs": [
+    "hgb_v3_f10",
+    "hgb_inter_f10",
+    "cat_tuned_f10",
+    "lgb_seedavg",
+    "cat_seedavg"
+  ],
+  "one_minus_rmse": 0.7368292039588455,
+  "all": {
+    "prob": 0.7368292039588455,
+    "logit": 0.7368277437930717,
+    "lin": 0.7368669438993396,
+    "gbm": 0.7362138186677429
+  },
+  "test_mean": 0.15241041415968476
+}
