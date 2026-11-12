@@ -13,6 +13,11 @@ Data.zip
 *.pkl
 *.joblib
 
+# throwaway smoke-test outputs (real runs are tracked - they are the
+# reusable OOF/test state that later blends and the GPU merge read)
+outputs/cv_smoke_*.npz
+outputs/metrics_smoke_*.json
+
 # os
 .DS_Store
 Thumbs.db

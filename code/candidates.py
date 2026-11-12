@@ -54,21 +54,22 @@ def main():
     Pm, Pt = np.array(oofs).T, np.array(tests).T
     Zm, Zt = BR.to_logit(Pm), BR.to_logit(Pt)
 
-    _, _, sample = P.load_raw()
+    _, test, sample = P.load_raw()
+    test_ids = test["ID"].to_numpy()
     sample_ids = sample["ID"].to_numpy()
 
     def fit(tr, va):
         if args.combiner == "prob":
             w = BR.fit_prob(Pm[tr], y[tr])
-            return np.clip(Pm[va] @ w, 0, 1)
+            return BR.safe_clip(Pm[va] @ w)
         if args.combiner == "logit":
             w, b = BR.fit_logit(Zm[tr], y[tr])
             return expit(Zm[va] @ w + b)
         if args.combiner == "lin":
             w, b = BR.fit_lin(Pm[tr], y[tr])
-            return np.clip(Pm[va] @ w + b, 0, 1)
+            return BR.safe_clip(Pm[va] @ w + b)
         m = BR.fit_gbm(Zm[tr], y[tr])
-        return np.clip(m.predict(Zm[va]), 0, 1)
+        return BR.safe_clip(m.predict(Zm[va]))
 
     oof = nested_cv_score(fit, Zm, y)
     score = P.lb_metric(y, oof)
@@ -77,25 +78,25 @@ def main():
     # final fit on all rows -> test predictions
     if args.combiner == "prob":
         w = BR.fit_prob(Pm, y)
-        test = np.clip(Pt @ w, 0, 1)
+        test = BR.safe_clip(Pt @ w)
     elif args.combiner == "logit":
         w, b = BR.fit_logit(Zm, y)
         test = expit(Zt @ w + b)
     elif args.combiner == "lin":
         w, b = BR.fit_lin(Pm, y)
-        test = np.clip(Pt @ w + b, 0, 1)
+        test = BR.safe_clip(Pt @ w + b)
     else:
         m = BR.fit_gbm(Zm, y)
-        test = np.clip(m.predict(Zt), 0, 1)
+        test = BR.safe_clip(m.predict(Zt))
 
     out = Path(args.outdir) / f"{args.prefix}_blend.csv"
-    P.write_submission(sample_ids, test, out, sample_ids=sample_ids)
+    P.write_submission(test_ids, test, out, sample_ids=sample_ids)
     print(f"  -> {out}  (mean={test.mean():.4f})")
 
     # also emit the individual models as candidates
     for r, t in zip(names, tests):
         out = Path(args.outdir) / f"{args.prefix}_{r}.csv"
-        P.write_submission(sample_ids, t, out, sample_ids=sample_ids)
+        P.write_submission(test_ids, t, out, sample_ids=sample_ids)
         print(f"  -> {out}  (mean={t.mean():.4f})")
 
 
