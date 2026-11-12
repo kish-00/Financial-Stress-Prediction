@@ -40,12 +40,14 @@ def main():
     ap.add_argument("--prefix", default="cand")
     ap.add_argument("--combiner", default="prob",
                     choices=["prob", "logit", "lin", "gbm"])
+    ap.add_argument("--dir", default=str(P.OUT_DIR),
+                    help="directory to read cv_<tag>.npz from (e.g. outputs_gpu)")
     args = ap.parse_args()
 
     _, _, y, _, _, _ = P.build_features(level=1)
     oofs, tests, names = [], [], []
     for r in args.runs:
-        z = np.load(P.OUT_DIR / f"cv_{r}.npz")
+        z = np.load(Path(args.dir) / f"cv_{r}.npz")
         oofs.append(z["oof"])
         tests.append(z["test"])
         names.append(r)

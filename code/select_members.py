@@ -43,6 +43,15 @@ ARTIFACTS = {"final_rmse", "blend_rmse", "blend_rmse_all", "blend_rmse_tmp",
              "blend_v3_3", "cv_blend_v3"}
 
 
+def is_artifact(tag: str) -> bool:
+    """True for runs that are themselves combinations (or smoke tests).
+
+    Blending a blend is allowed but is not what we are looking for here: the
+    pool should hold *models*, so the search can say which models to combine.
+    """
+    return tag in ARTIFACTS or "blend" in tag or tag.startswith("final")
+
+
 def nested_prob_score(Pm: np.ndarray, y: np.ndarray, seed: int,
                       folds: int = 5) -> float:
     """Nested CV score of the simplex blend: weights are never fitted on the
@@ -55,18 +64,27 @@ def nested_prob_score(Pm: np.ndarray, y: np.ndarray, seed: int,
     return P.lb_metric(y, oof)
 
 
-def load_pool(tags: list[str], exclude_artifacts: bool = True):
+def load_pool(tags: list[str], exclude_artifacts: bool = True,
+              extra_dirs: list[str] | None = None):
+    """Load member runs.  `extra_dirs` lets the GPU folder (outputs_gpu/)
+    join the pool without copying the files into outputs/."""
     pool = {}
-    for t in tags:
-        if exclude_artifacts and t in ARTIFACTS:
+    for d in [str(P.OUT_DIR)] + list(extra_dirs or []):
+        d = Path(d)
+        if not d.is_dir():
             continue
-        f = P.OUT_DIR / f"cv_{t}.npz"
-        if not f.exists():
-            continue
-        z = np.load(f)
-        if "oof" not in z or "test" not in z:
-            continue
-        pool[t] = (z["oof"], z["test"])
+        found = sorted(p.stem[3:] for p in d.glob("cv_*.npz"))
+        for t in found:
+            if exclude_artifacts and is_artifact(t):
+                continue
+            if t in pool:
+                print(f"  (tag {t} already loaded from {P.OUT_DIR}, skipping {d})")
+                continue
+            f = d / f"cv_{t}.npz"
+            z = np.load(f)
+            if "oof" not in z or "test" not in z:
+                continue
+            pool[t] = (z["oof"], z["test"])
     return pool
 
 
@@ -79,6 +97,8 @@ def main() -> int:
     ap.add_argument("--validate-seeds", type=int, nargs="+", default=[13, 21, 101])
     ap.add_argument("--pool", nargs="*", default=None,
                     help="explicit member list; default is every saved run")
+    ap.add_argument("--extra-dir", nargs="*", default=None,
+                    help="extra directories to pull members from (e.g. outputs_gpu)")
     ap.add_argument("--incumbent", nargs="*", default=None,
                     help="member sets to compare against (semicolon separated)")
     ap.add_argument("--out", default=None, help="write the recommendation as JSON")
@@ -87,10 +107,9 @@ def main() -> int:
     _, _, y, _, _, _ = P.build_features(level=1)
 
     if args.pool:
-        pool = load_pool(args.pool)
+        pool = load_pool(args.pool, extra_dirs=args.extra_dir)
     else:
-        tags = sorted(p.stem[3:] for p in P.OUT_DIR.glob("cv_*.npz"))
-        pool = load_pool(tags)
+        pool = load_pool([], extra_dirs=args.extra_dir)
 
     # keep the pool to members that are not hopeless on their own: a member
     # more than 0.005 below the pool's best cannot earn its place

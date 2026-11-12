@@ -51,10 +51,11 @@ def to_logit(p, eps=1e-6):
     return np.log(p / (1 - p))
 
 
-def load_runs(tags):
+def load_runs(tags, out_dir=None):
+    out_dir = Path(out_dir) if out_dir else P.OUT_DIR
     oofs, tests = [], []
     for t in tags:
-        z = np.load(P.OUT_DIR / f"cv_{t}.npz")
+        z = np.load(out_dir / f"cv_{t}.npz")
         oofs.append(z["oof"])
         tests.append(z["test"])
         print(f"  {t:18s} 1-rmse={P.lb_metric(_Y, z['oof']):.5f}")
@@ -197,12 +198,14 @@ def main():
                     help="prefer a more robust combiner when it is this close")
     ap.add_argument("--combiner", default="auto",
                     choices=["auto", "prob", "logit", "lin", "gbm"])
+    ap.add_argument("--dir", default=str(P.OUT_DIR),
+                    help="directory to read cv_<tag>.npz from (e.g. outputs_gpu)")
     args = ap.parse_args()
 
     _, _, y, _, _, _ = P.build_features(level=1)
     _Y = y
     print(f"loaded {len(args.runs)} runs:")
-    oofs, tests = load_runs(args.runs)
+    oofs, tests = load_runs(args.runs, args.dir)
 
     Pm, Pt = oofs.T, tests.T          # (n, k)
     Zm, Zt = to_logit(Pm), to_logit(Pt)
