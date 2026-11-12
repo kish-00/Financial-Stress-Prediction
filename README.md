@@ -267,3 +267,53 @@ Final: `submission_final_rmse.csv`, OOF 1-RMSE 0.73623.
 The data also turned out to be a 10,000-customer panel (4 train + 3 test rows
 per customer). Labels are independent within customer and the month windows do
 not overlap, so it offers no leakage - see the doc for the evidence.
+
+---
+
+# v4 — feature-family ablation, model tuning, final assembly
+
+`docs/METRIC_AND_PANEL.md` has the full analysis. Summary of this round:
+
+## What was tested
+
+A **paired** ablation harness (`code/ablate.py`) runs the same model on the same
+folds with and without a feature family, so the delta is attributable to the
+family rather than to fold luck (measured paired noise ~1e-4; ship gate
++0.0005 on every seed). Nine families were built in `code/fev4.py`:
+
+| family | delta (seed 42 / 1337) | verdict |
+|---|---|---|
+| runway, shock, recency, regime, segment, flags, timing | ≈ ±0.0001 | DROP |
+| **interact** (pairwise products/ratios of the top-20 features) | **+0.00096 / +0.00079** | **KEEP** |
+
+Eight of nine families are worth nothing: v3 already extracts what the raw 182
+columns contain. The exception lets the model *multiply* the strong summaries
+against each other, and it improved AUC (0.9174 → 0.9183), logloss and RMSE at
+once — a missing interaction, not a calibration artefact.
+
+## What else was ruled out
+
+* **The panel is a dead end.** 10,000 customers x (4 train + 3 test rows).
+  Labels are independent within customer (leave-one-out AUC of a customer's
+  other three labels: **0.5081**, ICC 0.0069), and the month windows never
+  overlap, so there is no cross-row leak. Customer-level aggregates and
+  z-scores add ≈0.
+* **Squared-error objectives** (LGB/Cat/HGB regressors) are neutral: 0.73293 /
+  0.73407 / 0.73367 vs 0.73277 for the logloss HistGB.
+* **Metric re-identification**: the leaderboard is `1 - RMSE` (OOF 0.73618 →
+  public 0.737296, while every logloss/AUC formula was off by ≥0.015). The old
+  `comp_metric` is retained only for reference; `P.lb_metric` is the target.
+* IDs are random 40-bit hex, no train/test overlap (AUC 0.492).
+* MLP (0.70684) is too weak to add ensemble diversity.
+
+## Code
+
+| file | purpose |
+|---|---|
+| `code/fev4.py` | switchable v4 feature families |
+| `code/ablate.py` | paired ablation harness + decision log |
+| `code/importance.py` | LightGBM gain importance → `outputs/top_feats.json` |
+| `code/tune.py` | Optuna search, RMSE objective (`--metric rmse`) |
+| `code/assemble_v4.py` | Stage D: families × seeds × models → blend → submission |
+| `code/candidates.py` | emit several distinct candidate submissions |
+| `code/blend_rmse.py` | RMSE-optimal combiners (simplex / logit / lstsq / GBM stack) |
