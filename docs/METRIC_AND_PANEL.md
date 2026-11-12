@@ -179,3 +179,51 @@ squared-error objectives, native HistGB categorical partitions, customer-level
 normalisation, MLP diversity, RMSE-optimal temperature scaling, shrinking toward
 the base rate, and adding more correlated GBMs to the blend.
 
+## 4. v4 feature-family ablation
+
+Stage A built a **paired** ablation harness (`code/ablate.py`): the same model,
+the same folds and the same seeds are used with and without a feature family,
+so the delta is attributable to the family rather than to fold luck. Measured
+noise of the paired comparison is ~1e-4, far below the +0.0005 ship gate.
+Baseline: v3 features, Optuna-tuned HistGB, 5-fold -> 1-RMSE 0.73419 (seed 42)
+/ 0.73470 (seed 1337).
+
+| family | what it adds | delta seed 42 | delta seed 1337 | verdict |
+|---|---|---|---|---|
+| B1 runway | liquidity runway / coverage / income-normalised flow | +0.00004 | -0.00003 | DROP |
+| B2 shock | drawdowns, outflow bursts, deficit months, consecutive declines | -0.00005 | +0.00009 | DROP |
+| B3 recency | exponentially decayed windows, alternative split points | -0.00007 | -0.00007 | DROP |
+| B4 regime | category mix shift r3 vs o3, activity x flow | +0.00012 | -0.00020 | DROP |
+| B5 segment | segment-relative normalisation and percentile of key ratios | +0.00012 | -0.00014 | DROP |
+| B7 flags | indicators at the observed stress-rate breakpoints | -0.00002 | +0.00009 | DROP |
+| B8 timing | cross-window cash timing mismatch, composite indices | -0.00003 | -0.00019 | DROP |
+| **B6 interact** | **pairwise products/ratios of the top-20 features by gain** | **+0.00096** | **+0.00079** | **KEEP** |
+
+Eight of the nine families are worth nothing: v3 already extracts essentially
+everything the raw 182 columns contain, and more derived aggregates of the same
+quantities add no information.
+
+The exception is **interactions**, and the direction is informative. Every
+family that summarised a series differently failed; the one family that let the
+model *multiply* the strong summaries against each other helped, and it
+improved AUC (0.9174 -> 0.9183), logloss (0.2355 -> 0.2338) **and** RMSE at the
+same time. That is the signature of a genuinely missing interaction, not of a
+calibration artefact (nested temperature scaling on the interaction model
+changes the score by +0.00005, so it is already well calibrated).
+
+### The panel, checked properly
+
+The customer label history was re-tested with a proper power calculation rather
+than an eyeball match against a binomial:
+
+```
+variance of the per-customer stress rate: observed 0.032753, binomial 0.031875
+ICC estimate ~0.0069
+leave-one-out AUC of a customer's other 3 labels: 0.5081 (sd 0.0049)
+```
+
+So a customer's stress history is worth nothing (AUC 0.508), and the earlier
+observation that the per-customer rate distribution "looks binomial" was
+correct. The panel is a dead end for labels.
+
+
