@@ -317,3 +317,23 @@ once — a missing interaction, not a calibration artefact.
 | `code/assemble_v4.py` | Stage D: families × seeds × models → blend → submission |
 | `code/candidates.py` | emit several distinct candidate submissions |
 | `code/blend_rmse.py` | RMSE-optimal combiners (simplex / logit / lstsq / GBM stack) |
+
+
+---
+
+# GPU models on Google Colab — see `colab/README.md`
+
+The dev box has 4 cores / 7 GB, so a tuned CatBoost 10-fold run takes three hours and XGBoost is 900 s per fold. The GPU models run on Colab:
+
+| job | model | why |
+|---|---|---|
+| `cat_gpu` | CatBoost GPU, 3 seeds x 10-fold | best *ranking* model (AUC 0.91978), 3 h per 10-fold locally |
+| `xgb_gpu` | XGBoost GPU, 10-fold | first genuinely decorrelated stack member |
+| `mlp_gpu` | PyTorch MLP + embeddings, 3 seeds x 5-fold | squared-error loss, matching the RMSE metric |
+| `tune_cat`, `tune_xgb` | Optuna on GPU, full data | both local searches used a 60% subsample and over-regularised |
+
+**Your side: three clicks.** Open the Colab link in `colab/README.md`, set the runtime to GPU, press *Run all*, then download `MyDrive/zindi-financial-stress/out/` into the repo as `outputs_gpu/`.
+
+[![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/kish-00/Financial-Stress-Prediction/blob/v3/colab/run_colab.ipynb)
+
+Every job checkpoints its own `.npz` to Drive, so a session death costs at most one job. The token needed is the same read-only `GH_TOKEN` used for the GenAI project.

@@ -31,13 +31,15 @@ optuna.logging.set_verbosity(optuna.logging.WARNING)
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--model", default="lgb", choices=["lgb", "cat", "hgb"])
+    ap.add_argument("--model", default="lgb", choices=["lgb", "cat", "hgb", "xgb"])
     ap.add_argument("--trials", type=int, default=15)
     ap.add_argument("--budget", type=int, default=2400, help="seconds")
     ap.add_argument("--subsample", type=float, default=0.6)
     ap.add_argument("--folds", type=int, default=3)
     ap.add_argument("--level", type=int, default=3)
     ap.add_argument("--metric", default="rmse", choices=["rmse", "comp"])
+    ap.add_argument("--gpu", action="store_true",
+                    help="use GPU model variants (XGBoost device=cuda, CatBoost GPU)")
     ap.add_argument("--families", nargs="*", default=[],
                     help="v4 feature families to include")
     args = ap.parse_args()
@@ -77,6 +79,18 @@ def main():
                 max_bin=trial.suggest_categorical("max_bin", [127, 255]),
                 n_estimators=3000,
             )
+        elif args.model == "xgb":
+            params = dict(
+                learning_rate=trial.suggest_float("learning_rate", 0.01, 0.1, log=True),
+                max_depth=trial.suggest_int("max_depth", 3, 7),
+                min_child_weight=trial.suggest_int("min_child_weight", 5, 100, log=True),
+                subsample=trial.suggest_float("subsample", 0.6, 1.0),
+                colsample_bytree=trial.suggest_float("colsample_bytree", 0.3, 1.0),
+                reg_lambda=trial.suggest_float("reg_lambda", 0.01, 30.0, log=True),
+                reg_alpha=trial.suggest_float("reg_alpha", 1e-3, 5.0, log=True),
+                n_estimators=6000,
+                early_stopping_rounds=100,
+            )
         elif args.model == "hgb":
             params = dict(
                 learning_rate=trial.suggest_float("learning_rate", 0.008, 0.08, log=True),
@@ -89,6 +103,18 @@ def main():
                 early_stopping=True,
                 validation_fraction=0.1,
                 n_iter_no_change=20,
+            )
+        elif args.model == "xgb":
+            params = dict(
+                learning_rate=trial.suggest_float("learning_rate", 0.01, 0.1, log=True),
+                max_depth=trial.suggest_int("max_depth", 3, 7),
+                min_child_weight=trial.suggest_int("min_child_weight", 5, 100, log=True),
+                subsample=trial.suggest_float("subsample", 0.6, 1.0),
+                colsample_bytree=trial.suggest_float("colsample_bytree", 0.3, 1.0),
+                reg_lambda=trial.suggest_float("reg_lambda", 0.01, 30.0, log=True),
+                reg_alpha=trial.suggest_float("reg_alpha", 1e-3, 5.0, log=True),
+                n_estimators=6000,
+                early_stopping_rounds=100,
             )
         else:
             params = dict(
@@ -110,6 +136,10 @@ def main():
                 fp = M.lgb_fp(params, cat_cols=cat_cols, seed=P.SEED)
             elif args.model == "hgb":
                 fp = M.hgb_fp(params, cat_cols=cat_cols, seed=P.SEED)
+            elif args.model == "xgb":
+                fp = M.xgb_fp(params, seed=P.SEED, gpu=args.gpu)
+            elif args.gpu:
+                fp = M.cat_gpu_fp(params, cat_cols=cat_cols, seed=P.SEED)
             else:
                 fp = M.cat_fp(params, cat_cols=cat_cols, seed=P.SEED)
             p_va, _, _ = fp(Xs.iloc[tr], ys[tr], Xs.iloc[va], ys[va], X_dummy, 0)
@@ -128,6 +158,7 @@ def main():
     print(f"\nbest value: {study.best_value:.5f}")
     print(f"best params: {json.dumps(study.best_params, indent=2)}")
     suffix = ("_" + "_".join(args.families)) if args.families else ""
+    suffix += "_gpu" if (args.gpu and args.model in ("xgb", "cat")) else ""
     out = P.OUT_DIR / f"best_params_{args.model}_v{args.level}{suffix}.json"
     out.write_text(json.dumps(study.best_params, indent=2))
     print(f"-> {out}")

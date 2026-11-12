@@ -1,0 +1,505 @@
+"""
+Generate colab/run_colab.ipynb for the Financial Stress Prediction challenge.
+
+The notebook is the interface: it clones this repository (private, read-only
+token via a Colab secret), builds the feature set, trains the GPU models that
+the 4-core development box cannot, and writes the results to Google Drive.
+
+    python colab/make_notebook.py
+
+Writes `run_colab.ipynb` and `notebook_build.txt`.  Bump BUILD whenever the
+cells change; the notebook refuses to run if the browser tab holds a stale
+build.
+"""
+from __future__ import annotations
+
+import json
+from pathlib import Path
+
+BUILD = "2026-11-12.1"
+HERE = Path(__file__).resolve().parent
+
+MARKDOWN_HEAD = """# Financial Stress Prediction — Colab runner (GPU)
+
+This notebook does the work that the development machine cannot: **CatBoost and
+XGBoost are too slow on 4 cores** (a tuned CatBoost 10-fold run takes 3 hours
+locally), and a GPU also makes real hyper-parameter search affordable for the
+first time.
+
+It trains five things and writes them to Google Drive:
+
+| job | what | why |
+|---|---|---|
+| `xgb_gpu` | XGBoost, GPU, 10-fold | the first genuinely decorrelated stack member |
+| `cat_gpu` | CatBoost GPU, 3 seeds x 10-fold | properly seed-averaged CatBoost |
+| `mlp_gpu` | PyTorch MLP with embeddings, 3 seeds x 5-fold | the one model class never properly trained |
+| `tune_xgb` | Optuna on XGBoost, GPU | XGBoost has never been tuned here |
+| `tune_cat` | Optuna on CatBoost, GPU | re-tune on **full data** — the local tuning used a 60% subsample and over-regularised both HGB and CatBoost |
+
+**Nothing else is asked of you.** Open the notebook, set the runtime to GPU,
+run all, then download the output folder from Drive.
+
+Results land in `MyDrive/zindi-financial-stress/out/`. Every job writes its own
+file as it finishes, so if the session dies only the job in flight is lost and
+a re-run picks up where it stopped.
+"""
+
+SETTINGS = '''# ------------------------------------------------------------------ settings
+# Everything you might want to change is in this cell.
+
+BUILD = "''' + BUILD + '''"          # stamped into the cells; a stale tab is refused
+
+REPO     = "kish-00/Financial-Stress-Prediction"
+BRANCH   = "v3"                       # branch carrying code/, Data/ and the ablation results
+WORK_DIR = "/content/zindi"           # local disk (ephemeral)
+
+DRIVE_DIR = "/content/drive/MyDrive/zindi-financial-stress"   # persistent
+OUT_DIR   = f"{DRIVE_DIR}/out"        # results land here
+
+FAMILIES = ["interact"]   # v4 feature families that survived the paired ablation
+FOLDS    = 10            # 10-fold keeps 90% of the data per model
+SEEDS    = [42, 1337, 2024]
+
+JOBS = ["cat_gpu", "xgb_gpu", "mlp_gpu", "tune_cat", "tune_xgb", "best_gpu"]
+
+print(f"notebook build: {BUILD}")
+print(f"repository     : {REPO}@{BRANCH}")
+print(f"features       : v3 + {FAMILIES}")
+print(f"folds/seeds    : {FOLDS} / {SEEDS}")
+print(f"results        : {OUT_DIR}")
+'''
+
+PROBE = '''# ------------------------------------------------------------------ runtime probe
+import os, shutil, subprocess
+
+def run(cmd: str) -> str:
+    try:
+        return subprocess.run(cmd, shell=True, capture_output=True, text=True,
+                              timeout=60).stdout.strip()
+    except Exception:
+        return ""
+
+print(f"python   : {run('python -V')}")
+print(f"RAM      : {os.cpu_count()} cores, "
+      f"{round(int(open('/proc/meminfo').read().split('MemTotal')[1].split()[0])/1e6,1) if os.path.exists('/proc/meminfo') else '?'} GB")
+print(f"disk     : {shutil.disk_usage('/content').free/1e9:.0f} GB free")
+
+try:
+    import torch
+    ON_GPU = torch.cuda.is_available()
+    print(f"torch    : {torch.__version__}  cuda available={ON_GPU}")
+    if ON_GPU:
+        print(f"gpu      : {torch.cuda.get_device_name(0)}")
+        print(f"vram     : {torch.cuda.get_device_properties(0).total_memory/1e9:.1f} GB")
+except Exception as exc:
+    ON_GPU = False
+    print(f"torch    : unavailable ({exc})")
+
+print(f"nvidia-smi: {run('nvidia-smi --query-gpu=name --format=csv,noheader') or 'none'}")
+
+if ON_GPU:
+    print()
+    print("RUNNING ON GPU")
+    print("  Expected: cat_gpu ~10-20 min per seed, xgb_gpu ~10 min, mlp_gpu ~15 min")
+    print("            tune_cat 40 trials ~40 min, tune_xgb 60 trials ~30 min")
+else:
+    print()
+    print("RUNNING ON CPU  (no GPU was granted)")
+    print("  Jobs still complete, but cap iterations so the session is not wasted:")
+    print("  set CAT_ITERS=800 and XGB_ITERS=2000 in the next cell's job list, or")
+    print("  just run ['tune_xgb'] now and re-run the session later if a GPU appears.")
+'''
+
+CLONE = '''# ------------------------------------------------------------------ repository
+# Private repository: cloned over HTTPS with a read-only, repo-scoped token
+# stored as a Colab secret named GH_TOKEN (same secret as the GenAI project).
+
+import pathlib, sys, re
+
+if pathlib.Path(DRIVE_DIR).exists() is False and "drive" not in sys.path:
+    from google.colab import drive
+    drive.mount("/content/drive")
+
+from google.colab import userdata
+TOKEN = userdata.get("GH_TOKEN")
+assert TOKEN, "add a Colab secret named GH_TOKEN (fine-grained, Contents: read on this repo)"
+
+import subprocess
+subprocess.run(["rm", "-rf", WORK_DIR], check=False)
+
+# keep the token out of the clone URL where it would show in error messages
+with open("/root/.git-credentials", "w") as fh:
+    fh.write("https://oauth2:" + TOKEN + "@github.com\\n")
+os.chmod("/root/.git-credentials", 0o600)
+run("git config --global credential.helper store")
+
+cmd = f"git clone --depth 1 -b {BRANCH} https://github.com/{REPO}.git {WORK_DIR}"
+res = subprocess.run(cmd, shell=True, capture_output=True, text=True)
+print(res.stdout[-2000:] or res.stderr[-2000:])
+assert pathlib.Path(f"{WORK_DIR}/code").is_dir(), f"clone failed: {res.stderr[-500:]}"
+
+# build-stamp guard: refuses to run with the cell content of an old browser tab
+stamped = BUILD
+committed = pathlib.Path(f"{WORK_DIR}/colab/notebook_build.txt").read_text().strip()
+if stamped != committed:
+    raise RuntimeError(
+        f"these notebook cells are out of date (build {stamped!r}, "
+        f"expected {committed!r}). Open the GitHub link in a new browser tab "
+        f"rather than reusing an old one."
+    )
+print(f"repository cloned: {WORK_DIR} (build {committed})")
+print(f"data     : {'present' if pathlib.Path(f'{WORK_DIR}/Data/Train.csv').exists() else 'MISSING'}")
+'''
+
+DEPS = '''# ------------------------------------------------------------------ dependencies
+# torch ships with the Colab image; the tree libraries do not.
+
+!pip install -q -U lightgbm catboost xgboost optuna scikit-learn 2>&1 | tail -5
+
+import lightgbm, catboost, xgboost, optuna, sklearn
+print(f"lightgbm  {lightgbm.__version__}")
+print(f"catboost  {catboost.__version__}")
+print(f"xgboost   {xgboost.__version__}")
+print(f"optuna    {optuna.__version__}")
+print(f"sklearn   {sklearn.__version__}")
+import torch
+print(f"torch     {torch.__version__}")
+assert torch.cuda.is_available() or True  # CPU fallback is supported, see the probe cell
+'''
+
+DATA = '''# ------------------------------------------------------------------ data
+# The CSVs are tracked in the repository, so no Drive copy step is needed.
+
+import numpy as np
+import pandas as pd
+
+for f in ("Train.csv", "Test.csv", "SampleSubmission.csv"):
+    p = f"{WORK_DIR}/Data/{f}"
+    assert pathlib.Path(p).exists(), f"missing {p}"
+
+tr = pd.read_csv(f"{WORK_DIR}/Data/Train.csv")
+te = pd.read_csv(f"{WORK_DIR}/Data/Test.csv")
+ss = pd.read_csv(f"{WORK_DIR}/Data/SampleSubmission.csv")
+print(f"train  : {tr.shape}  stress rate {tr['liquidity_stress_next_30d'].mean():.4f}")
+print(f"test   : {te.shape}")
+print(f"submit : {ss.shape}")
+print(f"features per row: {tr.shape[1] - 2}")
+'''
+
+FEATURES = '''# ------------------------------------------------------------------ features
+# v3 (1211 features) + the family that survived the paired ablation
+# (interactions of the top-20 features by gain importance: +0.00088 on 1-RMSE,
+# positive on both seeds).  Every other family was flat to 1e-4 and dropped.
+
+sys.path.insert(0, f"{WORK_DIR}/code")
+
+import fev4
+import pipeline as P
+import models as M
+
+X, Xt, y, _, _, meta = fev4.build_features_v4(FAMILIES, level=3)
+cat_cols = meta["cat_cols"]
+print(f"features   : {meta['n_features']} (numeric {len(meta['num_cols'])}, categorical {len(cat_cols)})")
+print(f"categorical: {cat_cols}")
+
+FEATURE_CACHE = "/content/features_v4.parquet"
+X.assign(TARGET=y).to_parquet(FEATURE_CACHE)
+Xt.to_parquet("/content/features_v4_test.parquet")
+print(f"cached features -> {FEATURE_CACHE}")
+'''
+
+RUNNER = '''# ------------------------------------------------------------------ job runner
+# Each job writes one file into OUT_DIR as it finishes.  Re-running the cell
+# skips jobs whose file already exists, so a session death costs at most the
+# job in flight.
+
+import json, time
+from pathlib import Path
+from scipy.special import expit
+
+import blend_rmse as BR
+
+OUT = Path(OUT_DIR)
+OUT.mkdir(parents=True, exist_ok=True)
+
+# CatBoost / XGBoost budgets: smaller when no GPU was granted, so the CPU
+# fallback still finishes inside a session.
+CAT_ITERS = 3000 if ON_GPU else 800
+XGB_ITERS = 6000 if ON_GPU else 1500
+
+cat_params = dict(json.loads(pathlib.Path(f"{WORK_DIR}/outputs/best_params_cat_v3.json").read_text()))
+if pathlib.Path(f"{WORK_DIR}/outputs/best_params_cat_v3_interact_gpu.json").exists():
+    cat_params = dict(json.loads(
+        pathlib.Path(f"{WORK_DIR}/outputs/best_params_cat_v3_interact_gpu.json").read_text()))
+cat_params["iterations"] = CAT_ITERS
+
+xgb_params = {}
+for cand in (f"{WORK_DIR}/outputs/best_params_xgb_v3_interact_gpu.json",
+             f"{WORK_DIR}/outputs/best_params_xgb_v3_interact.json"):
+    if pathlib.Path(cand).exists():
+        xgb_params = json.loads(pathlib.Path(cand).read_text())
+        break
+xgb_params = dict(n_estimators=XGB_ITERS, early_stopping_rounds=100, **xgb_params)
+
+MANIFEST = OUT / "run_manifest.json"
+done = json.loads(MANIFEST.read_text()) if MANIFEST.exists() else {}
+
+
+def record(tag: str, score: float, seconds: float, extra: dict | None = None):
+    done[tag] = {"one_minus_rmse": round(score, 5), "seconds": round(seconds),
+                 **(extra or {})}
+    MANIFEST.write_text(json.dumps(done, indent=2))
+
+
+def train(tag: str, make_fp, folds: int, seed: int, prepare=None):
+    """Train one model, save OOF+test, skip if already on Drive."""
+    dest = OUT / f"cv_{tag}.npz"
+    if dest.exists():
+        print(f"[skip]    {tag:22s} already on Drive")
+        return
+    Xf, Xtf = prepare(X, Xt) if prepare else (X, Xt)
+    t0 = time.time()
+    fp = make_fp(seed)
+    res = P.run_cv(tag, fp, Xf, y, Xtf, n_splits=folds, seed=seed)
+    np.savez_compressed(dest, oof=res["oof"], test=res["test"])
+    np.savez_compressed(f"{WORK_DIR}/outputs/cv_{tag}.npz",
+                        oof=res["oof"], test=res["test"])
+    record(tag, res["lb"], time.time() - t0, {"folds": folds, "seed": seed})
+    print(f"[saved]   {tag:22s} 1-rmse={res['lb']:.5f} "
+          f"auc={res['auc']:.5f} ({time.time() - t0:.0f}s) -> {dest.name}")
+
+
+def as_cat(Xf, Xtf):
+    return P.as_strings(Xf, cat_cols), P.as_strings(Xtf, cat_cols)
+
+
+def as_num(Xf, Xtf):
+    return P.as_numeric(Xf, cat_cols), P.as_numeric(Xtf, cat_cols)
+
+
+print(f"jobs: {JOBS}")
+print(f"catboost: {len(cat_params)-2} tuned params, iterations={CAT_ITERS}")
+print(f"xgboost : {'tuned' if len(xgb_params) > 3 else 'defaults'}, n_estimators={XGB_ITERS}")
+
+# ---- cat_gpu: CatBoost on the GPU, several seeds ------------------------- #
+if "cat_gpu" in JOBS:
+    for seed in SEEDS:
+        train(f"cat_gpu_s{seed}",
+              lambda s: M.cat_gpu_fp(cat_params, cat_cols=cat_cols, seed=s),
+              FOLDS, seed, prepare=as_cat)
+
+# ---- xgb_gpu: XGBoost, the decorrelated member --------------------------- #
+if "xgb_gpu" in JOBS:
+    for seed in (SEEDS[0],):
+        train(f"xgb_gpu_s{seed}",
+              lambda s: M.xgb_fp(xgb_params, seed=s, gpu=ON_GPU),
+              FOLDS, seed, prepare=as_num)
+
+# ---- mlp_gpu: PyTorch MLP, MSE loss (the metric is RMSE) ----------------- #
+if "mlp_gpu" in JOBS:
+    mlp_params = dict(hidden=(512, 256, 128), dropout=0.15, lr=2e-3,
+                      batch_size=4096, epochs=60, patience=8)
+    for seed in SEEDS:
+        train(f"mlp_gpu_s{seed}",
+              lambda s, p=dict(mlp_params): M.mlp_gpu_fp(p, cat_cols=cat_cols, seed=s),
+              5, seed, prepare=as_num)
+
+print()
+print("training done." if JOBS else "nothing to do.")
+'''
+
+TUNING = '''# ------------------------------------------------------------------ tuning
+# Optuna on GPU.  Both local searches ran on a 60% subsample with 3 folds and
+# early stopping on the scored fold, and both over-regularised: the "tuned"
+# HistGB params are worse than the defaults on the full 10-fold (0.73446 vs
+# 0.73361).  These searches use full data and the RMSE objective.
+
+import subprocess
+
+def tune(model: str, trials: int, budget: int, subsample: float = 1.0):
+    suffix = "_gpu"
+    dest = pathlib.Path(f"{WORK_DIR}/outputs/best_params_{model}_v3_interact{suffix}.json")
+    if dest.exists():
+        print(f"[skip] {dest.name}")
+        return
+    cmd = (f"cd {WORK_DIR} && .venv/bin/python -W ignore code/tune.py --model {model} "
+           f"--trials {trials} --budget {budget} --subsample {subsample} "
+           f"--folds 3 --metric rmse --gpu --families interact") \\
+        if pathlib.Path(f"{WORK_DIR}/.venv").exists() else \\
+           (f"cd {WORK_DIR} && python -W ignore code/tune.py --model {model} "
+            f"--trials {trials} --budget {budget} --subsample {subsample} "
+            f"--folds 3 --metric rmse --gpu --families interact")
+    print(f"[tuning] {model}: {trials} trials, budget {budget}s")
+    t0 = time.time()
+    out = subprocess.run(cmd, shell=True, capture_output=True, text=True)
+    print((out.stdout or "")[-2500:])
+    if out.returncode != 0:
+        print(out.stderr[-2500:])
+    print(f"[tuning] {model} finished in {time.time()-t0:.0f}s")
+
+
+if "tune_cat" in JOBS:
+    tune("cat", trials=40, budget=2700, subsample=1.0)
+
+if "tune_xgb" in JOBS:
+    tune("xgb", trials=60, budget=2700, subsample=1.0)
+
+# ---- best_gpu: run whatever was just tuned at the full fold count -------- #
+if "best_gpu" in JOBS:
+    if pathlib.Path(f"{WORK_DIR}/outputs/best_params_cat_v3_interact_gpu.json").exists():
+        p = json.loads(pathlib.Path(
+            f"{WORK_DIR}/outputs/best_params_cat_v3_interact_gpu.json").read_text())
+        p["iterations"] = CAT_ITERS
+        train("cat_tuned_gpu_s42", lambda s: M.cat_gpu_fp(p, cat_cols=cat_cols, seed=s),
+              FOLDS, 42, prepare=as_cat)
+    if pathlib.Path(f"{WORK_DIR}/outputs/best_params_xgb_v3_interact_gpu.json").exists():
+        p = json.loads(pathlib.Path(
+            f"{WORK_DIR}/outputs/best_params_xgb_v3_interact_gpu.json").read_text())
+        p = dict(n_estimators=XGB_ITERS, early_stopping_rounds=100, **p)
+        train("xgb_tuned_gpu_s42", lambda s: M.xgb_fp(p, seed=s, gpu=ON_GPU),
+              FOLDS, 42, prepare=as_num)
+
+print()
+print("tuning done." if JOBS else "nothing to do.")
+'''
+
+BLEND = '''# ------------------------------------------------------------------ blend
+# Combine everything trained here (local runs live on the dev box and are
+# blended with these files afterwards).  Weights are fitted on out-of-fold
+# predictions under an outer CV so the reported score is honest.
+
+import numpy as np
+from sklearn.model_selection import StratifiedKFold
+
+_, _, y_full, _, _, _ = P.build_features(level=1)
+
+runs = sorted(OUT.glob("cv_*.npz"))
+names, oofs, tests = [], [], []
+for f in runs:
+    z = np.load(f)
+    oofs.append(z["oof"])
+    tests.append(z["test"])
+    names.append(f.stem[3:])
+    print(f"  {f.stem[3:]:22s} 1-rmse={P.lb_metric(y_full, z['oof']):.5f}")
+
+blend_score, best_name, test_pred = None, None, None
+if oofs:
+    Pm, Pt = np.array(oofs).T, np.array(tests).T
+    Zm, Zt = BR.to_logit(Pm), BR.to_logit(Pt)
+    skf = StratifiedKFold(n_splits=5, shuffle=True, random_state=7)
+
+    scores, blended = {}, {}
+    for name in ("prob", "logit", "lin", "gbm"):
+        oof = np.zeros(len(y_full))
+        for tr, va in skf.split(Pm, y_full):
+            if name == "prob":
+                w = BR.fit_prob(Pm[tr], y_full[tr]); oof[va] = np.clip(Pm[va] @ w, 0, 1)
+            elif name == "logit":
+                w, b = BR.fit_logit(Zm[tr], y_full[tr]); oof[va] = expit(Zm[va] @ w + b)
+            elif name == "lin":
+                w, b = BR.fit_lin(Pm[tr], y_full[tr]); oof[va] = np.clip(Pm[va] @ w + b, 0, 1)
+            else:
+                m = BR.fit_gbm(Zm[tr], y_full[tr]); oof[va] = np.clip(m.predict(Zm[va]), 0, 1)
+        scores[name] = P.lb_metric(y_full, oof)
+        blended[name] = oof
+    best_name = max(scores, key=scores.get)
+    blend_score = scores[best_name]
+    print()
+    print("  combiner scores: " + "  ".join(f"{k}={v:.5f}" for k, v in scores.items()))
+    print(f"  -> best={best_name}  1-rmse={blend_score:.5f}")
+
+    if best_name == "prob":
+        w = BR.fit_prob(Pm, y_full); test_pred = np.clip(Pt @ w, 0, 1)
+    elif best_name == "logit":
+        w, b = BR.fit_logit(Zm, y_full); test_pred = expit(Zt @ w + b)
+    elif best_name == "lin":
+        w, b = BR.fit_lin(Pm, y_full); test_pred = np.clip(Pt @ w + b, 0, 1)
+    else:
+        m = BR.fit_gbm(Zm, y_full); test_pred = np.clip(m.predict(Zt), 0, 1)
+
+    np.savez_compressed(OUT / "cv_gpu_blend.npz", oof=blended[best_name], test=test_pred)
+
+    _, _, sample = P.load_raw(f"{WORK_DIR}/Data")
+    sub = pd.DataFrame({"ID": sample["ID"].to_numpy(), "Target": test_pred})
+    sub.to_csv(OUT / "submission_gpu_blend.csv", index=False)
+    print(f"  -> submission_gpu_blend.csv  (mean={test_pred.mean():.4f})")
+
+    # the strongest single model is a useful candidate too (deck of submissions)
+    singles = sorted(zip(names, [P.lb_metric(y_full, o) for o in oofs]),
+                     key=lambda t: -t[1])
+    best_single = singles[0][0]
+    i = names.index(best_single)
+    best_test = np.clip(tests[i], 0, 1)
+    pd.DataFrame({"ID": sample["ID"].to_numpy(), "Target": best_test}).to_csv(
+        OUT / "submission_gpu_single.csv", index=False)
+    print(f"  -> submission_gpu_single.csv ({best_single}, 1-rmse={singles[0][1]:.5f})")
+
+summary = {"manifest": done, "blend": {"combiner": best_name,
+          "one_minus_rmse": blend_score, "runs": names}}
+(OUT / "summary.json").write_text(json.dumps(summary, indent=2))
+print()
+print(f"results written to {OUT}")
+'''
+
+COLLECT = """## Collecting the results
+
+The folder `MyDrive/zindi-financial-stress/out/` now holds:
+
+| file | what it is |
+|---|---|
+| `cv_<tag>.npz` | OOF + test predictions for each trained model |
+| `submission_gpu_blend.csv` | the blend, ready to upload to Zindi |
+| `submission_gpu_single.csv` | the strongest single model, a useful second candidate |
+| `run_manifest.json` / `summary.json` | 1-RMSE and runtime per job |
+
+Download that folder into the repository as `outputs_gpu/`.  The final blend
+then combines it with the 10-fold models already trained locally
+(`hgb_v3_f10`, `hgb_inter_f10`, `cat_tuned_f10`, `lgb_seedavg`) and the
+candidate submissions are written from there.
+
+If the session stopped early, re-run the notebook: jobs whose `.npz` is already
+on Drive are skipped and only the unfinished ones are re-trained.
+"""
+
+
+def cell_code(src: str) -> dict:
+    return {"cell_type": "code", "execution_count": None, "metadata": {},
+            "outputs": [], "source": [line for line in src.splitlines(keepends=True)]}
+
+
+def cell_md(src: str) -> dict:
+    return {"cell_type": "markdown", "metadata": {},
+            "source": [line for line in src.splitlines(keepends=True)]}
+
+
+def main() -> None:
+    cells = [
+        cell_md(MARKDOWN_HEAD),
+        cell_code(SETTINGS),
+        cell_code(PROBE),
+        cell_code(CLONE),
+        cell_code(DEPS),
+        cell_code(DATA),
+        cell_code(FEATURES),
+        cell_code(RUNNER),
+        cell_code(TUNING),
+        cell_code(BLEND),
+        cell_md(COLLECT),
+    ]
+    nb = {
+        "nbformat": 4, "nbformat_minor": 5,
+        "metadata": {
+            "colab": {"provenance": []},
+            "kernelspec": {"name": "python3", "display_name": "Python 3"},
+            "language_info": {"name": "python"},
+        },
+        "cells": cells,
+    }
+    (HERE / "run_colab.ipynb").write_text(json.dumps(nb, indent=1))
+    (HERE / "notebook_build.txt").write_text(BUILD + "\n")
+    print(f"-> {HERE / 'run_colab.ipynb'} ({len(cells)} cells)")
+    print(f"-> {HERE / 'notebook_build.txt'} (BUILD={BUILD})")
+
+
+if __name__ == "__main__":
+    main()

@@ -143,6 +143,184 @@ def xgb_fp(params: dict | None = None, early_stopping: int = 100, seed: int = 42
 
 
 # --------------------------------------------------------------------------- #
+# GPU variants — only used from the Colab notebook (the dev box has no GPU).
+# The scale kwargs do not change the model family, only the budget, so a
+# CPU-only fallback runtime still finishes the job.
+# --------------------------------------------------------------------------- #
+def xgb_fp(params: dict | None = None, early_stopping: int = 100, seed: int = 42,
+           gpu: bool = False, iterations_scale: float = 1.0):
+    import xgboost as xgb
+
+    p = dict(DEFAULT_XGB)
+    p.update(params or {})
+    p["random_state"] = seed
+    p["n_estimators"] = max(200, int(p["n_estimators"] * iterations_scale))
+    if gpu:
+        p.update(device="cuda", tree_method="hist")
+
+    def fp(X_tr, y_tr, X_va, y_va, X_te, fold):
+        model = xgb.XGBClassifier(**p)
+        model.fit(
+            X_tr, y_tr,
+            eval_set=[(X_va, y_va)],
+            verbose=False,
+        )
+        p_va = model.predict_proba(X_va)[:, 1]
+        p_te = model.predict_proba(X_te)[:, 1]
+        return p_va, p_te, {"best_ntree": model.best_iteration + 1}
+
+    return fp
+
+
+def cat_gpu_fp(params: dict | None = None, cat_cols: list[str] | None = None,
+               early_stopping: int = 100, seed: int = 42):
+    """CatBoost on GPU.
+
+    GPU restrictions that matter here: `rsm` is not supported for the RMSE
+    objective on some builds and Ordered boosting is capped by dataset size, so
+    the wrapper falls back to Plain / rsm=1.0 rather than failing the run.
+    """
+    from catboost import CatBoostClassifier
+
+    p = dict(DEFAULT_CAT)
+    p.update(params or {})
+    p["random_seed"] = seed
+    p["task_type"] = "GPU"
+
+    def fp(X_tr, y_tr, X_va, y_va, X_te, fold):
+        cand = []
+        if len(X_tr) <= 50_000:
+            cand.append({})
+        cand.append({"boosting_type": "Plain", "rsm": 1.0})
+        if len(X_tr) > 50_000:
+            cand.insert(0, {})
+        last_err = None
+        for override in cand:
+            q = dict(p)
+            q.update(override)
+            try:
+                model = CatBoostClassifier(**q)
+                model.fit(
+                    X_tr, y_tr,
+                    cat_features=cat_cols or [],
+                    eval_set=(X_va, y_va),
+                    early_stopping_rounds=early_stopping,
+                    verbose=False,
+                )
+                p_va = model.predict_proba(X_va)[:, 1]
+                p_te = model.predict_proba(X_te)[:, 1]
+                return p_va, p_te, {"best_iter": int(model.get_best_iteration()),
+                                    "fallback": str(override)}
+            except Exception as exc:  # pragma: no cover - defensive
+                last_err = exc
+                continue
+        raise last_err
+
+    return fp
+
+
+def mlp_gpu_fp(params: dict | None = None, cat_cols: list[str] | None = None,
+               seed: int = 42, device: str | None = None):
+    """PyTorch MLP with categorical embeddings.
+
+    Trained to minimise squared error on the predicted probability, which is the
+    leaderboard metric (1 - RMSE), rather than logloss -- the usual BCE loss
+    optimises a different scoring rule than the one being scored.
+    """
+    import torch
+    import torch.nn as nn
+
+    p = dict(hidden=(512, 256, 128), dropout=0.15, lr=2e-3, weight_decay=1e-5,
+             batch_size=4096, epochs=60, patience=8, emb_dim=8)
+    p.update(params or {})
+    cat_cols = list(cat_cols or [])
+    dev = device or ("cuda" if torch.cuda.is_available() else "cpu")
+    torch.manual_seed(seed)
+
+    class Net(nn.Module):
+        def __init__(self, n_num, cats):
+            super().__init__()
+            self.embs = nn.ModuleList([
+                nn.Embedding(max(2, int(c)), p["emb_dim"]) for c in cats
+            ])
+            self.cat_sizes = cats
+            d = n_num + p["emb_dim"] * len(cats)
+            layers = []
+            for h in p["hidden"]:
+                layers += [nn.Linear(d, h), nn.BatchNorm1d(h), nn.ReLU(),
+                           nn.Dropout(p["dropout"])]
+                d = h
+            layers += [nn.Linear(d, 1)]
+            self.net = nn.Sequential(*layers)
+
+        def forward(self, num, tab_cats):
+            e = [emb(t) for emb, t in zip(self.embs, tab_cats)]
+            x = torch.cat([num] + e, dim=1) if e else num
+            return torch.sigmoid(self.net(x)).squeeze(-1)
+
+    def fp(X_tr, y_tr, X_va, y_va, X_te, fold):
+        num_cols = [c for c in X_tr.columns if c not in cat_cols]
+        A = X_tr[num_cols].to_numpy(dtype=np.float32)
+        B = X_va[num_cols].to_numpy(dtype=np.float32)
+        C = X_te[num_cols].to_numpy(dtype=np.float32)
+        A, B, C = (np.nan_to_num(v) for v in (A, B, C))
+        mu, sd = A.mean(0), A.std(0) + 1e-6
+        A, B, C = ((v - mu) / sd for v in (A, B, C))
+
+        sizes = [int(X_tr[c].nunique()) + 1 for c in cat_cols]
+        def tab(df):
+            return [torch.from_numpy(df[c].to_numpy(dtype=np.int64)) for c in cat_cols]
+        tA = [torch.from_numpy(A)] + tab(X_tr)
+        m = [torch.from_numpy(B)] + tab(X_va)
+        tC = [torch.from_numpy(C)] + tab(X_te)
+
+        model = Net(A.shape[1], sizes).to(dev)
+        opt = torch.optim.AdamW(model.parameters(), lr=p["lr"],
+                                weight_decay=p["weight_decay"])
+        sched = torch.optim.lr_scheduler.CosineAnnealingLR(opt, T_max=p["epochs"])
+        loss_fn = nn.MSELoss()
+        yt = torch.from_numpy(y_tr.astype(np.float32)).to(dev)
+        yv = torch.from_numpy(y_va.astype(np.float32)).to(dev)
+
+        best_state, best_rmse, bad = None, np.inf, 0
+        n = len(X_tr)
+        for ep in range(p["epochs"]):
+            model.train()
+            perm = torch.randperm(n)
+            for i in range(0, n, p["batch_size"]):
+                idx = perm[i: i + p["batch_size"]]
+                xb = [t[idx].to(dev) for t in tA]
+                opt.zero_grad()
+                out = model(xb[0], xb[1:])
+                loss = loss_fn(out, yt[idx])
+                loss.backward()
+                opt.step()
+            model.eval()
+            with torch.no_grad():
+                pv = model(m[0].to(dev), [c.to(dev) for c in m[1:]])
+                r = float(torch.sqrt(((pv.cpu() - yv.cpu()) ** 2).mean()))
+            if r < best_rmse - 1e-5:
+                best_rmse, bad = r, 0
+                best_state = {k: v.detach().cpu().clone() for k, v in model.state_dict().items()}
+            else:
+                bad += 1
+            sched.step()
+            if bad >= p["patience"]:
+                break
+        if best_state is not None:
+            model.load_state_dict(best_state)
+        model.eval()
+        with torch.no_grad():
+            p_va = model(m[0].to(dev), [c.to(dev) for c in m[1:]]).cpu().numpy()
+            p_te = model(tC[0].to(dev), [c.to(dev) for c in tC[1:]]).cpu().numpy()
+        return (np.clip(p_va, 0, 1).astype(np.float64),
+                np.clip(p_te, 0, 1).astype(np.float64),
+                {"val_rmse": best_rmse, "epochs": ep + 1})
+
+    return fp
+
+
+# --------------------------------------------------------------------------- #
 # sklearn HistGradientBoosting (fast, different inductive bias)
 # --------------------------------------------------------------------------- #
 def hgb_fp(params: dict | None = None, cat_cols: list[str] | None = None,
