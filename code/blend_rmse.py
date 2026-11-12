@@ -36,6 +36,15 @@ from sklearn.model_selection import StratifiedKFold
 import pipeline as P
 
 
+def safe_clip(p, eps=5e-4):
+    """Keep every prediction strictly inside (0, 1).
+
+    Under 1-RMSE the clip is free, and it removes the one failure mode that
+    would be catastrophic if the board metric were log-like for any row.
+    """
+    return np.clip(np.asarray(p, dtype=float), eps, 1.0 - eps)
+
+
 def to_logit(p, eps=1e-6):
     p = np.clip(np.asarray(p, dtype=float), eps, 1 - eps)
     return np.log(p / (1 - p))
@@ -99,6 +108,8 @@ def main():
     ap.add_argument("--tag", default="blend_rmse")
     ap.add_argument("--folds", type=int, default=5)
     ap.add_argument("--write", action="store_true")
+    ap.add_argument("--margin", type=float, default=0.00015,
+                    help="prefer a more robust combiner when it is this close")
     ap.add_argument("--combiner", default="auto",
                     choices=["auto", "prob", "logit", "lin", "gbm"])
     args = ap.parse_args()
@@ -119,26 +130,34 @@ def main():
         for tr, va in skf.split(Pm, y):
             if name == "prob":
                 w = fit_prob(Pm[tr], y[tr])
-                oof[va] = np.clip(Pm[va] @ w, 0, 1)
+                oof[va] = safe_clip(Pm[va] @ w)
             elif name == "logit":
                 w, b = fit_logit(Zm[tr], y[tr])
                 oof[va] = expit(Zm[va] @ w + b)
             elif name == "lin":
                 w, b = fit_lin(Pm[tr], y[tr])
-                oof[va] = np.clip(Pm[va] @ w + b, 0, 1)
+                oof[va] = safe_clip(Pm[va] @ w + b)
             else:
                 m = fit_gbm(Zm[tr], y[tr])
-                oof[va] = np.clip(m.predict(Zm[va]), 0, 1)
+                oof[va] = safe_clip(m.predict(Zm[va]))
         results[name] = P.lb_metric(y, oof)
         print(f"  {name:6s} nested 1-rmse={results[name]:.5f}")
 
-    best = max(results, key=results.get) if args.combiner == "auto" else args.combiner
+    if args.combiner != "auto":
+        best = args.combiner
+    else:
+        # prefer simplex weights in probability space (non-negative, no bias,
+        # cannot invert a model) unless another combiner beats it by a margin
+        # that is larger than the paired noise this harness can resolve.
+        order = ["prob", "logit", "lin", "gbm"]
+        best = max(order,
+                   key=lambda n: results[n] - args.margin * order.index(n))
     print(f"\nbest combiner: {best} (1-rmse={results[best]:.5f})")
 
     # refit the winner on all rows for the test prediction
     if best == "prob":
         w = fit_prob(Pm, y)
-        test_pred = np.clip(Pt @ w, 0, 1)
+        test_pred = safe_clip(Pt @ w)
         params = {"weights": w.tolist()}
     elif best == "logit":
         w, b = fit_logit(Zm, y)
@@ -146,15 +165,16 @@ def main():
         params = {"weights": w.tolist(), "bias": b}
     elif best == "gbm":
         m = fit_gbm(Zm, y)
-        test_pred = np.clip(m.predict(Zt), 0, 1)
+        test_pred = safe_clip(m.predict(Zt))
         params = {"stack": "hgb-on-logits"}
     else:
         w, b = fit_lin(Pm, y)
-        test_pred = np.clip(Pt @ w + b, 0, 1)
+        test_pred = safe_clip(Pt @ w + b)
         params = {"weights": w.tolist(), "bias": b}
 
-    print("  params:", {k: np.round(v, 4).tolist() if isinstance(v, list) else round(v, 4)
-                        for k, v in params.items()})
+    print("  params:", {k: (np.round(v, 4).tolist() if isinstance(v, list)
+                        else (round(v, 4) if isinstance(v, (int, float, np.floating))
+                              else v)) for k, v in params.items()})
     print(f"  test mean={test_pred.mean():.4f}")
 
     np.savez_compressed(P.OUT_DIR / f"cv_{args.tag}.npz", oof=oof, test=test_pred)
