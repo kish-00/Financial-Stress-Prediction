@@ -100,7 +100,7 @@ def main():
                     reg_lambda=trial.suggest_float("reg_lambda", 0.01, 30.0, log=True),
                     reg_alpha=trial.suggest_float("reg_alpha", 1e-3, 5.0, log=True),
                     grow_policy=grow_policy,
-                    n_estimators=int(min(max(6000 * 0.0191 / lr, 2000), 12000)),
+                    n_estimators=int(min(max(6000 * 0.0191 / lr, 1500), 6000)),
                     early_stopping_rounds=100,
                 )
                 if max_leaves is not None:
@@ -130,18 +130,6 @@ def main():
                 validation_fraction=0.1,
                 n_iter_no_change=20,
             )
-        elif args.model == "xgb":
-            params = dict(
-                learning_rate=trial.suggest_float("learning_rate", 0.01, 0.1, log=True),
-                max_depth=trial.suggest_int("max_depth", 3, 7),
-                min_child_weight=trial.suggest_int("min_child_weight", 5, 100, log=True),
-                subsample=trial.suggest_float("subsample", 0.6, 1.0),
-                colsample_bytree=trial.suggest_float("colsample_bytree", 0.3, 1.0),
-                reg_lambda=trial.suggest_float("reg_lambda", 0.01, 30.0, log=True),
-                reg_alpha=trial.suggest_float("reg_alpha", 1e-3, 5.0, log=True),
-                n_estimators=6000,
-                early_stopping_rounds=100,
-            )
         else:  # catboost
             if args.space == "refine":
                 lr = trial.suggest_float("learning_rate", 0.012, 0.04, log=True)
@@ -155,10 +143,10 @@ def main():
                                                            [128, 254]),
                     rsm=trial.suggest_float("rsm", 0.4, 0.8),
                     one_hot_max_size=trial.suggest_categorical("one_hot_max_size",
-                                                               [16, 64]),
+                                                               [16, 64, 255]),
                     boosting_type=trial.suggest_categorical("boosting_type",
                                                             ["Plain"]),
-                    iterations=int(min(max(3000 * 0.0256 / lr, 2000), 8000)),
+                    iterations=int(min(max(3000 * 0.0256 / lr, 2000), 5000)),
                 )
             else:
                 params = dict(
@@ -205,10 +193,29 @@ def main():
                          f"check stderr above for per-trial errors")
     print(f"\nbest value: {study.best_value:.5f} ({n_complete}/{len(study.trials)} trials complete)")
     print(f"best params: {json.dumps(study.best_params, indent=2)}")
+
+    # rebuild the full effective parameter set: best_params only holds the
+    # suggested values; add back the fixed tree-count params the objective
+    # applied on top (recomputed from the best learning_rate with the same
+    # formulas used during the search)
+    best = dict(study.best_params)
+    lr = best["learning_rate"]
+    if args.model == "xgb":
+        if args.space == "refine":
+            best["n_estimators"] = int(min(max(6000 * 0.0191 / lr, 1500), 6000))
+        else:
+            best["n_estimators"] = 6000
+        best["early_stopping_rounds"] = 100
+    else:  # catboost
+        if args.space == "refine":
+            best["iterations"] = int(min(max(3000 * 0.0256 / lr, 2000), 5000))
+        else:
+            best["iterations"] = 3000
+    print(f"best effective params: {json.dumps(best, indent=2)}")
     suffix = ("_" + "_".join(args.families)) if args.families else ""
     suffix += "_gpu" if (args.gpu and args.model in ("xgb", "cat")) else ""
     out = P.OUT_DIR / f"best_params_{args.model}_v{args.level}{suffix}.json"
-    out.write_text(json.dumps(study.best_params, indent=2))
+    out.write_text(json.dumps(best, indent=2))
     print(f"-> {out}")
 
 

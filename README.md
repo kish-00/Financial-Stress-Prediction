@@ -437,14 +437,68 @@ ship gate, so `submission_v6blend.csv` remains the champion at public
 are not submitted for the same reason.
 
 
-# v7 — next GPU round (planned)
+# v7 — next GPU round (BUILD `2026-11-13.7`)
 
-Fix the three round-2 bugs above (BUILD `2026-11-13.6`), re-run the Colab
-notebook with `ON_GPU` properly detected so jobs train at full budgets, then
-re-run the member search and blend. If the refined searches find a config
-that beats round-1's tuned params by >0.0005 on nested validation, ship it;
-otherwise fall back to round-1 params at full budget and multi-seed them.
-Drop the MLP entirely (0.7167, never selectable).
+Round 3 ran `colab/run_colab.ipynb` (BUILD `2026-11-13.7`) on Colab. What it
+fixes over round 2:
+
+1. **NameError: `MANIFEST` undefined** — my edit to the job runner cell
+   replaced the only `MANIFEST = OUT / "run_manifest.json"` assignment with the
+   `_runtime` block, so the cell crashed at its first use. Fixed: the manifest
+   is loaded before any write, and `done["_runtime"]` records `on_gpu`,
+   `cat_iters`, `xgb_iters`.
+2. **GPU detection failed (round 2)** — `torch` wasn't installed, so `ON_GPU`
+   was false and every job trained at CPU budgets (`CAT_ITERS=800`,
+   `XGB_ITERS=1500`). Fixed: the probe now also checks `nvidia-smi`.
+3. **Invalid refine space** — XGBoost set `max_depth` and `max_leaves`
+   simultaneously (rejected by XGBoost ≥2.0), and CatBoost used
+   `border_count=512/1024` / `one_hot_max_size=256` (above CatBoost's 255
+   cap). Fixed both; a diagnostic exits non-zero if no trial completes within
+   the budget.
+4. **Round-2 tag collision** — `best_gpu_multi` wrote `cat_tuned_gpu_multi_s*`
+   / `xgb_tuned_gpu_multi_s*` which round 2 had already saved to Drive, so the
+   job was silently skipped. Round 3 uses fresh `cat_tuned_gpu_r3_s*` /
+   `xgb_tuned_gpu_r3_s*` tags plus a `budget_probe` job
+   (`cat_tuned_gpu_r3_c6000_s42`, `xgb_tuned_gpu_r3_x1500_s42`) to confirm
+   the opposite tree-count preference each model showed on round 2.
+5. **Tuned params were incomplete** — `tune.py` saved only `study.best_params`,
+   dropping the fixed tree-count (`n_estimators`/`iterations`) and
+   `early_stopping_rounds`. It now saves the full effective parameter set,
+   rebuilt from `study.best_params` with the same formulas the objective used.
+   Fold-level `metrics_{tag}.json` is copied to Drive too, so the effective
+   param record survives the session.
+
+Round-3 jobs (each checkpoints to Drive, resumable):
+
+- `tune2_cat` / `tune2_xgb` — Optuna refine searches (full data, RMSE, 3
+  folds) on GPU (~45 min each).
+- `budget_probe` — cat at 6000 iters + xgb at 1500 estimators, seed 42 (~1 h),
+  decisive on tree counts.
+- `best_ref` — refine winners at 3 seeds each (~3 h).
+- `best_gpu_multi` — round-1 params at full budget, 3 seeds each, `r3` tags
+  (~3.5 h).
+
+After it lands:
+
+```bash
+cp outputs_gpu/cv_*.npz outputs/
+.venv/bin/python code/select_members.py --extra-dir outputs_gpu --out outputs/member_selection_gpu_r3.json
+.venv/bin/python code/blend_rmse.py --runs <recommended tags> --tag blend_gpu_r3 --write
+.venv/bin/python code/check_submission.py submission_blend_gpu_r3.csv
+```
+
+Submit `submission_blend_gpu_r3.csv` **only if** it clears v6's 0.73696 by
+>+0.0005 on all 7 validation splits. Round 2's best was +0.00019 (below gate)
+— round 3's refined searches at full GPU budget are the shot at clearing it.
+
+
+# v8 — after round 3
+
+If round 3 clears the gate, ship `submission_blend_gpu_r3.csv`. Otherwise fall
+back to round-1 tuned params at full GPU budget with multi-seed averaging
+(`cat_tuned_gpu_s42` 0.73631, `xgb_tuned_gpu_s42` 0.73639 at 3000/6000
+iters), re-run the member search over the expanded pool, and blend. The MLP
+stays dropped (0.7167, never selectable).
 
 
 

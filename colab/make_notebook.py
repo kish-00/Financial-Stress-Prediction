@@ -16,7 +16,7 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-BUILD = "2026-11-13.6"
+BUILD = "2026-11-13.7"
 HERE = Path(__file__).resolve().parent
 
 MARKDOWN_HEAD = """# Financial Stress Prediction — Colab runner (GPU)
@@ -60,7 +60,7 @@ FAMILIES = ["interact"]   # v4 feature families that survived the paired ablatio
 FOLDS    = 10            # 10-fold keeps 90% of the data per model
 SEEDS    = [42, 1337, 2024]
 
-JOBS = ["tune2_cat", "tune2_xgb", "best_ref", "best_gpu_multi"]
+JOBS = ["tune2_cat", "tune2_xgb", "budget_probe", "best_ref", "best_gpu_multi"]
 
 print(f"notebook build: {BUILD}")
 print(f"repository     : {REPO}@{BRANCH}")
@@ -240,7 +240,7 @@ RUNNER = '''# ------------------------------------------------------------------
 # skips jobs whose file already exists, so a session death costs at most the
 # job in flight.
 
-import json, time
+import json, shutil, time
 from pathlib import Path
 from scipy.special import expit
 
@@ -249,17 +249,18 @@ import blend_rmse as BR
 OUT = Path(OUT_DIR)
 OUT.mkdir(parents=True, exist_ok=True)
 
-# CatBoost / XGBoost budgets: smaller when no GPU was granted, so the CPU
-# fallback still finishes inside a session.
-CAT_ITERS = 3000 if ON_GPU else 800
-XGB_ITERS = 6000 if ON_GPU else 1500
-
-# Record the runtime decision so a later read of run_manifest.json can tell
-# whether any job trained at reduced (CPU) budgets.
+# The manifest lives on Drive; it survives a session death.  Load it here
+# (before anything writes to it) so the _runtime record always stays current.
+MANIFEST = OUT / "run_manifest.json"
 done = json.loads(MANIFEST.read_text()) if MANIFEST.exists() else {}
 done["_runtime"] = {"on_gpu": bool(ON_GPU), "cat_iters": CAT_ITERS,
                     "xgb_iters": XGB_ITERS}
 MANIFEST.write_text(json.dumps(done, indent=2))
+
+# CatBoost / XGBoost budgets: smaller when no GPU was granted, so the CPU
+# fallback still finishes inside a session.
+CAT_ITERS = 3000 if ON_GPU else 800
+XGB_ITERS = 6000 if ON_GPU else 1500
 
 cat_params = dict(json.loads(pathlib.Path(f"{WORK_DIR}/outputs/best_params_cat_v3.json").read_text()))
 if pathlib.Path(f"{WORK_DIR}/outputs/best_params_cat_v3_interact_gpu.json").exists():
@@ -295,6 +296,11 @@ def train(tag: str, make_fp, folds: int, seed: int, prepare=None):
     np.savez_compressed(dest, oof=res["oof"], test=res["test"])
     np.savez_compressed(f"{WORK_DIR}/outputs/cv_{tag}.npz",
                         oof=res["oof"], test=res["test"])
+    # carry the fold-level metrics (best_iter / best_ntree reveal whether a
+    # tree budget was binding) onto Drive before the clone is wiped
+    msrc = Path(f"{WORK_DIR}/outputs/metrics_{tag}.json")
+    if msrc.exists():
+        shutil.copy(msrc, OUT / f"metrics_{tag}.json")
     record(tag, res["lb"], time.time() - t0, {"folds": folds, "seed": seed})
     print(f"[saved]   {tag:22s} 1-rmse={res['lb']:.5f} "
           f"auc={res['auc']:.5f} ({time.time() - t0:.0f}s) -> {dest.name}")
@@ -402,24 +408,43 @@ if "best_ref" in JOBS:
             print(f"[skip] xgb_ref_s{seed}: no refined xgb params yet")
 
 if "best_gpu_multi" in JOBS:
+    # fresh tags so the run is not silently skipped because round-2 wrote the
+    # same tags onto Drive earlier
     for seed in SEEDS:
         p = tuned_params("cat")
         if p:
             p = dict(p, iterations=CAT_ITERS)
-            train(f"cat_tuned_gpu_multi_s{seed}",
+            train(f"cat_tuned_gpu_r3_s{seed}",
                   lambda s, pp=dict(p): M.cat_gpu_fp(pp, cat_cols=cat_cols, seed=s),
                   FOLDS, seed, prepare=as_cat)
         else:
-            print(f"[skip] cat_tuned_gpu_multi_s{seed}: no round-1 cat params yet")
+            print(f"[skip] cat_tuned_gpu_r3_s{seed}: no round-1 cat params yet")
     for seed in SEEDS:
         p = tuned_params("xgb")
         if p:
             p = dict(n_estimators=XGB_ITERS, early_stopping_rounds=100, **p)
-            train(f"xgb_tuned_gpu_multi_s{seed}",
+            train(f"xgb_tuned_gpu_r3_s{seed}",
                   lambda s, pp=dict(p): M.xgb_fp(pp, seed=s, gpu=ON_GPU),
                   FOLDS, seed, prepare=as_num)
         else:
-            print(f"[skip] xgb_tuned_gpu_multi_s{seed}: no round-1 xgb params yet")
+            print(f"[skip] xgb_tuned_gpu_r3_s{seed}: no round-1 xgb params yet")
+
+if "budget_probe" in JOBS:
+    # cat and xgb want opposite budgets (round-2: cat 0.73590@800 vs 0.73631@3000,
+    # xgb 0.73650@1500 vs 0.73639@6000).  Probe both extremes once on GPU so the
+    # final trains use the right count for each model.
+    p_cat = tuned_params("cat")
+    p_xgb = tuned_params("xgb")
+    if p_cat:
+        p = dict(p_cat, iterations=6000)
+        train("cat_tuned_gpu_r3_c6000_s42",
+              lambda s, pp=dict(p): M.cat_gpu_fp(pp, cat_cols=cat_cols, seed=s),
+              FOLDS, 42, prepare=as_cat)
+    if p_xgb:
+        p = dict(n_estimators=1500, early_stopping_rounds=100, **p_xgb)
+        train("xgb_tuned_gpu_r3_x1500_s42",
+              lambda s, pp=dict(p): M.xgb_fp(pp, seed=s, gpu=ON_GPU),
+              FOLDS, 42, prepare=as_num)
 
 print()
 print("tuning done." if JOBS else "nothing to do.")
