@@ -167,7 +167,10 @@ def xgb_fp(params: dict | None = None, early_stopping: int = 100, seed: int = 42
         )
         p_va = model.predict_proba(X_va)[:, 1]
         p_te = model.predict_proba(X_te)[:, 1]
-        return p_va, p_te, {"best_ntree": model.best_iteration + 1}
+        return p_va, p_te, {"best_ntree": model.best_iteration + 1,
+                            "device": p.get("device"),
+                            "tree_method": p.get("tree_method"),
+                            "n_estimators": p.get("n_estimators")}
 
     return fp
 
@@ -217,7 +220,10 @@ def cat_gpu_fp(params: dict | None = None, cat_cols: list[str] | None = None,
                 p_va = model.predict_proba(X_va)[:, 1]
                 p_te = model.predict_proba(X_te)[:, 1]
                 return p_va, p_te, {"best_iter": int(model.get_best_iteration()),
-                                    "fallback": str(override)}
+                                    "fallback": str(override),
+                                    "task_type": q["task_type"],
+                                    "boosting_type": q.get("boosting_type"),
+                                    "rsm": q.get("rsm")}
             except Exception as exc:  # pragma: no cover - defensive
                 last_err = exc
                 continue

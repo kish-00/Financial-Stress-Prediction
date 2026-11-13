@@ -16,7 +16,7 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-BUILD = "2026-11-12.4"
+BUILD = "2026-11-13.5"
 HERE = Path(__file__).resolve().parent
 
 MARKDOWN_HEAD = """# Financial Stress Prediction — Colab runner (GPU)
@@ -60,7 +60,7 @@ FAMILIES = ["interact"]   # v4 feature families that survived the paired ablatio
 FOLDS    = 10            # 10-fold keeps 90% of the data per model
 SEEDS    = [42, 1337, 2024]
 
-JOBS = ["cat_gpu", "xgb_gpu", "mlp_gpu", "tune_cat", "tune_xgb", "best_gpu"]
+JOBS = ["tune2_cat", "tune2_xgb", "best_ref", "best_gpu_multi"]
 
 print(f"notebook build: {BUILD}")
 print(f"repository     : {REPO}@{BRANCH}")
@@ -303,29 +303,6 @@ print(f"jobs: {JOBS}")
 print(f"catboost: {len(cat_params)-2} tuned params, iterations={CAT_ITERS}")
 print(f"xgboost : {'tuned' if len(xgb_params) > 3 else 'defaults'}, n_estimators={XGB_ITERS}")
 
-# ---- cat_gpu: CatBoost on the GPU, several seeds ------------------------- #
-if "cat_gpu" in JOBS:
-    for seed in SEEDS:
-        train(f"cat_gpu_s{seed}",
-              lambda s: M.cat_gpu_fp(cat_params, cat_cols=cat_cols, seed=s),
-              FOLDS, seed, prepare=as_cat)
-
-# ---- xgb_gpu: XGBoost, the decorrelated member --------------------------- #
-if "xgb_gpu" in JOBS:
-    for seed in (SEEDS[0],):
-        train(f"xgb_gpu_s{seed}",
-              lambda s: M.xgb_fp(xgb_params, seed=s, gpu=ON_GPU),
-              FOLDS, seed, prepare=as_num)
-
-# ---- mlp_gpu: PyTorch MLP, MSE loss (the metric is RMSE) ----------------- #
-if "mlp_gpu" in JOBS:
-    mlp_params = dict(hidden=(512, 256, 128), dropout=0.15, lr=2e-3,
-                      batch_size=4096, epochs=60, patience=8)
-    for seed in SEEDS:
-        train(f"mlp_gpu_s{seed}",
-              lambda s, p=dict(mlp_params): M.mlp_gpu_fp(p, cat_cols=cat_cols, seed=s),
-              5, seed, prepare=as_num)
-
 print()
 print("training done." if JOBS else "nothing to do.")
 '''
@@ -338,7 +315,8 @@ TUNING = '''# ------------------------------------------------------------------
 
 import subprocess, shutil
 
-def tune(model: str, trials: int, budget: int, subsample: float = 1.0):
+def tune(model: str, trials: int, budget: int, subsample: float = 1.0,
+         space: str = "baseline"):
     """Optuna search on GPU.
 
     The result is copied to Drive as well as to the clone, because the clone
@@ -347,6 +325,8 @@ def tune(model: str, trials: int, budget: int, subsample: float = 1.0):
     """
     suffix = "_gpu"
     name = f"best_params_{model}_v3_interact{suffix}.json"
+    if space == "refine":
+        name = name.replace(".json", "_refine.json")
     dest = pathlib.Path(f"{WORK_DIR}/outputs/{name}")
     drive_copy = OUT / name
     if drive_copy.exists():
@@ -358,11 +338,11 @@ def tune(model: str, trials: int, budget: int, subsample: float = 1.0):
         return
     cmd = (f"cd {WORK_DIR} && .venv/bin/python -W ignore code/tune.py --model {model} "
            f"--trials {trials} --budget {budget} --subsample {subsample} "
-           f"--folds 3 --metric rmse --gpu --families interact") \\
+           f"--folds 3 --metric rmse --gpu --families interact --space {space}") \\
         if pathlib.Path(f"{WORK_DIR}/.venv").exists() else \\
            (f"cd {WORK_DIR} && python -W ignore code/tune.py --model {model} "
             f"--trials {trials} --budget {budget} --subsample {subsample} "
-            f"--folds 3 --metric rmse --gpu --families interact")
+            f"--folds 3 --metric rmse --gpu --families interact --space {space}")
     print(f"[tuning] {model}: {trials} trials, budget {budget}s")
     t0 = time.time()
     out = subprocess.run(cmd, shell=True, capture_output=True, text=True)
@@ -376,36 +356,61 @@ def tune(model: str, trials: int, budget: int, subsample: float = 1.0):
     print(f"[tuning] {model} finished in {time.time()-t0:.0f}s")
 
 
-if "tune_cat" in JOBS:
-    tune("cat", trials=40, budget=2700, subsample=1.0)
+if "tune2_cat" in JOBS:
+    tune("cat", trials=60, budget=3600, subsample=1.0, space="refine")
 
-if "tune_xgb" in JOBS:
-    tune("xgb", trials=60, budget=2700, subsample=1.0)
+if "tune2_xgb" in JOBS:
+    tune("xgb", trials=80, budget=3600, subsample=1.0, space="refine")
 
 # ---- best_gpu: run whatever was just tuned at the full fold count -------- #
-def tuned_params(model: str) -> dict | None:
+def tuned_params(model: str, refine: bool = False) -> dict | None:
     """The tuned params, from Drive first (a session restart wipes the clone)."""
-    name = f"best_params_{model}_v3_interact_gpu.json"
+    suffix = "_refine" if refine else ""
+    name = f"best_params_{model}_v3_interact_gpu{suffix}.json"
     for p in (OUT / name, pathlib.Path(f"{WORK_DIR}/outputs/{name}")):
         if p.exists():
             return json.loads(p.read_text())
     return None
 
-if "best_gpu" in JOBS:
-    p = tuned_params("cat")
-    if p:
-        p["iterations"] = CAT_ITERS
-        train("cat_tuned_gpu_s42", lambda s: M.cat_gpu_fp(p, cat_cols=cat_cols, seed=s),
-              FOLDS, 42, prepare=as_cat)
-    else:
-        print("[skip] cat: no tuned params yet")
-    p = tuned_params("xgb")
-    if p:
-        p = dict(n_estimators=XGB_ITERS, early_stopping_rounds=100, **p)
-        train("xgb_tuned_gpu_s42", lambda s: M.xgb_fp(p, seed=s, gpu=ON_GPU),
-              FOLDS, 42, prepare=as_num)
-    else:
-        print("[skip] xgb: no tuned params yet")
+if "best_ref" in JOBS:
+    for seed in SEEDS:
+        p = tuned_params("cat", refine=True)
+        if p:
+            p = dict(p, iterations=CAT_ITERS)
+            train(f"cat_ref_s{seed}",
+                  lambda s, pp=dict(p): M.cat_gpu_fp(pp, cat_cols=cat_cols, seed=s),
+                  FOLDS, seed, prepare=as_cat)
+        else:
+            print(f"[skip] cat_ref_s{seed}: no refined cat params yet")
+    for seed in SEEDS:
+        p = tuned_params("xgb", refine=True)
+        if p:
+            p = dict(n_estimators=XGB_ITERS, early_stopping_rounds=100, **p)
+            train(f"xgb_ref_s{seed}",
+                  lambda s, pp=dict(p): M.xgb_fp(pp, seed=s, gpu=ON_GPU),
+                  FOLDS, seed, prepare=as_num)
+        else:
+            print(f"[skip] xgb_ref_s{seed}: no refined xgb params yet")
+
+if "best_gpu_multi" in JOBS:
+    for seed in SEEDS:
+        p = tuned_params("cat")
+        if p:
+            p = dict(p, iterations=CAT_ITERS)
+            train(f"cat_tuned_gpu_multi_s{seed}",
+                  lambda s, pp=dict(p): M.cat_gpu_fp(pp, cat_cols=cat_cols, seed=s),
+                  FOLDS, seed, prepare=as_cat)
+        else:
+            print(f"[skip] cat_tuned_gpu_multi_s{seed}: no round-1 cat params yet")
+    for seed in SEEDS:
+        p = tuned_params("xgb")
+        if p:
+            p = dict(n_estimators=XGB_ITERS, early_stopping_rounds=100, **p)
+            train(f"xgb_tuned_gpu_multi_s{seed}",
+                  lambda s, pp=dict(p): M.xgb_fp(pp, seed=s, gpu=ON_GPU),
+                  FOLDS, seed, prepare=as_num)
+        else:
+            print(f"[skip] xgb_tuned_gpu_multi_s{seed}: no round-1 xgb params yet")
 
 print()
 print("tuning done." if JOBS else "nothing to do.")

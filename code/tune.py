@@ -40,6 +40,8 @@ def main():
     ap.add_argument("--metric", default="rmse", choices=["rmse", "comp"])
     ap.add_argument("--gpu", action="store_true",
                     help="use GPU model variants (XGBoost device=cuda, CatBoost GPU)")
+    ap.add_argument("--space", choices=["baseline", "refine"], default="baseline",
+                    help="search space: baseline = round-1 bounds, refine = extended bounds past where round 1 stopped")
     ap.add_argument("--families", nargs="*", default=[],
                     help="v4 feature families to include")
     args = ap.parse_args()
@@ -80,17 +82,34 @@ def main():
                 n_estimators=3000,
             )
         elif args.model == "xgb":
-            params = dict(
-                learning_rate=trial.suggest_float("learning_rate", 0.01, 0.1, log=True),
-                max_depth=trial.suggest_int("max_depth", 3, 7),
-                min_child_weight=trial.suggest_int("min_child_weight", 5, 100, log=True),
-                subsample=trial.suggest_float("subsample", 0.6, 1.0),
-                colsample_bytree=trial.suggest_float("colsample_bytree", 0.3, 1.0),
-                reg_lambda=trial.suggest_float("reg_lambda", 0.01, 30.0, log=True),
-                reg_alpha=trial.suggest_float("reg_alpha", 1e-3, 5.0, log=True),
-                n_estimators=6000,
-                early_stopping_rounds=100,
-            )
+            if args.space == "refine":
+                lr = trial.suggest_float("learning_rate", 0.005, 0.03, log=True)
+                params = dict(
+                    learning_rate=lr,
+                    max_depth=trial.suggest_int("max_depth", 2, 4),
+                    min_child_weight=trial.suggest_int("min_child_weight", 3, 50, log=True),
+                    subsample=trial.suggest_float("subsample", 0.5, 0.9),
+                    colsample_bytree=trial.suggest_float("colsample_bytree", 0.15, 0.5),
+                    reg_lambda=trial.suggest_float("reg_lambda", 0.01, 30.0, log=True),
+                    reg_alpha=trial.suggest_float("reg_alpha", 1e-3, 5.0, log=True),
+                    grow_policy=trial.suggest_categorical("grow_policy",
+                                                          ["depthwise", "lossguide"]),
+                    max_leaves=trial.suggest_int("max_leaves", 8, 48),
+                    n_estimators=int(min(max(6000 * 0.0191 / lr, 2000), 12000)),
+                    early_stopping_rounds=100,
+                )
+            else:
+                params = dict(
+                    learning_rate=trial.suggest_float("learning_rate", 0.01, 0.1, log=True),
+                    max_depth=trial.suggest_int("max_depth", 3, 7),
+                    min_child_weight=trial.suggest_int("min_child_weight", 5, 100, log=True),
+                    subsample=trial.suggest_float("subsample", 0.6, 1.0),
+                    colsample_bytree=trial.suggest_float("colsample_bytree", 0.3, 1.0),
+                    reg_lambda=trial.suggest_float("reg_lambda", 0.01, 30.0, log=True),
+                    reg_alpha=trial.suggest_float("reg_alpha", 1e-3, 5.0, log=True),
+                    n_estimators=6000,
+                    early_stopping_rounds=100,
+                )
         elif args.model == "hgb":
             params = dict(
                 learning_rate=trial.suggest_float("learning_rate", 0.008, 0.08, log=True),
@@ -116,19 +135,37 @@ def main():
                 n_estimators=6000,
                 early_stopping_rounds=100,
             )
-        else:
-            params = dict(
-                learning_rate=trial.suggest_float("learning_rate", 0.01, 0.07, log=True),
-                depth=trial.suggest_int("depth", 4, 10),
-                l2_leaf_reg=trial.suggest_float("l2_leaf_reg", 0.5, 30.0, log=True),
-                random_strength=trial.suggest_float("random_strength", 0.0, 5.0),
-                bagging_temperature=trial.suggest_float("bagging_temperature", 0.0, 2.0),
-                border_count=trial.suggest_categorical("border_count", [64, 128, 254]),
-                rsm=trial.suggest_float("rsm", 0.3, 1.0),
-                one_hot_max_size=trial.suggest_categorical("one_hot_max_size", [2, 16, 64]),
-                boosting_type=trial.suggest_categorical("boosting_type", ["Ordered", "Plain"]),
-                iterations=3000,
-            )
+        else:  # catboost
+            if args.space == "refine":
+                lr = trial.suggest_float("learning_rate", 0.012, 0.04, log=True)
+                params = dict(
+                    learning_rate=lr,
+                    depth=trial.suggest_int("depth", 3, 7),
+                    l2_leaf_reg=trial.suggest_float("l2_leaf_reg", 0.5, 30.0, log=True),
+                    random_strength=trial.suggest_float("random_strength", 2.0, 8.0),
+                    bagging_temperature=trial.suggest_float("bagging_temperature", 0.0, 2.0),
+                    border_count=trial.suggest_categorical("border_count",
+                                                           [128, 254, 512, 1024]),
+                    rsm=trial.suggest_float("rsm", 0.4, 0.8),
+                    one_hot_max_size=trial.suggest_categorical("one_hot_max_size",
+                                                               [16, 64, 256]),
+                    boosting_type=trial.suggest_categorical("boosting_type",
+                                                            ["Plain"]),
+                    iterations=int(min(max(3000 * 0.0256 / lr, 2000), 8000)),
+                )
+            else:
+                params = dict(
+                    learning_rate=trial.suggest_float("learning_rate", 0.01, 0.07, log=True),
+                    depth=trial.suggest_int("depth", 4, 10),
+                    l2_leaf_reg=trial.suggest_float("l2_leaf_reg", 0.5, 30.0, log=True),
+                    random_strength=trial.suggest_float("random_strength", 0.0, 5.0),
+                    bagging_temperature=trial.suggest_float("bagging_temperature", 0.0, 2.0),
+                    border_count=trial.suggest_categorical("border_count", [64, 128, 254]),
+                    rsm=trial.suggest_float("rsm", 0.3, 1.0),
+                    one_hot_max_size=trial.suggest_categorical("one_hot_max_size", [2, 16, 64]),
+                    boosting_type=trial.suggest_categorical("boosting_type", ["Ordered", "Plain"]),
+                    iterations=3000,
+                )
 
         scores = []
         for tr, va in skf.split(Xs, ys):
