@@ -16,7 +16,7 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-BUILD = "2026-11-13.7"
+BUILD = "2026-11-13.8"
 HERE = Path(__file__).resolve().parent
 
 MARKDOWN_HEAD = """# Financial Stress Prediction — Colab runner (GPU)
@@ -124,10 +124,10 @@ if ON_GPU:
     print("RUNNING ON GPU")
 else:
     print()
-    print("RUNNING ON CPU  (no GPU was granted)")
-    print("  Jobs still complete, but cap iterations so the session is not wasted:")
-    print("  set CAT_ITERS=800 and XGB_ITERS=2000 in the next cell's job list, or")
-    print("  just run ['tune_xgb'] now and re-run the session later if a GPU appears.")
+    print("RUNNING ON CPU  (no GPU was granted)  <-- CPU FALLBACK")
+    print("  Jobs still complete, but at reduced iteration budgets and these are NOT")
+    print("  GPU-trained models: do not treat their outputs as GPU submissions.")
+    print("  To get real GPU models, restart the session with a GPU runtime granted.")
 '''
 
 CLONE = '''# ------------------------------------------------------------------ repository
@@ -283,6 +283,27 @@ def record(tag: str, score: float, seconds: float, extra: dict | None = None):
     MANIFEST.write_text(json.dumps(done, indent=2))
 
 
+def _assert_gpu(tag: str, fold_infos: list[dict], on_gpu: bool) -> None:
+    """Fail fast if a GPU-labelled job actually trained on CPU.
+
+    Round 3 landed CPU-trained models under "GPU" tags because no GPU was
+    granted.  Refuse to save a mislabelled artefact so a later blend never
+    accidentally mixes CPU fallbacks with real GPU models.
+    """
+    if not on_gpu:
+        return
+    for info in fold_infos:
+        tt = info.get("task_type")
+        dev = info.get("device")
+        if tt is not None and tt != "GPU":
+            raise RuntimeError(
+                f"{tag}: expected GPU training but a fold ran on CPU "
+                f"(task_type={tt}, fallback={info.get('fallback')})")
+        if dev is not None and dev != "cuda":
+            raise RuntimeError(
+                f"{tag}: expected GPU training but device={dev}")
+
+
 def train(tag: str, make_fp, folds: int, seed: int, prepare=None):
     """Train one model, save OOF+test, skip if already on Drive."""
     dest = OUT / f"cv_{tag}.npz"
@@ -293,6 +314,7 @@ def train(tag: str, make_fp, folds: int, seed: int, prepare=None):
     t0 = time.time()
     fp = make_fp(seed)
     res = P.run_cv(tag, fp, Xf, y, Xtf, n_splits=folds, seed=seed)
+    _assert_gpu(tag, res["folds"], bool(ON_GPU))
     np.savez_compressed(dest, oof=res["oof"], test=res["test"])
     np.savez_compressed(f"{WORK_DIR}/outputs/cv_{tag}.npz",
                         oof=res["oof"], test=res["test"])
@@ -392,7 +414,7 @@ if "best_ref" in JOBS:
         p = tuned_params("cat", refine=True)
         if p:
             p = dict(p, iterations=CAT_ITERS)
-            train(f"cat_ref_s{seed}",
+            train(f"cat_r4_ref_s{seed}",
                   lambda s, pp=dict(p): M.cat_gpu_fp(pp, cat_cols=cat_cols, seed=s),
                   FOLDS, seed, prepare=as_cat)
         else:
@@ -401,7 +423,7 @@ if "best_ref" in JOBS:
         p = tuned_params("xgb", refine=True)
         if p:
             p = dict(n_estimators=XGB_ITERS, early_stopping_rounds=100, **p)
-            train(f"xgb_ref_s{seed}",
+            train(f"xgb_r4_ref_s{seed}",
                   lambda s, pp=dict(p): M.xgb_fp(pp, seed=s, gpu=ON_GPU),
                   FOLDS, seed, prepare=as_num)
         else:
@@ -414,20 +436,20 @@ if "best_gpu_multi" in JOBS:
         p = tuned_params("cat")
         if p:
             p = dict(p, iterations=CAT_ITERS)
-            train(f"cat_tuned_gpu_r3_s{seed}",
+            train(f"cat_tuned_gpu_r4_s{seed}",
                   lambda s, pp=dict(p): M.cat_gpu_fp(pp, cat_cols=cat_cols, seed=s),
                   FOLDS, seed, prepare=as_cat)
         else:
-            print(f"[skip] cat_tuned_gpu_r3_s{seed}: no round-1 cat params yet")
+            print(f"[skip] cat_tuned_gpu_r4_s{seed}: no round-1 cat params yet")
     for seed in SEEDS:
         p = tuned_params("xgb")
         if p:
             p = dict(n_estimators=XGB_ITERS, early_stopping_rounds=100, **p)
-            train(f"xgb_tuned_gpu_r3_s{seed}",
+            train(f"xgb_tuned_gpu_r4_s{seed}",
                   lambda s, pp=dict(p): M.xgb_fp(pp, seed=s, gpu=ON_GPU),
                   FOLDS, seed, prepare=as_num)
         else:
-            print(f"[skip] xgb_tuned_gpu_r3_s{seed}: no round-1 xgb params yet")
+            print(f"[skip] xgb_tuned_gpu_r4_s{seed}: no round-1 xgb params yet")
 
 if "budget_probe" in JOBS:
     # cat and xgb want opposite budgets (round-2: cat 0.73590@800 vs 0.73631@3000,
@@ -437,12 +459,12 @@ if "budget_probe" in JOBS:
     p_xgb = tuned_params("xgb")
     if p_cat:
         p = dict(p_cat, iterations=6000)
-        train("cat_tuned_gpu_r3_c6000_s42",
+        train("cat_tuned_gpu_r4_c6000_s42",
               lambda s, pp=dict(p): M.cat_gpu_fp(pp, cat_cols=cat_cols, seed=s),
               FOLDS, 42, prepare=as_cat)
     if p_xgb:
         p = dict(n_estimators=1500, early_stopping_rounds=100, **p_xgb)
-        train("xgb_tuned_gpu_r3_x1500_s42",
+        train("xgb_tuned_gpu_r4_x1500_s42",
               lambda s, pp=dict(p): M.xgb_fp(pp, seed=s, gpu=ON_GPU),
               FOLDS, 42, prepare=as_num)
 

@@ -505,6 +505,44 @@ stays dropped (0.7167, never selectable).
 
 ---
 
+# Round 3 — result (landed 2026-11-13)
+
+Round 3 ran `colab/run_colab.ipynb` (BUILD `2026-11-13.7`) and its artifacts
+were landed into `outputs_gpu/` (10-fold CatBoost/XGBoost at seeds 42/1337/2024
+plus the `c6000`/`x1500` budget probes).
+
+**Finding:** despite the "GPU" tags, no GPU was granted on the Colab runtime
+(`run_manifest.json` records `on_gpu=false`, `cat_iters=800`, `xgb_iters=1500`;
+every CatBoost fold reports `task_type="CPU"`). Round 3 was therefore another
+CPU-fallback round, not the intended refined GPU round.
+
+Disciplined member search (greedy on seed 7, validated on 7 unseen splits
+13/21/101/202/303/404/505):
+
+| candidate | mean nested 1-RMSE |
+|---|---:|
+| `xgb_tuned_gpu_multi_s1337` + `cat_tuned_f10` + `cat_tuned_gpu_r3_c6000_s42` | **0.73719** |
+| `xgb_tuned_gpu_multi_s1337` + `cat_tuned_f10` (round-2 set) | 0.73715 |
+| v6 champion (`cat_tuned_f10` + `abl_interact_s1337` + `cat_seedavg`) | 0.73696 |
+
+Ship gate: beat v6 by `>+0.0005` on **all** splits → need `>0.73746`. Round 3
+delivers `+0.00023`, so the gate is **not cleared**. `submission_blend_gpu_r3.csv`
+passes `code/check_submission.py` (format/calibration) but is **not submitted**;
+`submission_v6blend.csv` remains the champion (public 0.73767).
+
+Artifacts: `outputs/member_selection_gpu_r3.json`, `outputs/metrics_blend_gpu_r3.json`,
+`outputs/cv_blend_gpu_r3.npz`, `submission_blend_gpu_r3.csv` (unsent).
+
+**Next (round 4):** run the hardened Colab notebook (BUILD `2026-11-13.8`) on a
+real GPU runtime. It now fails fast if any GPU-labelled job actually trains on
+CPU (`_assert_gpu` in `colab/make_notebook.py`), uses fresh `r4` tags to avoid
+silent collisions with the CPU-fallback round-3 artefacts, and banners CPU
+fallback runs unmistakably. Re-run the seven-split member search and submit only
+if a candidate clears `>0.73746` on every validation split.
+
+
+---
+
 # GPU models on Google Colab — see `colab/README.md`
 
 The dev box has 4 cores / 7 GB, so a tuned CatBoost 10-fold run takes three hours and XGBoost is 900 s per fold. The GPU models run on Colab:
