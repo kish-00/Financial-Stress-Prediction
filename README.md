@@ -394,6 +394,61 @@ column. It exits non-zero on failure.
   reorders them onto `SampleSubmission.csv`.
 
 
+# v6 — GPU round 2 (refined tuning)
+
+Round 1 landed three GPU members (`cat_tuned_gpu_s42` 0.73631,
+`xgb_tuned_gpu_s42` 0.73639) plus seed-averaged multi-seed runs of the same
+configs (seeds 42/1337/2024). Round 2 ran on Colab with a refined search
+space extended past where round 1 stopped:
+
+* XGBoost: `max_depth 2–4` (round-1 hit the lower edge at 3),
+  `learning_rate 0.005–0.03` (winner 0.019), `colsample 0.15–0.5` (winner
+  0.302), `grow_policy` depthwise/lossguide, `max_leaves 8–48`, adaptive
+  `n_estimators`.
+* CatBoost: `depth 3–7` (winner 5), `learning_rate 0.012–0.04` (winner
+  0.0256), `random_strength 2–8` (winner 3.67), `border_count {128,254}`
+  (winner 254 at the old cap), `one_hot_max_size {16,64}` (winner 64 at the
+  old cap), `rsm 0.4–0.8`, Plain only, adaptive iterations.
+
+Three things limited round 2:
+
+1. **GPU detection failed** — `torch` wasn't installed on the runtime, so
+   `ON_GPU` was false and every job trained at CPU budgets
+   (`CAT_ITERS=800`, `XGB_ITERS=1500`). CatBoost at 800 iterations scored
+   0.73590 vs 0.73631 at 3000; XGBoost at 1500 scored 0.73650 vs 0.73639 at
+   6000 — the two models want opposite budgets. Fixed: the probe now also
+   checks `nvidia-smi`, and `run_manifest.json` records `on_gpu` so a
+   reduced-budget run is visible in the artifacts.
+2. **Invalid refine space** — XGBoost set `max_depth` and `max_leaves`
+   simultaneously (rejected by XGBoost ≥2.0), and CatBoost used
+   `border_count=512/1024` and `one_hot_max_size=256` (above CatBoost's
+   255 cap). Fixed both; a diagnostic now exits non-zero if no trial
+   completes within the budget.
+
+Round 2's six new members are saved under `outputs/cv_*_multi_*.npz` (3 cat +
+3 xgb, seeds 42/1337/2024). The member search over the expanded pool picks
+`xgb_tuned_gpu_multi_s1337` + `cat_tuned_f10` (2 members, nested 0.73715,
+spread 0.00002) — **+0.00019 over v6's 0.73696**, still below the +0.0005
+ship gate, so `submission_v6blend.csv` remains the champion at public
+0.73767 and no slot was spent.
+
+`submission_gpu_blend.csv` (notebook's own all-member blend, 0.73665) and
+`submission_gpu_single.csv` (tuned CatBoost, 0.73631) both pass the gate but
+are not submitted for the same reason.
+
+
+# v7 — next GPU round (planned)
+
+Fix the three round-2 bugs above (BUILD `2026-11-13.6`), re-run the Colab
+notebook with `ON_GPU` properly detected so jobs train at full budgets, then
+re-run the member search and blend. If the refined searches find a config
+that beats round-1's tuned params by >0.0005 on nested validation, ship it;
+otherwise fall back to round-1 params at full budget and multi-seed them.
+Drop the MLP entirely (0.7167, never selectable).
+
+
+
+
 ---
 
 # GPU models on Google Colab — see `colab/README.md`

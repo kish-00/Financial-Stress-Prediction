@@ -84,20 +84,27 @@ def main():
         elif args.model == "xgb":
             if args.space == "refine":
                 lr = trial.suggest_float("learning_rate", 0.005, 0.03, log=True)
+                grow_policy = trial.suggest_categorical("grow_policy",
+                                                        ["depthwise", "lossguide"])
+                if grow_policy == "lossguide":
+                    # leaf-wise trees: max_depth ignored, cap leaves instead
+                    max_depth, max_leaves = 0, trial.suggest_int("max_leaves", 8, 48)
+                else:
+                    max_depth, max_leaves = trial.suggest_int("max_depth", 2, 4), None
                 params = dict(
                     learning_rate=lr,
-                    max_depth=trial.suggest_int("max_depth", 2, 4),
+                    max_depth=max_depth,
                     min_child_weight=trial.suggest_int("min_child_weight", 3, 50, log=True),
                     subsample=trial.suggest_float("subsample", 0.5, 0.9),
                     colsample_bytree=trial.suggest_float("colsample_bytree", 0.15, 0.5),
                     reg_lambda=trial.suggest_float("reg_lambda", 0.01, 30.0, log=True),
                     reg_alpha=trial.suggest_float("reg_alpha", 1e-3, 5.0, log=True),
-                    grow_policy=trial.suggest_categorical("grow_policy",
-                                                          ["depthwise", "lossguide"]),
-                    max_leaves=trial.suggest_int("max_leaves", 8, 48),
+                    grow_policy=grow_policy,
                     n_estimators=int(min(max(6000 * 0.0191 / lr, 2000), 12000)),
                     early_stopping_rounds=100,
                 )
+                if max_leaves is not None:
+                    params["max_leaves"] = max_leaves
             else:
                 params = dict(
                     learning_rate=trial.suggest_float("learning_rate", 0.01, 0.1, log=True),
@@ -145,10 +152,10 @@ def main():
                     random_strength=trial.suggest_float("random_strength", 2.0, 8.0),
                     bagging_temperature=trial.suggest_float("bagging_temperature", 0.0, 2.0),
                     border_count=trial.suggest_categorical("border_count",
-                                                           [128, 254, 512, 1024]),
+                                                           [128, 254]),
                     rsm=trial.suggest_float("rsm", 0.4, 0.8),
                     one_hot_max_size=trial.suggest_categorical("one_hot_max_size",
-                                                               [16, 64, 256]),
+                                                               [16, 64]),
                     boosting_type=trial.suggest_categorical("boosting_type",
                                                             ["Plain"]),
                     iterations=int(min(max(3000 * 0.0256 / lr, 2000), 8000)),
@@ -192,7 +199,11 @@ def main():
     study = optuna.create_study(direction="minimize")
     study.optimize(objective, n_trials=args.trials, timeout=args.budget)
 
-    print(f"\nbest value: {study.best_value:.5f}")
+    n_complete = len([t for t in study.trials if t.state == optuna.trial.TrialState.COMPLETE])
+    if n_complete == 0:
+        raise SystemExit(f"no trials completed within {args.budget}s budget - "
+                         f"check stderr above for per-trial errors")
+    print(f"\nbest value: {study.best_value:.5f} ({n_complete}/{len(study.trials)} trials complete)")
     print(f"best params: {json.dumps(study.best_params, indent=2)}")
     suffix = ("_" + "_".join(args.families)) if args.families else ""
     suffix += "_gpu" if (args.gpu and args.model in ("xgb", "cat")) else ""

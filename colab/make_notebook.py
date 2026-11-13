@@ -16,7 +16,7 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-BUILD = "2026-11-13.5"
+BUILD = "2026-11-13.6"
 HERE = Path(__file__).resolve().parent
 
 MARKDOWN_HEAD = """# Financial Stress Prediction — Colab runner (GPU)
@@ -99,6 +99,11 @@ def ram_gb() -> str:
 print(f"RAM      : {os.cpu_count()} cores, {ram_gb()} GB")
 print(f"disk     : {shutil.disk_usage('/content').free/1e9:.0f} GB free")
 
+# Detect GPU robustly: torch reports CUDA availability, and nvidia-smi
+# confirms a physical device is actually granted to the session.  On a
+# CPU-only runtime both are false; record the decision so the manifest can
+# reveal if a run trained at reduced budgets.
+ON_GPU = False
 try:
     import torch
     ON_GPU = torch.cuda.is_available()
@@ -107,16 +112,16 @@ try:
         print(f"gpu      : {torch.cuda.get_device_name(0)}")
         print(f"vram     : {torch.cuda.get_device_properties(0).total_memory/1e9:.1f} GB")
 except Exception as exc:
-    ON_GPU = False
     print(f"torch    : unavailable ({exc})")
 
-print(f"nvidia-smi: {run('nvidia-smi --query-gpu=name --format=csv,noheader') or 'none'}")
+smi = run("nvidia-smi --query-gpu=name --format=csv,noheader")
+print(f"nvidia-smi: {smi or 'none'}")
+if smi:
+    ON_GPU = True
 
 if ON_GPU:
     print()
     print("RUNNING ON GPU")
-    print("  Expected: cat_gpu ~10-20 min per seed, xgb_gpu ~10 min, mlp_gpu ~15 min")
-    print("            tune_cat 40 trials ~40 min, tune_xgb 60 trials ~30 min")
 else:
     print()
     print("RUNNING ON CPU  (no GPU was granted)")
@@ -249,6 +254,13 @@ OUT.mkdir(parents=True, exist_ok=True)
 CAT_ITERS = 3000 if ON_GPU else 800
 XGB_ITERS = 6000 if ON_GPU else 1500
 
+# Record the runtime decision so a later read of run_manifest.json can tell
+# whether any job trained at reduced (CPU) budgets.
+done = json.loads(MANIFEST.read_text()) if MANIFEST.exists() else {}
+done["_runtime"] = {"on_gpu": bool(ON_GPU), "cat_iters": CAT_ITERS,
+                    "xgb_iters": XGB_ITERS}
+MANIFEST.write_text(json.dumps(done, indent=2))
+
 cat_params = dict(json.loads(pathlib.Path(f"{WORK_DIR}/outputs/best_params_cat_v3.json").read_text()))
 if pathlib.Path(f"{WORK_DIR}/outputs/best_params_cat_v3_interact_gpu.json").exists():
     cat_params = dict(json.loads(
@@ -262,9 +274,6 @@ for cand in (f"{WORK_DIR}/outputs/best_params_xgb_v3_interact_gpu.json",
         xgb_params = json.loads(pathlib.Path(cand).read_text())
         break
 xgb_params = dict(n_estimators=XGB_ITERS, early_stopping_rounds=100, **xgb_params)
-
-MANIFEST = OUT / "run_manifest.json"
-done = json.loads(MANIFEST.read_text()) if MANIFEST.exists() else {}
 
 
 def record(tag: str, score: float, seconds: float, extra: dict | None = None):
