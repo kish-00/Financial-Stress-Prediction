@@ -1,0 +1,17 @@
+{
+  "tag": "blend_gpu_3",
+  "combiner": "prob",
+  "runs": [
+    "cat_tuned_f10",
+    "xgb_tuned_gpu_s42",
+    "cat_tuned_gpu_s42"
+  ],
+  "one_minus_rmse": 0.7370234943571361,
+  "all": {
+    "prob": 0.7370234943571361,
+    "logit": 0.7370112520932925,
+    "lin": 0.7370302170139176,
+    "gbm": 0.7365321686110776
+  },
+  "test_mean": 0.15278181130010537
+}

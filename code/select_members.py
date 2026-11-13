@@ -49,7 +49,8 @@ def is_artifact(tag: str) -> bool:
     Blending a blend is allowed but is not what we are looking for here: the
     pool should hold *models*, so the search can say which models to combine.
     """
-    return tag in ARTIFACTS or "blend" in tag or tag.startswith("final")
+    return (tag in ARTIFACTS or "blend" in tag or tag.startswith("final")
+            or "smoke" in tag)
 
 
 def nested_prob_score(Pm: np.ndarray, y: np.ndarray, seed: int,
@@ -65,9 +66,15 @@ def nested_prob_score(Pm: np.ndarray, y: np.ndarray, seed: int,
 
 
 def load_pool(tags: list[str], exclude_artifacts: bool = True,
-              extra_dirs: list[str] | None = None):
+              extra_dirs: list[str] | None = None,
+              expected_oof_rows: int | None = None):
     """Load member runs.  `extra_dirs` lets the GPU folder (outputs_gpu/)
-    join the pool without copying the files into outputs/."""
+    join the pool without copying the files into outputs/.
+
+    Members whose OOF length doesn't match `expected_oof_rows` (when given)
+    are skipped: smoke tests, partial runs and anything else that would
+    silently poison a blend are excluded instead of crashing downstream.
+    """
     pool = {}
     for d in [str(P.OUT_DIR)] + list(extra_dirs or []):
         d = Path(d)
@@ -83,8 +90,14 @@ def load_pool(tags: list[str], exclude_artifacts: bool = True,
             f = d / f"cv_{t}.npz"
             z = np.load(f)
             if "oof" not in z or "test" not in z:
+                print(f"  (tag {t} missing oof/test keys, skipping)")
                 continue
-            pool[t] = (z["oof"], z["test"])
+            oof = z["oof"]
+            if expected_oof_rows is not None and oof.shape[0] != expected_oof_rows:
+                print(f"  (tag {t} has {oof.shape[0]} oof rows, expected "
+                      f"{expected_oof_rows}; skipping)")
+                continue
+            pool[t] = (oof, z["test"])
     return pool
 
 
@@ -107,9 +120,11 @@ def main() -> int:
     _, _, y, _, _, _ = P.build_features(level=1)
 
     if args.pool:
-        pool = load_pool(args.pool, extra_dirs=args.extra_dir)
+        pool = load_pool(args.pool, extra_dirs=args.extra_dir,
+                         expected_oof_rows=len(y))
     else:
-        pool = load_pool([], extra_dirs=args.extra_dir)
+        pool = load_pool([], extra_dirs=args.extra_dir,
+                         expected_oof_rows=len(y))
 
     # keep the pool to members that are not hopeless on their own: a member
     # more than 0.005 below the pool's best cannot earn its place

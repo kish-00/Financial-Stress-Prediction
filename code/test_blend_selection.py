@@ -81,5 +81,75 @@ def main() -> int:
     return 0
 
 
+# ------------------------------------------------------------------ regression
+# Tests for member-pool loading robustness: smoke tests and mismatched runs
+# must be excluded instead of crashing downstream (regression for the
+# cv_smoke_cat_gpu.npz incident where a 4,000-row smoke test was blended
+# against 40,000-row members).
+
+import tempfile
+import numpy as np
+from select_members import is_artifact, load_pool
+
+
+def make_run(dirpath: str, tag: str, oof_rows: int, test_rows: int) -> None:
+    rng = np.random.default_rng(0)
+    np.savez_compressed(Path(dirpath) / f"cv_{tag}.npz",
+                        oof=rng.random(oof_rows), test=rng.random(test_rows))
+
+
+def check(name: str, got, want) -> None:
+    status = "ok  " if got == want else "FAIL"
+    print(f"  {status}  {name}: got {got!r}, want {want!r}")
+    if got != want:
+        raise AssertionError(name)
+
+
+def pool_load_tests() -> int:
+    print("\nload_pool:")
+    with tempfile.TemporaryDirectory() as d:
+        make_run(d, "real_member", 40000, 30000)
+        make_run(d, "smoke_cat_gpu", 4000, 300)       # smoke test to exclude
+        make_run(d, "bad_rows", 4000, 30000)          # wrong oof length
+
+        # default: artifacts excluded, but row-length not yet enforced
+        pool = load_pool([], extra_dirs=[d])
+        check("smoke excluded by artifact filter", "smoke_cat_gpu" not in pool,
+              True)
+        check("real member kept", "real_member" in pool, True)
+
+        # row-length enforcement skips the mismatched member while keeping
+        # every legitimate member (pool shrinks by exactly one)
+        before = len(load_pool([], extra_dirs=[d]))
+        pool = load_pool([], extra_dirs=[d], expected_oof_rows=40000)
+        check("bad-rows member skipped by length check", "bad_rows" not in pool,
+              True)
+        check("real member kept with length check", "real_member" in pool, True)
+        check("pool shrank by exactly the bad member", len(pool), before - 1)
+
+    print("all pool-loading tests passed")
+    return 0
+
+
+def artifact_tests() -> int:
+    print("\nis_artifact:")
+    cases = {
+        "cat_tuned_f10": False,     # real member
+        "hgb_v3_f10": False,        # real member
+        "blend_rmse": True,         # blend artefact
+        "v5blend": True,            # blend artefact
+        "final_rmse": True,         # final artefact
+        "smoke_cat_gpu": True,      # smoke test (regression)
+        "smoke_mlpgpu": True,       # smoke test (regression)
+    }
+    for tag, want in cases.items():
+        check(f'is_artifact("{tag}")', is_artifact(tag), want)
+    print("all artifact-filter tests passed")
+    return 0
+
+
 if __name__ == "__main__":
-    raise SystemExit(main())
+    rc = main()
+    rc += pool_load_tests()
+    rc += artifact_tests()
+    raise SystemExit(rc)

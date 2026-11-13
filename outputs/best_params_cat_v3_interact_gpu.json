@@ -1,0 +1,11 @@
+{
+  "learning_rate": 0.025628899825163923,
+  "depth": 5,
+  "l2_leaf_reg": 1.630864263441158,
+  "random_strength": 3.6667579584930623,
+  "bagging_temperature": 1.0782319451254394,
+  "border_count": 254,
+  "rsm": 0.5930001951247645,
+  "one_hot_max_size": 64,
+  "boosting_type": "Plain"
+}
