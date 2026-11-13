@@ -249,6 +249,11 @@ import blend_rmse as BR
 OUT = Path(OUT_DIR)
 OUT.mkdir(parents=True, exist_ok=True)
 
+# CatBoost / XGBoost budgets: smaller when no GPU was granted, so the CPU
+# fallback still finishes inside a session.
+CAT_ITERS = 3000 if ON_GPU else 800
+XGB_ITERS = 6000 if ON_GPU else 1500
+
 # The manifest lives on Drive; it survives a session death.  Load it here
 # (before anything writes to it) so the _runtime record always stays current.
 MANIFEST = OUT / "run_manifest.json"
@@ -256,11 +261,6 @@ done = json.loads(MANIFEST.read_text()) if MANIFEST.exists() else {}
 done["_runtime"] = {"on_gpu": bool(ON_GPU), "cat_iters": CAT_ITERS,
                     "xgb_iters": XGB_ITERS}
 MANIFEST.write_text(json.dumps(done, indent=2))
-
-# CatBoost / XGBoost budgets: smaller when no GPU was granted, so the CPU
-# fallback still finishes inside a session.
-CAT_ITERS = 3000 if ON_GPU else 800
-XGB_ITERS = 6000 if ON_GPU else 1500
 
 cat_params = dict(json.loads(pathlib.Path(f"{WORK_DIR}/outputs/best_params_cat_v3.json").read_text()))
 if pathlib.Path(f"{WORK_DIR}/outputs/best_params_cat_v3_interact_gpu.json").exists():
