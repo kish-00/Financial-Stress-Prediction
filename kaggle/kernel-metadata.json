@@ -1,5 +1,5 @@
 {
-  "id": "kish-00/zindi-round5",
+  "id": "kinuthiawachira/zindi-round5",
   "title": "Zindi Financial Stress Prediction \u2014 Round 5 (GPU)",
   "code_file": "run_kaggle.ipynb",
   "language": "python",
@@ -9,7 +9,7 @@
   "enable_internet": true,
   "machine_shape": "NvidiaTeslaT4",
   "dataset_sources": [
-    "kish-00/zindi-repo"
+    "kinuthiawachira/zindi-repo"
   ],
   "competition_sources": [],
   "kernel_sources": [],
