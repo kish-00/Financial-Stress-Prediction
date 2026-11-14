@@ -97,7 +97,9 @@ print(f"folds/seeds    : {{FOLDS}} / {{SEEDS}}")
 print(f"results        : {{OUT_DIR}}")
 '''
 
-PROBE = '''# ------------------------------------------------------------------ runtime probe
+def probe_cell(pf: dict) -> str:
+    """Runtime probe cell, parameterised per platform (scratch disk differs)."""
+    return f'''# ------------------------------------------------------------------ runtime probe
 import os, shutil, subprocess
 
 def run(cmd: str) -> str:
@@ -107,7 +109,7 @@ def run(cmd: str) -> str:
     except Exception:
         return ""
 
-print(f"python   : {run('python -V')}")
+print(f"python   : {{run('python -V')}}")
 
 def ram_gb() -> str:
     """Total RAM in GB, read line by line.
@@ -119,13 +121,13 @@ def ram_gb() -> str:
     try:
         for line in open("/proc/meminfo"):
             if line.startswith("MemTotal:"):
-                return f"{int(line.split()[1]) / 1e6:.1f}"
+                return f"{{int(line.split()[1]) / 1e6:.1f}}"
     except Exception:
         pass
     return "?"
 
-print(f"RAM      : {os.cpu_count()} cores, {ram_gb()} GB")
-print(f"disk     : {shutil.disk_usage('/content').free/1e9:.0f} GB free")
+print(f"RAM      : {{os.cpu_count()}} cores, {{ram_gb()}} GB")
+print(f"disk     : {{shutil.disk_usage('{pf['scratch']}').free/1e9:.0f}} GB free")
 
 # Detect GPU robustly: torch reports CUDA availability, and nvidia-smi
 # confirms a physical device is actually granted to the session.  On a
@@ -135,15 +137,15 @@ ON_GPU = False
 try:
     import torch
     ON_GPU = torch.cuda.is_available()
-    print(f"torch    : {torch.__version__}  cuda available={ON_GPU}")
+    print(f"torch    : {{torch.__version__}}  cuda available={{ON_GPU}}")
     if ON_GPU:
-        print(f"gpu      : {torch.cuda.get_device_name(0)}")
-        print(f"vram     : {torch.cuda.get_device_properties(0).total_memory/1e9:.1f} GB")
+        print(f"gpu      : {{torch.cuda.get_device_name(0)}}")
+        print(f"vram     : {{torch.cuda.get_device_properties(0).total_memory/1e9:.1f}} GB")
 except Exception as exc:
-    print(f"torch    : unavailable ({exc})")
+    print(f"torch    : unavailable ({{exc}})")
 
 smi = run("nvidia-smi --query-gpu=name --format=csv,noheader")
-print(f"nvidia-smi: {smi or 'none'}")
+print(f"nvidia-smi: {{smi or 'none'}}")
 if smi:
     ON_GPU = True
 
@@ -257,7 +259,25 @@ sys.path.insert(0, str(WORK / "code"))
 
 '''
 
-DEPS = '''# ------------------------------------------------------------------ dependencies
+def deps_cell(pf: dict) -> str:
+    """Dependencies cell: pinned tree-library versions on Kaggle (Colab keeps
+    the existing unpinned behaviour since its image is stable)."""
+    if pf["source"] == "dataset":
+        return '''# ------------------------------------------------------------------ dependencies
+# Pin the tree libraries to the versions validated locally so Kaggle's image
+# does not pull an incompatible numpy/torch combination.
+!pip install -q lightgbm==4.7.0 catboost==1.2.10 xgboost==2.1.4 optuna==5.0.0 scikit-learn==1.9.1 2>&1 | tail -5
+
+import lightgbm, catboost, xgboost, optuna, sklearn
+print(f"lightgbm  {lightgbm.__version__}")
+print(f"catboost  {catboost.__version__}")
+print(f"xgboost   {xgboost.__version__}")
+print(f"optuna    {optuna.__version__}")
+print(f"sklearn   {sklearn.__version__}")
+import torch
+print(f"torch     {torch.__version__}")
+'''
+    return '''# ------------------------------------------------------------------ dependencies
 # torch ships with the Colab image; the tree libraries do not.
 
 !pip install -q -U lightgbm catboost xgboost optuna scikit-learn 2>&1 | tail -5
@@ -292,12 +312,14 @@ print(f"submit : {ss.shape}")
 print(f"features per row: {tr.shape[1] - 2}")
 '''
 
-FEATURES = '''# ------------------------------------------------------------------ features
+def features_cell(pf: dict) -> str:
+    """Feature-build cell; feature cache lands on the platform scratch disk."""
+    return f'''# ------------------------------------------------------------------ features
 # v3 (1211 features) + the family that survived the paired ablation
 # (interactions of the top-20 features by gain importance: +0.00088 on 1-RMSE,
 # positive on both seeds).  Every other family was flat to 1e-4 and dropped.
 
-sys.path.insert(0, f"{WORK_DIR}/code")
+sys.path.insert(0, f"{{WORK_DIR}}/code")
 
 import fev4
 import pipeline as P
@@ -305,14 +327,15 @@ import models as M
 
 X, Xt, y, _, _, meta = fev4.build_features_v4(FAMILIES, level=3)
 cat_cols = meta["cat_cols"]
-print(f"features   : {meta['n_features']} (numeric {len(meta['num_cols'])}, categorical {len(cat_cols)})")
-print(f"categorical: {cat_cols}")
+print(f"features   : {{meta['n_features']}} (numeric {{len(meta['num_cols'])}}, categorical {{len(cat_cols)}})")
+print(f"categorical: {{cat_cols}}")
 
-FEATURE_CACHE = "/content/features_v4.parquet"
+FEATURE_CACHE = "{pf['scratch']}/features_v4.parquet"
 X.assign(TARGET=y).to_parquet(FEATURE_CACHE)
-Xt.to_parquet("/content/features_v4_test.parquet")
-print(f"cached features -> {FEATURE_CACHE}")
+Xt.to_parquet("{pf['scratch']}/features_v4_test.parquet")
+print(f"cached features -> {{FEATURE_CACHE}}")
 '''
+
 
 RUNNER = '''# ------------------------------------------------------------------ job runner
 # Each job writes one file into OUT_DIR as it finishes.  Re-running the cell
@@ -833,19 +856,72 @@ def verify_cells(cells: list[dict]) -> None:
 
 def build_cells(pf: dict) -> list[dict]:
     """Assemble the notebook cells for a given platform config."""
-    return [
+    cells = [
         cell_md(MARKDOWN_HEAD),
         cell_code(settings_cell(pf)),
-        cell_code(PROBE),
+        cell_code(probe_cell(pf)),
         cell_code(CLONE if pf["source"] == "clone" else SOURCE_DATASET),
-        cell_code(DEPS),
+        cell_code(deps_cell(pf)),
         cell_code(DATA),
-        cell_code(FEATURES),
+        cell_code(features_cell(pf)),
         cell_code(RUNNER),
         cell_code(TUNING),
         cell_code(BLEND),
-        cell_md(COLLECT if pf["source"] == "clone" else COLLECT_KAGGLE),
     ]
+    if pf["source"] == "dataset":
+        cells.append(cell_code(package_output_cell()))
+        cells.append(cell_md(COLLECT_KAGGLE_PACKAGE))
+    else:
+        cells.append(cell_md(COLLECT))
+    return cells
+
+
+def package_output_cell() -> str:
+    """Kaggle: zip the output folder and clean up the extracted repo so
+    'Save Version' doesn't ship ~120 MB of cloned repo + caches."""
+    return '''# ------------------------------------------------------------------ package output
+# Zip the results for download via "Save Version -> Output" or
+# `kaggle kernels output <slug> -p out/`.  Also delete the extracted repo
+# (it is already tracked in git) so the packaged artifact is small.
+
+import glob, os, shutil, subprocess, zipfile
+
+OUT = pathlib.Path(OUT_DIR)
+zip_path = pathlib.Path("/kaggle/working/round5_out.zip")
+if zip_path.exists():
+    zip_path.unlink()
+
+with zipfile.ZipFile(zip_path, "w", zipfile.ZIP_DEFLATED) as zf:
+    for f in sorted(OUT.rglob("*")):
+        if f.is_file():
+            zf.write(f, f.relative_to(OUT))
+print(f"packaged -> {zip_path} "
+      f"({zip_path.stat().st_size/1e6:.1f} MB)")
+
+# clean up the extracted repo (keeps only outputs/ which the blend reads)
+work = pathlib.Path(WORK_DIR)
+if work.exists():
+    shutil.rmtree(work)
+print(f"cleaned up {work}")
+'''
+
+
+COLLECT_KAGGLE_PACKAGE = """## Kaggle — collecting the results
+
+`Save Version` → **Output** tab → download `round5_out.zip`, or run
+`kaggle kernels output <your-username>/zindi-round5 -p out/`.
+
+Unzip into the repository as `outputs_gpu/`, then run the standard local
+pipeline:
+
+    .venv/bin/python code/select_members.py --extra-dir outputs_gpu \\
+        --validate-seeds 13 21 101 202 303 404 505 \\
+        --out outputs/member_selection_gpu_r5.json
+    .venv/bin/python code/blend_rmse.py --runs <selected> --tag blend_gpu_r5 --write
+    .venv/bin/python code/check_submission.py submission_blend_gpu_r5.csv
+
+Ship only if nested 1-RMSE > **0.73719** on all 7 splits (13/21/101/202/303/404/505).
+"""
 
 
 def main() -> None:
