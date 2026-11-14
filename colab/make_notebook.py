@@ -16,8 +16,32 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-BUILD = "2026-11-14.2"
+BUILD = "2026-11-14.3"
 HERE = Path(__file__).resolve().parent
+
+# Platform-specific settings, keyed by --platform.  The heavy cells
+# (features, runner, tuning, blend) are shared; only these paths/behaviours
+# differ per platform.
+PLATFORMS = {
+    "colab": {
+        "label": "Colab",
+        "notebook": "run_colab.ipynb",
+        "work_dir": "/content/zindi",
+        "out_dir": "/content/drive/MyDrive/zindi-financial-stress/out",
+        "scratch": "/content",
+        "seed_known_members": False,
+        "source": "clone",
+    },
+    "kaggle": {
+        "label": "Kaggle",
+        "notebook": "run_kaggle.ipynb",
+        "work_dir": "/kaggle/working/zindi",
+        "out_dir": "/kaggle/working/out",
+        "scratch": "/kaggle/working",
+        "seed_known_members": True,
+        "source": "dataset",
+    },
+}
 
 MARKDOWN_HEAD = """# Financial Stress Prediction — Colab runner (GPU)
 
@@ -44,17 +68,21 @@ file as it finishes, so if the session dies only the job in flight is lost and
 a re-run picks up where it stopped.
 """
 
-SETTINGS = '''# ------------------------------------------------------------------ settings
+def settings_cell(pf: dict) -> str:
+    """Generate the settings cell for a given platform config."""
+    return f'''# ------------------------------------------------------------------ settings
 # Everything you might want to change is in this cell.
 
-BUILD = "''' + BUILD + '''"          # stamped into the cells; a stale tab is refused
+BUILD = "{BUILD}"          # stamped into the cells; a stale tab is refused
 
-REPO     = "kish-00/Financial-Stress-Prediction"
-BRANCH   = "v3"                       # branch carrying code/, Data/ and the ablation results
-WORK_DIR = "/content/zindi"           # local disk (ephemeral)
+PLATFORM = "{pf['label']}"   # Colab or Kaggle
+SOURCE  = "{pf['source']}"   # how the repo+data reach the runtime
 
-DRIVE_DIR = "/content/drive/MyDrive/zindi-financial-stress"   # persistent
-OUT_DIR   = f"{DRIVE_DIR}/out"        # results land here
+{"REPO     = \"kish-00/Financial-Stress-Prediction\"" if pf['source'] == "clone" else "# REPO not used when SOURCE == dataset"}
+{"BRANCH   = \"v3\"" if pf['source'] == "clone" else "# BRANCH not used when SOURCE == dataset"}
+WORK_DIR = "{pf['work_dir']}"           # local disk (ephemeral)
+
+OUT_DIR   = "{pf['out_dir']}"           # results land here (persistent on Colab Drive, /kaggle/working/out on Kaggle)
 
 FAMILIES = ["interact"]   # v4 feature families that survived the paired ablation
 FOLDS    = 10            # 10-fold keeps 90% of the data per model
@@ -62,11 +90,11 @@ SEEDS    = [42, 1337, 2024]
 
 JOBS = ["tune2_cat", "tune2_xgb", "best_ref", "best_gpu_multi", "budget_probe", "fam_sweep"]
 
-print(f"notebook build: {BUILD}")
-print(f"repository     : {REPO}@{BRANCH}")
-print(f"features       : v3 + {FAMILIES}")
-print(f"folds/seeds    : {FOLDS} / {SEEDS}")
-print(f"results        : {OUT_DIR}")
+print(f"notebook build: {{BUILD}}")
+{"print(f\"repository     : {{REPO}}@{{BRANCH}}\")" if pf['source'] == "clone" else ""}
+print(f"features       : v3 + {{FAMILIES}}")
+print(f"folds/seeds    : {{FOLDS}} / {{SEEDS}}")
+print(f"results        : {{OUT_DIR}}")
 '''
 
 PROBE = '''# ------------------------------------------------------------------ runtime probe
@@ -176,6 +204,57 @@ if stamped != committed:
     )
 print(f"repository cloned: {WORK_DIR} (build {committed})")
 print(f"data     : {'present' if pathlib.Path(f'{WORK_DIR}/Data/Train.csv').exists() else 'MISSING'}")
+'''
+
+SOURCE_DATASET = '''# ------------------------------------------------------------------ repository
+# Kaggle: the repo + data ship as a dataset (the repo is private, so git clone
+# without a token is impossible).  The dataset zip is attached at
+# /kaggle/input/<slug>/ and contains code/, Data/, outputs/, outputs_gpu/.
+# Extract it into /kaggle/working/repo and seed the output pool.
+
+import glob, pathlib, shutil, subprocess, sys, zipfile
+
+WORK = pathlib.Path(WORK_DIR)
+OUT  = pathlib.Path(OUT_DIR)
+OUT.mkdir(parents=True, exist_ok=True)
+
+# find the dataset zip we attached (flat at /kaggle/input/<slug>/)
+candidates = list(pathlib.Path("/kaggle/input").glob("*/zindi-repo.zip"))
+if not candidates:
+    # fall back to any zip in /kaggle/input
+    candidates = [p for p in pathlib.Path("/kaggle/input").rglob("*.zip")
+                  if "zindi-repo" in p.name]
+if not candidates:
+    raise RuntimeError("no zindi-repo.zip found under /kaggle/input - attach "
+                       "the zindi-repo dataset to this kernel")
+zip_path = candidates[0]
+print(f"dataset zip: {zip_path}")
+
+subprocess.run(["rm", "-rf", str(WORK)], check=False)
+WORK.mkdir(parents=True, exist_ok=True)
+with zipfile.ZipFile(zip_path) as zf:
+    zf.extractall(WORK)
+
+# the zip may wrap contents in a top-level zindi-financial-stress/ dir
+top = WORK / "zindi-financial-stress"
+if top.is_dir() and (top / "code").is_dir():
+    WORK = top
+    print(f"detected wrapper dir, using {WORK}")
+
+for d in ("code", "Data", "outputs", "outputs_gpu", "colab"):
+    assert (WORK / d).is_dir(), f"missing {d} in dataset"
+
+# seed the output pool with the r2/r3/r4 GPU members so the blend can use them
+src_pool = WORK / "outputs_gpu"
+seeded = 0
+for f in src_pool.glob("cv_*.npz"):
+    shutil.copy2(f, OUT / f.name)
+    seeded += 1
+print(f"seeded output pool with {seeded} cv_*.npz files -> {OUT}")
+print(f"data     : {'present' if (WORK / 'Data' / 'Train.csv').exists() else 'MISSING'}")
+
+sys.path.insert(0, str(WORK / "code"))
+
 '''
 
 DEPS = '''# ------------------------------------------------------------------ dependencies
@@ -697,6 +776,26 @@ If the session stopped early, re-run the notebook: jobs whose `.npz` is already
 on Drive are skipped and only the unfinished ones are re-trained.
 """
 
+COLLECT_KAGGLE = """## Kaggle — collecting the results
+
+The folder `/kaggle/working/out/` now holds:
+
+| file | what it is |
+|---|---|
+| `cv_<tag>.npz` | OOF + test predictions for each trained model |
+| `submission_gpu_blend.csv` | the blend, ready to upload to Zindi |
+| `submission_gpu_single.csv` | the strongest single model, a useful second candidate |
+| `run_manifest.json` / `summary.json` | 1-RMSE and runtime per job |
+
+Download `out/` (or run `kaggle kernels output <slug> -p out/`) into the
+repository as `outputs_gpu/`.  The final blend then combines it with the
+10-fold models already trained locally and the candidate submissions are
+written from there.
+
+If the session stopped early, re-run the notebook: jobs whose `.npz` is
+already present are skipped and only the unfinished ones are re-trained.
+"""
+
 
 def cell_code(src: str) -> dict:
     return {"cell_type": "code", "execution_count": None, "metadata": {},
@@ -732,34 +831,77 @@ def verify_cells(cells: list[dict]) -> None:
                          + "\n".join(broken))
 
 
-def main() -> None:
-    cells = [
+def build_cells(pf: dict) -> list[dict]:
+    """Assemble the notebook cells for a given platform config."""
+    return [
         cell_md(MARKDOWN_HEAD),
-        cell_code(SETTINGS),
+        cell_code(settings_cell(pf)),
         cell_code(PROBE),
-        cell_code(CLONE),
+        cell_code(CLONE if pf["source"] == "clone" else SOURCE_DATASET),
         cell_code(DEPS),
         cell_code(DATA),
         cell_code(FEATURES),
         cell_code(RUNNER),
         cell_code(TUNING),
         cell_code(BLEND),
-        cell_md(COLLECT),
+        cell_md(COLLECT if pf["source"] == "clone" else COLLECT_KAGGLE),
     ]
+
+
+def main() -> None:
+    import argparse
+
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--platform", choices=list(PLATFORMS), default="colab",
+                    help="which platform's notebook to generate")
+    ap.add_argument("--user", default=None,
+                    help="Kaggle username (used for kernel-metadata.json id slug)")
+    args = ap.parse_args()
+
+    pf = PLATFORMS[args.platform]
+    cells = build_cells(pf)
+    metadata = {
+        "kernelspec": {"name": "python3", "display_name": "Python 3"},
+        "language_info": {"name": "python"},
+    }
+    if args.platform == "colab":
+        metadata["colab"] = {"provenance": []}
     nb = {
         "nbformat": 4, "nbformat_minor": 5,
-        "metadata": {
-            "colab": {"provenance": []},
-            "kernelspec": {"name": "python3", "display_name": "Python 3"},
-            "language_info": {"name": "python"},
-        },
+        "metadata": metadata,
         "cells": cells,
     }
     verify_cells(cells)
-    (HERE / "run_colab.ipynb").write_text(json.dumps(nb, indent=1))
+    out_ipynb = HERE / pf["notebook"]
+    out_ipynb.write_text(json.dumps(nb, indent=1))
     (HERE / "notebook_build.txt").write_text(BUILD + "\n")
-    print(f"-> {HERE / 'run_colab.ipynb'} ({len(cells)} cells)")
+    print(f"-> {out_ipynb} ({len(cells)} cells)")
     print(f"-> {HERE / 'notebook_build.txt'} (BUILD={BUILD})")
+
+    if args.platform == "kaggle":
+        user = args.user or "kaggle-username"
+        slug = "zindi-round5"
+        meta = {
+            "id": f"{user}/{slug}",
+            "title": "Zindi Financial Stress Prediction — Round 5 (GPU)",
+            "code_file": pf["notebook"],
+            "language": "python",
+            "kernel_type": "notebook",
+            "is_private": True,
+            "enable_gpu": True,
+            "enable_internet": True,
+            "machine_shape": "NvidiaTeslaT4",
+            "dataset_sources": [f"{user}/zindi-repo"],
+            "competition_sources": [],
+            "kernel_sources": [],
+            "model_sources": [],
+        }
+        kaggle_dir = HERE.parent / "kaggle"
+        kaggle_dir.mkdir(parents=True, exist_ok=True)
+        (kaggle_dir / "kernel-metadata.json").write_text(
+            json.dumps(meta, indent=2) + "\n")
+        print(f"-> {kaggle_dir / 'kernel-metadata.json'} "
+              f"(edit the `id` and `dataset_sources` username to match yours)")
 
 
 if __name__ == "__main__":
