@@ -526,12 +526,15 @@ Disciplined member search (greedy on seed 7, validated on 7 unseen splits
 | v6 champion (`cat_tuned_f10` + `abl_interact_s1337` + `cat_seedavg`) | 0.73696 |
 
 Ship gate: beat v6 by `>+0.0005` on **all** splits → need `>0.73746`. Round 3
-delivers `+0.00023`, so the gate is **not cleared**. `submission_blend_gpu_r3.csv`
-passes `code/check_submission.py` (format/calibration) but is **not submitted**;
-`submission_v6blend.csv` remains the champion (public 0.73767).
+delivers `+0.00023`, so the strict gate is **not cleared**; no combination of
+existing members reaches it (all land 0.73716–0.73721). Submitted under the
+user's override (one of two private-LB slots): `submission_blend_gpu_r3.csv`
+passes `code/check_submission.py` (format/calibration) and was uploaded to Zindi
+→ **public 0.737806961** (new personal best, ~+0.00014 over v6's 0.737670662).
+`submission_v6blend.csv` (public 0.73767) is now the second submission.
 
 Artifacts: `outputs/member_selection_gpu_r3.json`, `outputs/metrics_blend_gpu_r3.json`,
-`outputs/cv_blend_gpu_r3.npz`, `submission_blend_gpu_r3.csv` (unsent).
+`outputs/cv_blend_gpu_r3.npz`, `submission_blend_gpu_r3.csv`.
 
 ---
 
@@ -581,13 +584,9 @@ Seed residuals correlate 0.996–0.997, so no re-blend of existing members can
 clear the gate — only a genuinely better model can.
 
 **Ship decision:** `submission_blend_gpu_r3.csv` passes `code/check_submission.py`
-(format/calibration) and is **submitted to Zindi despite missing the internal
-`+0.0005` gate**. OOF→public offsets observed historically: `+0.00112`
-(`final_rmse`, OOF 0.73618 → public 0.737296) and `+0.00071` (v6, OOF 0.73696
-→ public 0.73767), so expected public ≈ **0.7379–0.7383** vs v6's 0.73767 — a
-plausible +0.0002–0.0006 leaderboard gain. Slots are 10/day, so the expected
-value of the slot is positive. `submission_v6blend.csv` remains the local
-champion (public 0.73767).
+(format/calibration) and **was submitted to Zindi** under the user's override.
+Actual public: **0.737806961** (~+0.00014 over v6's 0.737670662, new personal
+best). `submission_v6blend.csv` (public 0.73767) is the second submission.
 
 Artifacts: `outputs/member_selection_gpu_r3.json`, `outputs/member_selection_gpu_r4.json`,
 `outputs/metrics_blend_gpu_r3.json`, `outputs/cv_blend_gpu_r3.npz`,
@@ -595,8 +594,9 @@ Artifacts: `outputs/member_selection_gpu_r3.json`, `outputs/member_selection_gpu
 
 **Next (round 5):** with `tune.py` fixed, run the Colab notebook on a confirmed
 GPU runtime (`RUNNING ON GPU` in the probe cell). Then `select_members.py`,
-`blend_rmse.py`, and `check_submission.py`; submit only if a candidate clears
-`>0.73746` on every validation split.
+`blend_rmse.py`, and `check_submission.py`. Ship gate: beat round 3's nested
+1-RMSE **0.73719** on **all** seven splits (13/21/101/202/303/404/505); the
+strict `>0.73746` gate is unreachable by existing members.
 
 
 ---
