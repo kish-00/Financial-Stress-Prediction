@@ -213,9 +213,9 @@ def main():
             best["iterations"] = 3000
     print(f"best effective params: {json.dumps(best, indent=2)}")
     suffix = ("_" + "_".join(args.families)) if args.families else ""
+    suffix += "_gpu" if (args.gpu and args.model in ("xgb", "cat")) else ""
     if args.space == "refine":
         suffix += "_refine"
-    suffix += "_gpu" if (args.gpu and args.model in ("xgb", "cat")) else ""
     out = P.OUT_DIR / f"best_params_{args.model}_v{args.level}{suffix}.json"
     out.write_text(json.dumps(best, indent=2))
     print(f"-> {out}")

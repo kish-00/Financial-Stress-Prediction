@@ -16,7 +16,7 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-BUILD = "2026-11-14.1"
+BUILD = "2026-11-14.2"
 HERE = Path(__file__).resolve().parent
 
 MARKDOWN_HEAD = """# Financial Stress Prediction — Colab runner (GPU)
@@ -60,7 +60,7 @@ FAMILIES = ["interact"]   # v4 feature families that survived the paired ablatio
 FOLDS    = 10            # 10-fold keeps 90% of the data per model
 SEEDS    = [42, 1337, 2024]
 
-JOBS = ["tune2_cat", "tune2_xgb", "best_ref", "best_gpu_multi", "budget_probe"]
+JOBS = ["tune2_cat", "tune2_xgb", "best_ref", "best_gpu_multi", "budget_probe", "fam_sweep"]
 
 print(f"notebook build: {BUILD}")
 print(f"repository     : {REPO}@{BRANCH}")
@@ -261,8 +261,8 @@ import numpy as np
 if ON_GPU:
     from catboost import CatBoostClassifier
     import xgboost as xgb
-    _tr = np.tile([0.0, 0.0, 0.0, 1.0], (25, 1))
-    _y = np.array([0, 1] * 25)
+    _tr = np.tile([0.0, 0.0, 0.0, 1.0], (25, 1))   # 25 rows
+    _y  = np.array([0, 1] * 12 + [0, 1])            # 25 labels, balanced
     try:
         CatBoostClassifier(iterations=10, task_type="GPU", verbose=False).fit(_tr, _y)
     except Exception as exc:
@@ -378,6 +378,20 @@ TUNING = '''# ------------------------------------------------------------------
 
 import subprocess, shutil
 
+def _params_name(model: str, refine: bool = False) -> str:
+    """Canonical params filename, kept in sync between tune() and tuned_params().
+
+    Round-5 defect found in audit: tune.py writes
+    `best_params_<model>_v3_interact_gpu_refine.json` but the notebook was
+    looking for `_interact_gpu_refine`... actually `_interact_refine_gpu`.
+    One canonical name prevents refined params from being stranded off-Drive.
+    """
+    name = f"best_params_{model}_v3_interact_gpu.json"
+    if refine:
+        name = name.replace(".json", "_refine.json")
+    return name
+
+
 def tune(model: str, trials: int, budget: int, subsample: float = 1.0,
          space: str = "baseline"):
     """Optuna search on GPU.
@@ -386,10 +400,7 @@ def tune(model: str, trials: int, budget: int, subsample: float = 1.0,
     is wiped on every session start: without the Drive copy, a session that
     dies after the search would throw away up to 45 minutes of tuning.
     """
-    suffix = "_gpu"
-    name = f"best_params_{model}_v3_interact{suffix}.json"
-    if space == "refine":
-        name = name.replace(".json", "_refine.json")
+    name = _params_name(model, refine=(space == "refine"))
     dest = pathlib.Path(f"{WORK_DIR}/outputs/{name}")
     drive_copy = OUT / name
     if drive_copy.exists():
@@ -423,12 +434,22 @@ def tune(model: str, trials: int, budget: int, subsample: float = 1.0,
             f"as tune_{model}=FAILED - aborting so downstream jobs never train with "
             f"stale/missing params"
         )
-    if dest.exists():
-        shutil.copy(dest, drive_copy)
-        print(f"[saved]  {name} -> {drive_copy}")
-        done[f"tune_{model}"] = {"status": "OK", "params_file": name,
-                                 "seconds": round(time.time() - t0)}
+    if not dest.exists():
+        done[f"tune_{model}"] = {
+            "status": "FAILED",
+            "reason": "tune exited 0 but no params file written",
+            "expected": str(dest),
+        }
         MANIFEST.write_text(json.dumps(done, indent=2))
+        raise SystemExit(
+            f"tune {model} exited 0 but {dest} was not written - params never reach "
+            f"Drive; aborting so downstream jobs never train with stale/missing params"
+        )
+    shutil.copy(dest, drive_copy)
+    print(f"[saved]  {name} -> {drive_copy}")
+    done[f"tune_{model}"] = {"status": "OK", "params_file": name,
+                             "seconds": round(time.time() - t0)}
+    MANIFEST.write_text(json.dumps(done, indent=2))
     print(f"[tuning] {model} finished in {time.time()-t0:.0f}s")
 
 
@@ -441,8 +462,7 @@ if "tune2_xgb" in JOBS:
 # ---- best_gpu: run whatever was just tuned at the full fold count -------- #
 def tuned_params(model: str, refine: bool = False) -> dict | None:
     """The tuned params, from Drive first (a session restart wipes the clone)."""
-    suffix = "_refine" if refine else ""
-    name = f"best_params_{model}_v3_interact_gpu{suffix}.json"
+    name = _params_name(model, refine=refine)
     for p in (OUT / name, pathlib.Path(f"{WORK_DIR}/outputs/{name}")):
         if p.exists():
             return json.loads(p.read_text())
@@ -453,7 +473,7 @@ if "best_ref" in JOBS:
         p = tuned_params("cat", refine=True)
         if p:
             p = dict(p, iterations=CAT_ITERS)
-            train(f"cat_r4_ref_s{seed}",
+            train(f"cat_r5_ref_s{seed}",
                   lambda s, pp=dict(p): M.cat_gpu_fp(pp, cat_cols=cat_cols, seed=s),
                   FOLDS, seed, prepare=as_cat)
         else:
@@ -462,7 +482,7 @@ if "best_ref" in JOBS:
         p = tuned_params("xgb", refine=True)
         if p:
             p = dict(n_estimators=XGB_ITERS, early_stopping_rounds=100, **p)
-            train(f"xgb_r4_ref_s{seed}",
+            train(f"xgb_r5_ref_s{seed}",
                   lambda s, pp=dict(p): M.xgb_fp(pp, seed=s, gpu=ON_GPU),
                   FOLDS, seed, prepare=as_num)
         else:
@@ -475,20 +495,20 @@ if "best_gpu_multi" in JOBS:
         p = tuned_params("cat")
         if p:
             p = dict(p, iterations=CAT_ITERS)
-            train(f"cat_tuned_gpu_r4_s{seed}",
+            train(f"cat_tuned_gpu_r5_s{seed}",
                   lambda s, pp=dict(p): M.cat_gpu_fp(pp, cat_cols=cat_cols, seed=s),
                   FOLDS, seed, prepare=as_cat)
         else:
-            print(f"[skip] cat_tuned_gpu_r4_s{seed}: no round-1 cat params yet")
+            print(f"[skip] cat_tuned_gpu_r5_s{seed}: no round-1 cat params yet")
     for seed in SEEDS:
         p = tuned_params("xgb")
         if p:
             p = dict(n_estimators=XGB_ITERS, early_stopping_rounds=100, **p)
-            train(f"xgb_tuned_gpu_r4_s{seed}",
+            train(f"xgb_tuned_gpu_r5_s{seed}",
                   lambda s, pp=dict(p): M.xgb_fp(pp, seed=s, gpu=ON_GPU),
                   FOLDS, seed, prepare=as_num)
         else:
-            print(f"[skip] xgb_tuned_gpu_r4_s{seed}: no round-1 xgb params yet")
+            print(f"[skip] xgb_tuned_gpu_r5_s{seed}: no round-1 xgb params yet")
 
 if "budget_probe" in JOBS:
     # cat and xgb want opposite budgets (round-2: cat 0.73590@800 vs 0.73631@3000,
@@ -498,14 +518,54 @@ if "budget_probe" in JOBS:
     p_xgb = tuned_params("xgb")
     if p_cat:
         p = dict(p_cat, iterations=6000)
-        train("cat_tuned_gpu_r4_c6000_s42",
+        train("cat_tuned_gpu_r5_c6000_s42",
               lambda s, pp=dict(p): M.cat_gpu_fp(pp, cat_cols=cat_cols, seed=s),
               FOLDS, 42, prepare=as_cat)
     if p_xgb:
         p = dict(n_estimators=1500, early_stopping_rounds=100, **p_xgb)
-        train("xgb_tuned_gpu_r4_x1500_s42",
+        train("xgb_tuned_gpu_r5_x1500_s42",
               lambda s, pp=dict(p): M.xgb_fp(pp, seed=s, gpu=ON_GPU),
               FOLDS, 42, prepare=as_num)
+
+if "fam_sweep" in JOBS:
+    # Stacking test: do interact2 / interact3 add to interact? Measured
+    # independently they were flat-to-negative; combined they are untested.
+    # Runs CatBoost-GPU paired CV at seed 42, one config at a time with
+    # incremental writes so a session death keeps completed configs.
+    for cfg in (["interact"], ["interact", "interact2"],
+                ["interact", "interact2", "interact3"]):
+        tag = "fam_" + "+".join(cfg)
+        dest = OUT / f"cv_{tag}.npz"
+        if dest.exists():
+            print(f"[skip]    {tag:22s} already on Drive")
+            continue
+        cmd = (f"cd {WORK_DIR} && .venv/bin/python -W ignore code/fam_sweep.py "
+               f"--families {','.join(cfg)} --model cat --seed 42 --folds {FOLDS} "
+               f"--out {OUT}") \\
+            if pathlib.Path(f"{WORK_DIR}/.venv").exists() else \\
+           (f"cd {WORK_DIR} && python -W ignore code/fam_sweep.py "
+            f"--families {','.join(cfg)} --model cat --seed 42 --folds {FOLDS} "
+            f"--out {OUT}")
+        print(f"[famsweep] {tag}")
+        t0 = time.time()
+        outp = subprocess.run(cmd, shell=True, capture_output=True, text=True)
+        print((outp.stdout or "")[-2500:])
+        if outp.returncode != 0:
+            done[f"fam_{'+'.join(cfg)}"] = {
+                "status": "FAILED",
+                "returncode": outp.returncode,
+                "stderr_tail": outp.stderr[-1000:],
+            }
+            MANIFEST.write_text(json.dumps(done, indent=2))
+            print(outp.stderr[-2500:])
+            print(f"[famsweep] {tag} FAILED - continuing with remaining configs")
+            continue
+        done[f"fam_{'+'.join(cfg)}"] = {
+            "status": "OK",
+            "seconds": round(time.time() - t0),
+        }
+        MANIFEST.write_text(json.dumps(done, indent=2))
+        print(f"[famsweep] {tag} finished in {time.time()-t0:.0f}s")
 
 print()
 print("tuning done." if JOBS else "nothing to do.")
