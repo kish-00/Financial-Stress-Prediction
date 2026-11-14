@@ -16,7 +16,7 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-BUILD = "2026-11-13.8"
+BUILD = "2026-11-14.1"
 HERE = Path(__file__).resolve().parent
 
 MARKDOWN_HEAD = """# Financial Stress Prediction — Colab runner (GPU)
@@ -60,7 +60,7 @@ FAMILIES = ["interact"]   # v4 feature families that survived the paired ablatio
 FOLDS    = 10            # 10-fold keeps 90% of the data per model
 SEEDS    = [42, 1337, 2024]
 
-JOBS = ["tune2_cat", "tune2_xgb", "budget_probe", "best_ref", "best_gpu_multi"]
+JOBS = ["tune2_cat", "tune2_xgb", "best_ref", "best_gpu_multi", "budget_probe"]
 
 print(f"notebook build: {BUILD}")
 print(f"repository     : {REPO}@{BRANCH}")
@@ -254,6 +254,32 @@ OUT.mkdir(parents=True, exist_ok=True)
 CAT_ITERS = 3000 if ON_GPU else 800
 XGB_ITERS = 6000 if ON_GPU else 1500
 
+# --- GPU preflight: refuse to burn a session on CPU-labelled "GPU" jobs ---
+# Rounds 3-4 silently trained on CPU (172-322 s/fold vs 13-32 s/fold on GPU)
+# because no GPU was granted; round 5 must fail fast instead.
+import numpy as np
+if ON_GPU:
+    from catboost import CatBoostClassifier
+    import xgboost as xgb
+    _tr = np.tile([0.0, 0.0, 0.0, 1.0], (25, 1))
+    _y = np.array([0, 1] * 25)
+    try:
+        CatBoostClassifier(iterations=10, task_type="GPU", verbose=False).fit(_tr, _y)
+    except Exception as exc:
+        raise RuntimeError(f"GPU preflight failed for CatBoost ({exc}): no usable GPU - "
+                           f"switch the runtime to GPU and restart.")
+    try:
+        xgb.XGBClassifier(n_estimators=10, device="cuda", tree_method="hist", verbosity=0).fit(_tr, _y)
+    except Exception as exc:
+        raise RuntimeError(f"GPU preflight failed for XGBoost ({exc}): no usable GPU - "
+                           f"switch the runtime to GPU and restart.")
+    print("GPU preflight passed: CatBoost task_type=GPU, XGBoost device=cuda")
+else:
+    raise RuntimeError(
+        "no GPU detected (torch CUDA unavailable and nvidia-smi silent). "
+        "Switch the Colab runtime to GPU and restart; tuned jobs must not run on CPU."
+    )
+
 # The manifest lives on Drive; it survives a session death.  Load it here
 # (before anything writes to it) so the _runtime record always stays current.
 MANIFEST = OUT / "run_manifest.json"
@@ -385,11 +411,24 @@ def tune(model: str, trials: int, budget: int, subsample: float = 1.0,
     out = subprocess.run(cmd, shell=True, capture_output=True, text=True)
     print((out.stdout or "")[-2500:])
     if out.returncode != 0:
+        done[f"tune_{model}"] = {
+            "status": "FAILED",
+            "returncode": out.returncode,
+            "stderr_tail": out.stderr[-1000:],
+        }
+        MANIFEST.write_text(json.dumps(done, indent=2))
         print(out.stderr[-2500:])
-        return
+        raise SystemExit(
+            f"tune {model} failed (returncode {out.returncode}); recorded in manifest "
+            f"as tune_{model}=FAILED - aborting so downstream jobs never train with "
+            f"stale/missing params"
+        )
     if dest.exists():
         shutil.copy(dest, drive_copy)
         print(f"[saved]  {name} -> {drive_copy}")
+        done[f"tune_{model}"] = {"status": "OK", "params_file": name,
+                                 "seconds": round(time.time() - t0)}
+        MANIFEST.write_text(json.dumps(done, indent=2))
     print(f"[tuning] {model} finished in {time.time()-t0:.0f}s")
 
 
@@ -492,6 +531,28 @@ for f in runs:
     tests.append(z["test"])
     names.append(f.stem[3:])
     print(f"  {f.stem[3:]:22s} 1-rmse={P.lb_metric(y_full, z['oof']):.5f}")
+
+# seed-averaged members: strictly stronger solos at zero training cost
+import re
+_seed_re = re.compile(r"^(.+)_s\d+$")
+seed_groups = {}
+for n in names:
+    m = _seed_re.match(n)
+    if m:
+        seed_groups.setdefault(m.group(1), []).append(n)
+for prefix in sorted(seed_groups):
+    members = seed_groups[prefix]
+    if len(members) < 2:
+        continue
+    idx = [names.index(m) for m in members]
+    avg_oof = np.mean([oofs[i] for i in idx], axis=0)
+    avg_test = np.mean([tests[i] for i in idx], axis=0)
+    avg_name = prefix + "_seedavg"
+    names.append(avg_name)
+    oofs.append(avg_oof)
+    tests.append(avg_test)
+    print(f"  {avg_name:22s} (seed avg of {', '.join(members)}) "
+          f"1-rmse={P.lb_metric(y_full, avg_oof):.5f}")
 
 blend_score, best_name, test_pred = None, None, None
 if oofs:
