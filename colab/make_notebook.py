@@ -39,7 +39,7 @@ PLATFORMS = {
         "out_dir": "/kaggle/working/out",
         "scratch": "/kaggle/working",
         "seed_known_members": True,
-        "source": "dataset",
+        "source": "clone",
     },
 }
 
@@ -208,43 +208,90 @@ print(f"repository cloned: {WORK_DIR} (build {committed})")
 print(f"data     : {'present' if pathlib.Path(f'{WORK_DIR}/Data/Train.csv').exists() else 'MISSING'}")
 '''
 
-SOURCE_DATASET = '''# ------------------------------------------------------------------ repository
-# Kaggle: the repo + data ship as a dataset (the repo is private, so git clone
-# without a token is impossible).  The dataset zip is attached at
-# /kaggle/input/<slug>/ and contains code/, Data/, outputs/, outputs_gpu/.
-# Extract it into /kaggle/working/repo and seed the output pool.
+CLONE_KAGGLE = '''# ------------------------------------------------------------------ repository
+# Kaggle: the repo is private, so it is cloned over HTTPS with a read-only,
+# repo-scoped token stored as a Kaggle secret named GH_TOKEN (Add-ons ->
+# Secrets).  If the clone is unavailable, fall back to the attached
+# zindi-repo dataset.
 
-import glob, pathlib, shutil, subprocess, sys, zipfile
+import os, pathlib, shutil, subprocess, sys, zipfile
 
-WORK = pathlib.Path(WORK_DIR)
-OUT  = pathlib.Path(OUT_DIR)
+OUT = pathlib.Path(OUT_DIR)
 OUT.mkdir(parents=True, exist_ok=True)
 
-# find the dataset zip we attached (flat at /kaggle/input/<slug>/)
-candidates = list(pathlib.Path("/kaggle/input").glob("*/zindi-repo.zip"))
-if not candidates:
-    # fall back to any zip in /kaggle/input
-    candidates = [p for p in pathlib.Path("/kaggle/input").rglob("*.zip")
-                  if "zindi-repo" in p.name]
-if not candidates:
-    raise RuntimeError("no zindi-repo.zip found under /kaggle/input - attach "
-                       "the zindi-repo dataset to this kernel")
-zip_path = candidates[0]
-print(f"dataset zip: {zip_path}")
+# --- read the token from Kaggle secrets ----------------------------------
+TOKEN = ""
+try:
+    from kaggle_secrets import UserSecretsClient
+    TOKEN = UserSecretsClient().get_secret("GH_TOKEN")
+except Exception as exc:
+    print(f"kaggle_secrets unavailable: {exc}")
+if not TOKEN:
+    TOKEN = os.environ.get("GH_TOKEN", "")
+assert TOKEN, ("no GH_TOKEN: add it under Add-ons -> Secrets (fine-grained PAT, "
+               "Contents: read on kish-00/Financial-Stress-Prediction)")
 
-subprocess.run(["rm", "-rf", str(WORK)], check=False)
-WORK.mkdir(parents=True, exist_ok=True)
-with zipfile.ZipFile(zip_path) as zf:
-    zf.extractall(WORK)
+# --- clone the repo -------------------------------------------------------
+subprocess.run(["rm", "-rf", WORK_DIR], check=False)
+# keep the token out of the clone URL where it would show in error messages.
+GITHUB_USER = REPO.split("/")[0]
+cred = pathlib.Path.home() / ".git-credentials"
+cred.write_text(f"https://{GITHUB_USER}:" + TOKEN + "@github.com\\n")
+os.chmod(cred, 0o600)
+subprocess.run(["git", "config", "--global", "credential.helper", "store"], check=False)
 
-# the zip may wrap contents in a top-level zindi-financial-stress/ dir
-top = WORK / "zindi-financial-stress"
-if top.is_dir() and (top / "code").is_dir():
-    WORK = top
-    print(f"detected wrapper dir, using {WORK}")
+cmd = f"git clone --depth 1 -b {BRANCH} https://github.com/{REPO}.git {WORK_DIR}"
+res = subprocess.run(cmd, shell=True, capture_output=True, text=True)
+print(res.stdout[-1500:] or res.stderr[-1500:])
+WORK = pathlib.Path(WORK_DIR)
+
+if not (WORK / "code").is_dir():
+    print("clone failed - falling back to the attached zindi-repo dataset")
+    subprocess.run(["git", "config", "--global", "--unset", "credential.helper"],
+                   check=False)
+    try:
+        cred.unlink()
+    except OSError:
+        pass
+
+    def dataset_has_contents(d):
+        return (d / "code").is_dir() and (d / "Data").is_dir()
+
+    found = None
+    for d in sorted(pathlib.Path("/kaggle/input").iterdir()):
+        if d.is_dir() and dataset_has_contents(d):
+            found = d
+            break
+    if found is None:
+        zips = [p for p in pathlib.Path("/kaggle/input").rglob("*.zip")
+                if "zindi-repo" in p.name]
+        if not zips:
+            raise RuntimeError("clone failed AND no zindi-repo dataset found "
+                               "under /kaggle/input")
+        WORK.mkdir(parents=True, exist_ok=True)
+        with zipfile.ZipFile(zips[0]) as zf:
+            zf.extractall(WORK)
+        top = WORK / "zindi-financial-stress"
+        if top.is_dir() and (top / "code").is_dir():
+            WORK = top
+    else:
+        WORK = found
+    print(f"using dataset at {WORK}")
 
 for d in ("code", "Data", "outputs", "outputs_gpu", "colab"):
-    assert (WORK / d).is_dir(), f"missing {d} in dataset"
+    assert (WORK / d).is_dir(), f"missing {d}"
+
+# build-stamp guard: refuses to run with the cell content of an old browser tab
+stamped = BUILD
+committed = (WORK / "colab" / "notebook_build.txt").read_text().strip()
+if stamped != committed:
+    raise RuntimeError(
+        f"these notebook cells are out of date (build {stamped!r}, "
+        f"expected {committed!r}). Open the notebook in a new browser tab "
+        f"rather than reusing an old one."
+    )
+print(f"repository ready: {WORK} (build {committed})")
+print(f"data     : {'present' if (WORK / 'Data' / 'Train.csv').exists() else 'MISSING'}")
 
 # seed the output pool with the r2/r3/r4 GPU members so the blend can use them
 src_pool = WORK / "outputs_gpu"
@@ -253,10 +300,8 @@ for f in src_pool.glob("cv_*.npz"):
     shutil.copy2(f, OUT / f.name)
     seeded += 1
 print(f"seeded output pool with {seeded} cv_*.npz files -> {OUT}")
-print(f"data     : {'present' if (WORK / 'Data' / 'Train.csv').exists() else 'MISSING'}")
 
 sys.path.insert(0, str(WORK / "code"))
-
 '''
 
 def deps_cell(pf: dict) -> str:
@@ -856,11 +901,15 @@ def verify_cells(cells: list[dict]) -> None:
 
 def build_cells(pf: dict) -> list[dict]:
     """Assemble the notebook cells for a given platform config."""
+    if pf["source"] == "clone":
+        source_cell = CLONE if pf["label"] == "Colab" else CLONE_KAGGLE
+    else:
+        source_cell = SOURCE_DATASET
     cells = [
         cell_md(MARKDOWN_HEAD),
         cell_code(settings_cell(pf)),
         cell_code(probe_cell(pf)),
-        cell_code(CLONE if pf["source"] == "clone" else SOURCE_DATASET),
+        cell_code(source_cell),
         cell_code(deps_cell(pf)),
         cell_code(DATA),
         cell_code(features_cell(pf)),
@@ -868,7 +917,7 @@ def build_cells(pf: dict) -> list[dict]:
         cell_code(TUNING),
         cell_code(BLEND),
     ]
-    if pf["source"] == "dataset":
+    if pf["label"] == "Kaggle":
         cells.append(cell_code(package_output_cell()))
         cells.append(cell_md(COLLECT_KAGGLE_PACKAGE))
     else:
@@ -956,10 +1005,12 @@ def main() -> None:
 
     if args.platform == "kaggle":
         user = args.user or "kaggle-username"
-        slug = "zindi-round5"
+        # the slug must match the title's slug, or Kaggle rejects the push
+        slug = "zindi-round-5"
+        title = "Zindi Round 5"
         meta = {
             "id": f"{user}/{slug}",
-            "title": "Zindi Financial Stress Prediction — Round 5 (GPU)",
+            "title": title,
             "code_file": pf["notebook"],
             "language": "python",
             "kernel_type": "notebook",
@@ -977,7 +1028,7 @@ def main() -> None:
         (kaggle_dir / "kernel-metadata.json").write_text(
             json.dumps(meta, indent=2) + "\n")
         print(f"-> {kaggle_dir / 'kernel-metadata.json'} "
-              f"(edit the `id` and `dataset_sources` username to match yours)")
+              f"(id={meta['id']}; edit the username if it is not yours)")
 
 
 if __name__ == "__main__":

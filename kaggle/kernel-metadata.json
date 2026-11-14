@@ -1,6 +1,6 @@
 {
-  "id": "kinuthiawachira/zindi-round5",
-  "title": "Zindi Financial Stress Prediction \u2014 Round 5 (GPU)",
+  "id": "kinuthiawachira/zindi-round-5",
+  "title": "Zindi Round 5",
   "code_file": "run_kaggle.ipynb",
   "language": "python",
   "kernel_type": "notebook",
