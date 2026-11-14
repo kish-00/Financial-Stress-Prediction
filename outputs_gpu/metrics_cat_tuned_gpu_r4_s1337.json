@@ -1,0 +1,130 @@
+{
+  "name": "cat_tuned_gpu_r4_s1337",
+  "score": 0.17149356361548512,
+  "logloss": 0.23205937399966475,
+  "auc": 0.9193551519607843,
+  "folds": [
+    {
+      "fold": 0,
+      "score": 0.16340170947262658,
+      "logloss": 0.22378814323869142,
+      "auc": 0.9271779411764707,
+      "lb": 0.740740668103532,
+      "best_iter": 799,
+      "fallback": "{'task_type': 'CPU', 'rsm': 1.0}",
+      "task_type": "CPU",
+      "boosting_type": "Plain",
+      "rsm": 1.0
+    },
+    {
+      "fold": 1,
+      "score": 0.17145129306746473,
+      "logloss": 0.23211588060263721,
+      "auc": 0.919545588235294,
+      "lb": 0.7358142017023551,
+      "best_iter": 799,
+      "fallback": "{'task_type': 'CPU', 'rsm': 1.0}",
+      "task_type": "CPU",
+      "boosting_type": "Plain",
+      "rsm": 1.0
+    },
+    {
+      "fold": 2,
+      "score": 0.1650388949428929,
+      "logloss": 0.22492626281331823,
+      "auc": 0.9247921568627451,
+      "lb": 0.7410607656252961,
+      "best_iter": 782,
+      "fallback": "{'task_type': 'CPU', 'rsm': 1.0}",
+      "task_type": "CPU",
+      "boosting_type": "Plain",
+      "rsm": 1.0
+    },
+    {
+      "fold": 3,
+      "score": 0.17341314623398285,
+      "logloss": 0.23350851169716091,
+      "auc": 0.9167299019607842,
+      "lb": 0.7364103901807513,
+      "best_iter": 788,
+      "fallback": "{'task_type': 'CPU', 'rsm': 1.0}",
+      "task_type": "CPU",
+      "boosting_type": "Plain",
+      "rsm": 1.0
+    },
+    {
+      "fold": 4,
+      "score": 0.17100821926705906,
+      "logloss": 0.23151696675228794,
+      "auc": 0.9197549019607842,
+      "lb": 0.7369871109283168,
+      "best_iter": 799,
+      "fallback": "{'task_type': 'CPU', 'rsm': 1.0}",
+      "task_type": "CPU",
+      "boosting_type": "Plain",
+      "rsm": 1.0
+    },
+    {
+      "fold": 5,
+      "score": 0.17642984448163193,
+      "logloss": 0.23697621139095515,
+      "auc": 0.9143897058823529,
+      "lb": 0.7334707571528662,
+      "best_iter": 791,
+      "fallback": "{'task_type': 'CPU', 'rsm': 1.0}",
+      "task_type": "CPU",
+      "boosting_type": "Plain",
+      "rsm": 1.0
+    },
+    {
+      "fold": 6,
+      "score": 0.16702153190562813,
+      "logloss": 0.22613098454859595,
+      "auc": 0.9216426470588236,
+      "lb": 0.7413953357763827,
+      "best_iter": 676,
+      "fallback": "{'task_type': 'CPU', 'rsm': 1.0}",
+      "task_type": "CPU",
+      "boosting_type": "Plain",
+      "rsm": 1.0
+    },
+    {
+      "fold": 7,
+      "score": 0.17702019170818767,
+      "logloss": 0.23960162670318866,
+      "auc": 0.9168519607843137,
+      "lb": 0.7303871774548119,
+      "best_iter": 717,
+      "fallback": "{'task_type': 'CPU', 'rsm': 1.0}",
+      "task_type": "CPU",
+      "boosting_type": "Plain",
+      "rsm": 1.0
+    },
+    {
+      "fold": 8,
+      "score": 0.16775002088733446,
+      "logloss": 0.2287189890605901,
+      "auc": 0.923703431372549,
+      "lb": 0.7371055418174848,
+      "best_iter": 782,
+      "fallback": "{'task_type': 'CPU', 'rsm': 1.0}",
+      "task_type": "CPU",
+      "boosting_type": "Plain",
+      "rsm": 1.0
+    },
+    {
+      "fold": 9,
+      "score": 0.1821378626194155,
+      "logloss": 0.24331016318922186,
+      "auc": 0.909620588235294,
+      "lb": 0.731660616765241,
+      "best_iter": 623,
+      "fallback": "{'task_type': 'CPU', 'rsm': 1.0}",
+      "task_type": "CPU",
+      "boosting_type": "Plain",
+      "rsm": 1.0
+    }
+  ],
+  "n_splits": 10,
+  "seed": 1337
+}

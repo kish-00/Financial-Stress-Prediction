@@ -53,20 +53,123 @@
       "seconds": 2090,
       "folds": 10,
       "seed": 42
+    },
+    "cat_tuned_gpu_multi_s42": {
+      "one_minus_rmse": 0.7359,
+      "seconds": 298,
+      "folds": 10,
+      "seed": 42
+    },
+    "cat_tuned_gpu_multi_s1337": {
+      "one_minus_rmse": 0.73613,
+      "seconds": 315,
+      "folds": 10,
+      "seed": 1337
+    },
+    "cat_tuned_gpu_multi_s2024": {
+      "one_minus_rmse": 0.73621,
+      "seconds": 298,
+      "folds": 10,
+      "seed": 2024
+    },
+    "xgb_tuned_gpu_multi_s42": {
+      "one_minus_rmse": 0.7365,
+      "seconds": 242,
+      "folds": 10,
+      "seed": 42
+    },
+    "xgb_tuned_gpu_multi_s1337": {
+      "one_minus_rmse": 0.73662,
+      "seconds": 252,
+      "folds": 10,
+      "seed": 1337
+    },
+    "xgb_tuned_gpu_multi_s2024": {
+      "one_minus_rmse": 0.73657,
+      "seconds": 244,
+      "folds": 10,
+      "seed": 2024
+    },
+    "_runtime": {
+      "on_gpu": false,
+      "cat_iters": 800,
+      "xgb_iters": 1500
+    },
+    "cat_tuned_gpu_r3_s42": {
+      "one_minus_rmse": 0.73631,
+      "seconds": 2704,
+      "folds": 10,
+      "seed": 42
+    },
+    "cat_tuned_gpu_r3_s1337": {
+      "one_minus_rmse": 0.73648,
+      "seconds": 2699,
+      "folds": 10,
+      "seed": 1337
+    },
+    "cat_tuned_gpu_r3_s2024": {
+      "one_minus_rmse": 0.73607,
+      "seconds": 2731,
+      "folds": 10,
+      "seed": 2024
+    },
+    "xgb_tuned_gpu_r3_s42": {
+      "one_minus_rmse": 0.73639,
+      "seconds": 2697,
+      "folds": 10,
+      "seed": 42
+    },
+    "xgb_tuned_gpu_r3_s1337": {
+      "one_minus_rmse": 0.73658,
+      "seconds": 2773,
+      "folds": 10,
+      "seed": 1337
+    },
+    "xgb_tuned_gpu_r3_s2024": {
+      "one_minus_rmse": 0.73651,
+      "seconds": 2840,
+      "folds": 10,
+      "seed": 2024
+    },
+    "cat_tuned_gpu_r3_c6000_s42": {
+      "one_minus_rmse": 0.73637,
+      "seconds": 3221,
+      "folds": 10,
+      "seed": 42
+    },
+    "xgb_tuned_gpu_r3_x1500_s42": {
+      "one_minus_rmse": 0.73639,
+      "seconds": 2658,
+      "folds": 10,
+      "seed": 42
     }
   },
   "blend": {
     "combiner": "prob",
-    "one_minus_rmse": 0.7366908276793522,
+    "one_minus_rmse": 0.7367511456807261,
     "runs": [
       "cat_gpu_s1337",
       "cat_gpu_s2024",
       "cat_gpu_s42",
+      "cat_tuned_gpu_multi_s1337",
+      "cat_tuned_gpu_multi_s2024",
+      "cat_tuned_gpu_multi_s42",
+      "cat_tuned_gpu_r3_c6000_s42",
+      "cat_tuned_gpu_r3_s1337",
+      "cat_tuned_gpu_r3_s2024",
+      "cat_tuned_gpu_r3_s42",
       "cat_tuned_gpu_s42",
       "mlp_gpu_s1337",
       "mlp_gpu_s2024",
       "mlp_gpu_s42",
       "xgb_gpu_s42",
+      "xgb_tuned_gpu_multi_s1337",
+      "xgb_tuned_gpu_multi_s2024",
+      "xgb_tuned_gpu_multi_s42",
+      "xgb_tuned_gpu_r3_s1337",
+      "xgb_tuned_gpu_r3_s2024",
+      "xgb_tuned_gpu_r3_s42",
+      "xgb_tuned_gpu_r3_x1500_s42",
       "xgb_tuned_gpu_s42"
     ]
   }

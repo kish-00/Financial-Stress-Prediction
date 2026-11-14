@@ -533,12 +533,70 @@ passes `code/check_submission.py` (format/calibration) but is **not submitted**;
 Artifacts: `outputs/member_selection_gpu_r3.json`, `outputs/metrics_blend_gpu_r3.json`,
 `outputs/cv_blend_gpu_r3.npz`, `submission_blend_gpu_r3.csv` (unsent).
 
-**Next (round 4):** run the hardened Colab notebook (BUILD `2026-11-13.8`) on a
-real GPU runtime. It now fails fast if any GPU-labelled job actually trains on
-CPU (`_assert_gpu` in `colab/make_notebook.py`), uses fresh `r4` tags to avoid
-silent collisions with the CPU-fallback round-3 artefacts, and banners CPU
-fallback runs unmistakably. Re-run the seven-split member search and submit only
-if a candidate clears `>0.73746` on every validation split.
+---
+
+# Round 4 — result (landed 2026-11-14)
+
+Round 4 ran `colab/run_colab.ipynb` (BUILD `2026-11-13.8`) and its artifacts
+were landed into `outputs_gpu/` (same 6 tags as round 3: `cat_tuned_gpu_r4_s*`,
+`xgb_tuned_gpu_r4_s*` at seeds 42/1337/2024).
+
+**Finding:** round 4 is byte-for-byte identical to round 3 — MD5 verified for
+all 6 member `.npz` files, and `run_manifest.json` again records
+`on_gpu=false, cat_iters=800, xgb_iters=1500` with every CatBoost fold on
+`task_type="CPU"`. Another CPU-fallback session; no refined params were trained
+(and none exist on Drive). The member search is **unchanged**:
+`xgb_tuned_gpu_multi_s1337` + `cat_tuned_f10` + `cat_tuned_gpu_r3_c6000_s42`
+= **0.73719** mean nested 1-RMSE over splits 13/21/101/202/303/404/505, i.e.
+**+0.00023 over v6 on every split** — below the `+0.0005` ship gate (needs
+`>0.73746`).
+
+**Round-4 GPU/CPU timing forensics** (per-fold seconds from `run_manifest.json`):
+- round-1 base (`cat_gpu_s*`, `xgb_gpu_s42`, `mlp_gpu_s*`): **13–32 s/fold** → GPU
+- round-2 tuned seed-avg (`*_multi_s*`): **24–32 s/fold** → GPU
+- round-1 tuned, round 3, round 4: **172–322 s/fold** → CPU
+
+GPU access is available on this Colab account; rounds 3 and 4 simply drew CPU
+runtimes.
+
+**Blocker found and fixed:** `code/tune.py` writes `best_params_<model>_v3_interact_gpu.json`
+regardless of `--space refine`, but `colab/make_notebook.py` reads `..._refine.json`
+and only copies it to Drive when it exists. A refine search therefore produces
+nothing on Drive, `best_ref` silently skips, and rounds 3–4 trained zero refined
+models. `tune.py` now writes the refine filename with a `_refine` suffix, so
+refined params actually reach Drive and `best_ref` trains them.
+
+**Post-processing is exhausted** — every untried cheap lever landed inside
+0.73716–0.73721 (v6 = 0.73696; gate needs >0.73746):
+
+| variant | mean nested 1-RMSE | vs v6 |
+|---|---:|---:|
+| r3 blend (current best) | 0.73719 | +0.00023 |
+| + per-member affine calibration | 0.73720 | +0.00024 |
+| seed-averaged GPU members (solo 0.73683 > best single 0.73662) | 0.73719 | +0.00023 |
+| seed-avg + affine (best found) | 0.73721 | +0.00025 |
+| + isotonic calibration | 0.73708 | +0.00012 |
+
+Seed residuals correlate 0.996–0.997, so no re-blend of existing members can
+clear the gate — only a genuinely better model can.
+
+**Ship decision:** `submission_blend_gpu_r3.csv` passes `code/check_submission.py`
+(format/calibration) and is **submitted to Zindi despite missing the internal
+`+0.0005` gate**. OOF→public offsets observed historically: `+0.00112`
+(`final_rmse`, OOF 0.73618 → public 0.737296) and `+0.00071` (v6, OOF 0.73696
+→ public 0.73767), so expected public ≈ **0.7379–0.7383** vs v6's 0.73767 — a
+plausible +0.0002–0.0006 leaderboard gain. Slots are 10/day, so the expected
+value of the slot is positive. `submission_v6blend.csv` remains the local
+champion (public 0.73767).
+
+Artifacts: `outputs/member_selection_gpu_r3.json`, `outputs/member_selection_gpu_r4.json`,
+`outputs/metrics_blend_gpu_r3.json`, `outputs/cv_blend_gpu_r3.npz`,
+`submission_blend_gpu_r3.csv` (uploaded to Zindi).
+
+**Next (round 5):** with `tune.py` fixed, run the Colab notebook on a confirmed
+GPU runtime (`RUNNING ON GPU` in the probe cell). Then `select_members.py`,
+`blend_rmse.py`, and `check_submission.py`; submit only if a candidate clears
+`>0.73746` on every validation split.
 
 
 ---

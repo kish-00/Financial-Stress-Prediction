@@ -1,0 +1,59 @@
+{
+  "members": [
+    "xgb_tuned_gpu_multi_s1337",
+    "cat_tuned_f10",
+    "cat_tuned_gpu_r3_c6000_s42"
+  ],
+  "weights": [
+    0.4068,
+    0.384,
+    0.2092
+  ],
+  "validation_scores": [
+    0.73718,
+    0.73718,
+    0.73718,
+    0.73719,
+    0.7372,
+    0.73719,
+    0.73719
+  ],
+  "mean_score": 0.73719,
+  "gate": "+0.0005 over v6 required; achieved +0.00023 on all 7 splits - gate NOT cleared",
+  "combiner": "prob",
+  "contenders": {
+    "selected": {
+      "members": [
+        "xgb_tuned_gpu_multi_s1337",
+        "cat_tuned_f10",
+        "cat_tuned_gpu_r3_c6000_s42"
+      ],
+      "scores": [
+        0.73718,
+        0.73718,
+        0.73718,
+        0.73719,
+        0.7372,
+        0.73719,
+        0.73719
+      ],
+      "mean": 0.73719
+    },
+    "single:xgb_tuned_gpu_multi_s1337": {
+      "members": [
+        "xgb_tuned_gpu_multi_s1337"
+      ],
+      "scores": [
+        0.73662,
+        0.73662,
+        0.73662,
+        0.73662,
+        0.73662,
+        0.73662,
+        0.73662
+      ],
+      "mean": 0.73662
+    }
+  },
+  "r4_note": "round-4 artifacts are byte-for-byte identical to round-3 (MD5 verified); both rounds ran on CPU (run_manifest on_gpu=false, cat_iters=800, xgb_iters=1500, per-fold task_type='CPU'). GPU sessions achieved 13-32 s/fold; CPU sessions 172-322 s/fold. No refined params exist because code/tune.py never writes best_params_*_refine.json for --space refine, so best_ref in the Colab runner never trains anything."
+}

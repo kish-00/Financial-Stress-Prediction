@@ -1,0 +1,120 @@
+{
+  "name": "xgb_tuned_gpu_r4_s2024",
+  "score": 0.1709161432468267,
+  "logloss": 0.231448514888502,
+  "auc": 0.9198824142156863,
+  "folds": [
+    {
+      "fold": 0,
+      "score": 0.16816052789052172,
+      "logloss": 0.22996852687635969,
+      "auc": 0.9245514705882353,
+      "lb": 0.736227124331378,
+      "best_ntree": 980,
+      "device": null,
+      "tree_method": "hist",
+      "n_estimators": 1500
+    },
+    {
+      "fold": 1,
+      "score": 0.17131029953658133,
+      "logloss": 0.23159821164593625,
+      "auc": 0.919121568627451,
+      "lb": 0.7365230726922232,
+      "best_ntree": 1237,
+      "device": null,
+      "tree_method": "hist",
+      "n_estimators": 1500
+    },
+    {
+      "fold": 2,
+      "score": 0.1755959493948168,
+      "logloss": 0.23561056925279922,
+      "auc": 0.9144259803921568,
+      "lb": 0.735043068294101,
+      "best_ntree": 582,
+      "device": null,
+      "tree_method": "hist",
+      "n_estimators": 1500
+    },
+    {
+      "fold": 3,
+      "score": 0.16436654128705183,
+      "logloss": 0.22501711129541316,
+      "auc": 0.9266093137254902,
+      "lb": 0.7391883923164534,
+      "best_ntree": 840,
+      "device": null,
+      "tree_method": "hist",
+      "n_estimators": 1500
+    },
+    {
+      "fold": 4,
+      "score": 0.1694854970057989,
+      "logloss": 0.23063203749332498,
+      "auc": 0.9222343137254903,
+      "lb": 0.735863333269424,
+      "best_ntree": 1092,
+      "device": null,
+      "tree_method": "hist",
+      "n_estimators": 1500
+    },
+    {
+      "fold": 5,
+      "score": 0.17401835175879016,
+      "logloss": 0.23348320064373523,
+      "auc": 0.9151789215686275,
+      "lb": 0.7375203286019091,
+      "best_ntree": 608,
+      "device": null,
+      "tree_method": "hist",
+      "n_estimators": 1500
+    },
+    {
+      "fold": 6,
+      "score": 0.18825170760732063,
+      "logloss": 0.24892768261350823,
+      "auc": 0.9027622549019607,
+      "lb": 0.7279092706700069,
+      "best_ntree": 667,
+      "device": null,
+      "tree_method": "hist",
+      "n_estimators": 1500
+    },
+    {
+      "fold": 7,
+      "score": 0.16526150908709225,
+      "logloss": 0.22505447592946745,
+      "auc": 0.9244279411764705,
+      "lb": 0.7405671080815255,
+      "best_ntree": 798,
+      "device": null,
+      "tree_method": "hist",
+      "n_estimators": 1500
+    },
+    {
+      "fold": 8,
+      "score": 0.1733239053108376,
+      "logloss": 0.23439016898211498,
+      "auc": 0.9182754901960785,
+      "lb": 0.7352411542556213,
+      "best_ntree": 996,
+      "device": null,
+      "tree_method": "hist",
+      "n_estimators": 1500
+    },
+    {
+      "fold": 9,
+      "score": 0.15949582006004398,
+      "logloss": 0.21980316415236092,
+      "auc": 0.9309651960784314,
+      "lb": 0.7412897065957376,
+      "best_ntree": 924,
+      "device": null,
+      "tree_method": "hist",
+      "n_estimators": 1500
+    }
+  ],
+  "n_splits": 10,
+  "seed": 2024
+}
