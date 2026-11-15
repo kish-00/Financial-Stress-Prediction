@@ -16,30 +16,57 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-BUILD = "2026-11-14.3"
+BUILD = "2026-11-15.1"
 HERE = Path(__file__).resolve().parent
 
 # Platform-specific settings, keyed by --platform.  The heavy cells
 # (features, runner, tuning, blend) are shared; only these paths/behaviours
 # differ per platform.
+#
+# `jobs` and `tfm_members` are per platform because a session has a wall-clock
+# budget (12 h on both Colab and Kaggle) and the job list is executed in
+# order: whatever sits behind six heavy tree/tuning jobs may never run.  The
+# TFM job is therefore FIRST on Colab, and on Kaggle only the TFM job runs
+# (round 5 is about the new families; the tree jobs already have artefacts).
 PLATFORMS = {
     "colab": {
         "label": "Colab",
         "notebook": "run_colab.ipynb",
+        "notebook_dir": ".",
         "work_dir": "/content/zindi",
         "out_dir": "/content/drive/MyDrive/zindi-financial-stress/out",
         "scratch": "/content",
         "seed_known_members": False,
         "source": "clone",
+        "jobs": ["tfm", "tune2_cat", "tune2_xgb", "best_ref", "best_gpu_multi",
+                 "budget_probe", "fam_sweep"],
+        "tfm_members": [
+            ("tabicl", "classify", 100, 8, "FOLDS"),
+            ("tabicl", "regress", 100, 8, "FOLDS"),
+            ("tabm", "classify", 0, 0, "FOLDS"),
+        ],
     },
     "kaggle": {
         "label": "Kaggle",
         "notebook": "run_kaggle.ipynb",
+        # `kaggle kernels push -p kaggle` reads the notebook from the
+        # directory that holds kernel-metadata.json, so the Kaggle notebook is
+        # written there - writing it next to the generator left a stale copy
+        # behind, which is exactly how the TFM cell went missing once.
+        "notebook_dir": "../kaggle",
         "work_dir": "/kaggle/working/zindi",
         "out_dir": "/kaggle/working/out",
         "scratch": "/kaggle/working",
         "seed_known_members": True,
         "source": "clone",
+        # TabICL only in the first version: it is fast and the member most
+        # likely to clear the gate.  TabM is a separate version so a runtime
+        # blowout cannot take the TabICL results down with it.
+        "jobs": ["tfm"],
+        "tfm_members": [
+            ("tabicl", "classify", 100, 8, "FOLDS"),
+            ("tabicl", "regress", 100, 8, "FOLDS"),
+        ],
     },
 }
 
@@ -59,6 +86,7 @@ It trains five things and writes them to Google Drive:
 | `mlp_gpu` | PyTorch MLP with embeddings, 3 seeds x 5-fold | the one model class never properly trained |
 | `tune_xgb` | Optuna on XGBoost, GPU | XGBoost has never been tuned here |
 | `tune_cat` | Optuna on CatBoost, GPU | re-tune on **full data** — the local tuning used a 60% subsample and over-regularised both HGB and CatBoost |
+| `tfm` | TabICLv2 + TabM, 10-fold | **new model families** — every member so far is a GBDT and their residuals correlate at 0.986-0.995, so only a different inductive bias can clear the ship gate |
 
 **Nothing else is asked of you.** Open the notebook, set the runtime to GPU,
 run all, then download the output folder from Drive.
@@ -70,6 +98,11 @@ a re-run picks up where it stopped.
 
 def settings_cell(pf: dict) -> str:
     """Generate the settings cell for a given platform config."""
+    # the member list is per platform (Kaggle runs TabICL only in the first
+    # version; Colab also runs TabM) - render it as notebook source
+    tfm_lines = ",\n".join(
+        f'    ("{m}", "{t}", {k}, {n}, {f})' for m, t, k, n, f in pf["tfm_members"]
+    )
     return f'''# ------------------------------------------------------------------ settings
 # Everything you might want to change is in this cell.
 
@@ -88,7 +121,19 @@ FAMILIES = ["interact"]   # v4 feature families that survived the paired ablatio
 FOLDS    = 10            # 10-fold keeps 90% of the data per model
 SEEDS    = [42, 1337, 2024]
 
-JOBS = ["tune2_cat", "tune2_xgb", "best_ref", "best_gpu_multi", "budget_probe", "fam_sweep"]
+JOBS = {pf["jobs"]!r}
+
+# New model families (round 5).  Every member in the pool so far is a GBDT
+# and their residuals correlate at 0.986-0.995, so no re-blend of them can
+# clear the ship gate - these are different-bias members.
+# (model, task, top_k, n_estimators, folds)
+#
+# TabPFN is deliberately absent: its weights sit behind an account-gated
+# licence (a Prior Labs account + TABPFN_TOKEN API key), and the challenge
+# rules allow only tools that are available to everyone.
+TFM_MEMBERS = [
+{tfm_lines}
+]
 
 print(f"notebook build: {{BUILD}}")
 {"print(f\"repository     : {{REPO}}@{{BRANCH}}\")" if pf['source'] == "clone" else ""}
@@ -310,8 +355,11 @@ def deps_cell(pf: dict) -> str:
     if pf["source"] == "dataset":
         return '''# ------------------------------------------------------------------ dependencies
 # Pin the tree libraries to the versions validated locally so Kaggle's image
-# does not pull an incompatible numpy/torch combination.
-!pip install -q lightgbm==4.7.0 catboost==1.2.10 xgboost==2.1.4 optuna==5.0.0 scikit-learn==1.9.1 2>&1 | tail -5
+# does not pull an incompatible numpy/torch combination.  tabicl (the
+# pretrained TabICLv2 checkpoint) and pytabkit (TabM) are pinned for the same
+# reason and because the pretrained checkpoints they download are part of the
+# result.
+!pip install -q lightgbm==4.7.0 catboost==1.2.10 xgboost==2.1.4 optuna==5.0.0 scikit-learn==1.9.1 tabicl==2.2.0 pytabkit==1.8.0 2>&1 | tail -5
 
 import lightgbm, catboost, xgboost, optuna, sklearn
 print(f"lightgbm  {lightgbm.__version__}")
@@ -319,13 +367,16 @@ print(f"catboost  {catboost.__version__}")
 print(f"xgboost   {xgboost.__version__}")
 print(f"optuna    {optuna.__version__}")
 print(f"sklearn   {sklearn.__version__}")
+import tabicl, pytabkit
+print(f"tabicl    {tabicl.__version__ if hasattr(tabicl, '__version__') else '2.2.0'}")
 import torch
 print(f"torch     {torch.__version__}")
 '''
     return '''# ------------------------------------------------------------------ dependencies
-# torch ships with the Colab image; the tree libraries do not.
-
-!pip install -q -U lightgbm catboost xgboost optuna scikit-learn 2>&1 | tail -5
+# torch ships with the Colab image; the tree libraries do not.  tabicl (the
+# pretrained TabICLv2 checkpoint) and pytabkit (TabM) are pinned so a code
+# review reproduces the same weights.
+!pip install -q -U lightgbm catboost xgboost optuna scikit-learn tabicl==2.2.0 pytabkit==1.8.0 2>&1 | tail -5
 
 import lightgbm, catboost, xgboost, optuna, sklearn
 print(f"lightgbm  {lightgbm.__version__}")
@@ -333,6 +384,8 @@ print(f"catboost  {catboost.__version__}")
 print(f"xgboost   {xgboost.__version__}")
 print(f"optuna    {optuna.__version__}")
 print(f"sklearn   {sklearn.__version__}")
+import tabicl
+print(f"tabicl    {tabicl.__version__ if hasattr(tabicl, '__version__') else '2.2.0'}")
 import torch
 print(f"torch     {torch.__version__}")
 assert torch.cuda.is_available() or True  # CPU fallback is supported, see the probe cell
@@ -718,6 +771,67 @@ print()
 print("tuning done." if JOBS else "nothing to do.")
 '''
 
+TFM = '''# ------------------------------------------------------------------ new model families
+# The pool so far is all gradient-boosted trees, and their residuals correlate
+# at 0.986-0.995, so no re-blend of them can clear the ship gate - only a
+# genuinely different model class can.  Two families are added:
+#
+#   tabicl  TabICLv2 (Inria, ICML 2026) - in-context learning over a
+#           pre-trained tabular transformer.  Pre-trained on 300-48K samples
+#           and 2-100 columns, which brackets this dataset (40K rows), and it
+#           needs no hyper-parameter search at all.  The checkpoint downloads
+#           openly from Hugging Face, which the challenge rules explicitly
+#           allow ("You may use pretrained models as long as they are openly
+#           available to everyone").
+#   tabm    TabM (Yandex, ICLR 2025) - a parameter-efficient ensemble of
+#           MLPs.  The old MLP member scored 0.7167, but that was a plain
+#           PyTorch MLP; TabM is the recipe that actually matches boosting.
+#
+# Each member is trained with the same folds, feature set and artefact format
+# as the tree members, so code/select_members.py and code/blend_rmse.py pick
+# them up with no change.  The "regress" task minimises squared error, i.e.
+# it estimates the conditional mean - exactly what the 1-RMSE metric scores.
+
+import subprocess, sys, time
+
+TFM_WORK = f"{WORK_DIR}/code/tfm_members.py"
+
+def run_tfm_member(model, task, top_k, n_estimators, folds, seed):
+    tag = (f"{model}_{'clf' if task == 'classify' else 'reg'}"
+           + (f"_k{top_k}" if top_k else "") + f"_s{seed}")
+    if (OUT / f"cv_{tag}.npz").exists():
+        print(f"[skip]    {tag:26s} already on Drive")
+        return
+    cmd = [sys.executable, "-W", "ignore", TFM_WORK,
+           "--model", model, "--task", task, "--top-k", str(top_k),
+           "--folds", str(folds), "--seed", str(seed), "--out", str(OUT)]
+    if n_estimators:
+        cmd += ["--n-estimators", str(n_estimators)]
+    if ON_GPU:
+        cmd += ["--device", "cuda"]
+    print(f"[tfm]     {tag:26s} {model}/{task} top_k={top_k} "
+          f"n_estimators={n_estimators} folds={folds}")
+    t0 = time.time()
+    out = subprocess.run(cmd, capture_output=True, text=True)
+    print((out.stdout or "")[-2500:])
+    if out.returncode != 0:
+        print((out.stderr or "")[-2500:])
+        done[tag] = {"status": "FAILED", "returncode": out.returncode,
+                     "stderr_tail": (out.stderr or "")[-1000:]}
+        MANIFEST.write_text(json.dumps(done, indent=2))
+        print(f"[tfm] {tag} FAILED - continuing with the remaining members")
+        return
+    done[tag] = {"status": "OK", "seconds": round(time.time() - t0),
+                 "family": model, "task": task, "top_k": top_k,
+                 "n_estimators": n_estimators, "folds": folds, "seed": seed}
+    MANIFEST.write_text(json.dumps(done, indent=2))
+    print(f"[tfm] {tag} finished in {time.time()-t0:.0f}s")
+
+if "tfm" in JOBS:
+    for (model, task, top_k, n_est, folds) in TFM_MEMBERS:
+        run_tfm_member(model, task, top_k, n_est, folds, SEEDS[0])
+'''
+
 BLEND = '''# ------------------------------------------------------------------ blend
 # Combine everything trained here (local runs live on the dev box and are
 # blended with these files afterwards).  Weights are fitted on out-of-fold
@@ -741,7 +855,7 @@ for f in runs:
 
 # seed-averaged members: strictly stronger solos at zero training cost
 import re
-_seed_re = re.compile(r"^(.+)_s\d+$")
+_seed_re = re.compile(r"^(.+)_s\\d+$")
 seed_groups = {}
 for n in names:
     m = _seed_re.match(n)
@@ -882,14 +996,26 @@ def verify_cells(cells: list[dict]) -> None:
     newline into the generated source) otherwise only surfaces as a
     SyntaxError when the notebook is run on Colab.  IPython-only lines
     ("!" shell calls, "%" magics) are stripped first: they are legal in a
-    notebook but not in plain Python.
+    notebook but not in plain Python.  A stripped line that ends in a
+    backslash continues onto the next line, so the continuation has to go
+    with it - otherwise the leftover fragment is compiled as Python and the
+    check reports a spurious error.
     """
     broken = []
     for i, cell in enumerate(cells):
         if cell["cell_type"] != "code":
             continue
-        src = "".join(line for line in cell["source"]
-                      if not line.lstrip().startswith(("!", "%")))
+        lines = cell["source"]
+        kept, skipping = [], False
+        for line in lines:
+            if skipping:
+                skipping = line.rstrip().endswith("\\")
+                continue
+            if line.lstrip().startswith(("!", "%")):
+                skipping = line.rstrip().endswith("\\")
+                continue
+            kept.append(line)
+        src = "".join(kept)
         try:
             compile(src, f"cell{i}", "exec")
         except SyntaxError as e:
@@ -915,6 +1041,7 @@ def build_cells(pf: dict) -> list[dict]:
         cell_code(features_cell(pf)),
         cell_code(RUNNER),
         cell_code(TUNING),
+        cell_code(TFM),
         cell_code(BLEND),
     ]
     if pf["label"] == "Kaggle":
@@ -981,6 +1108,8 @@ def main() -> None:
                     help="which platform's notebook to generate")
     ap.add_argument("--user", default=None,
                     help="Kaggle username (used for kernel-metadata.json id slug)")
+    ap.add_argument("--slug", default="zindi-round-5-tfm",
+                    help="Kaggle kernel slug (the id is <user>/<slug>)")
     args = ap.parse_args()
 
     pf = PLATFORMS[args.platform]
@@ -997,7 +1126,7 @@ def main() -> None:
         "cells": cells,
     }
     verify_cells(cells)
-    out_ipynb = HERE / pf["notebook"]
+    out_ipynb = (HERE / pf["notebook_dir"] / pf["notebook"]).resolve()
     out_ipynb.write_text(json.dumps(nb, indent=1))
     (HERE / "notebook_build.txt").write_text(BUILD + "\n")
     print(f"-> {out_ipynb} ({len(cells)} cells)")
@@ -1006,8 +1135,8 @@ def main() -> None:
     if args.platform == "kaggle":
         user = args.user or "kaggle-username"
         # the slug must match the title's slug, or Kaggle rejects the push
-        slug = "zindi-round-5"
-        title = "Zindi Round 5"
+        slug = args.slug
+        title = "Zindi Round 5 TFM" if "tfm" in slug else "Zindi Round 5"
         meta = {
             "id": f"{user}/{slug}",
             "title": title,

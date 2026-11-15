@@ -112,6 +112,10 @@ def main() -> int:
                     help="explicit member list; default is every saved run")
     ap.add_argument("--extra-dir", nargs="*", default=None,
                     help="extra directories to pull members from (e.g. outputs_gpu)")
+    ap.add_argument("--min-solo", type=float, default=0.005,
+                    help="drop members whose solo score is more than this far "
+                         "below the pool's best (widen it for decorrelated "
+                         "members that are weaker on their own)")
     ap.add_argument("--incumbent", nargs="*", default=None,
                     help="member sets to compare against (semicolon separated)")
     ap.add_argument("--out", default=None, help="write the recommendation as JSON")
@@ -126,11 +130,15 @@ def main() -> int:
         pool = load_pool([], extra_dirs=args.extra_dir,
                          expected_oof_rows=len(y))
 
-    # keep the pool to members that are not hopeless on their own: a member
-    # more than 0.005 below the pool's best cannot earn its place
+    # Keep the pool to members that are not hopeless on their own.  The
+    # default margin (0.005) was tuned when every member was a GBDT and the
+    # residuals were correlated at 0.986-0.995; a member that is weaker solo
+    # can still earn its place if it is *decorrelated*, which is the case for
+    # the new model families.  Widen the margin with --min-solo when a
+    # different-bias member is in the pool.
     solos = {t: P.lb_metric(y, o) for t, (o, _) in pool.items()}
     best_solo = max(solos.values())
-    pool = {t: v for t, v in pool.items() if solos[t] >= best_solo - 0.005}
+    pool = {t: v for t, v in pool.items() if solos[t] >= best_solo - args.min_solo}
 
     print(f"pool: {len(pool)} members (best solo {best_solo:.5f})")
     for t, s in sorted(solos.items(), key=lambda kv: -kv[1]):

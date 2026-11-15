@@ -601,6 +601,84 @@ strict `>0.73746` gate is unreachable by existing members.
 
 ---
 
+# v9 — different model families (TabICLv2, TabM)
+
+Full write-up, rules audit and runbook: **`docs/TFM_MEMBERS.md`**.
+
+## Why
+
+Every member in the pool is a GBDT and their residuals correlate at
+0.986–0.995. Rounds 3–4 proved that no re-blend of near-identical models
+clears the ship gate — the bottleneck is a missing *inductive bias*, not a
+missing tuner. The 2026 literature says the missing bias is the tabular
+foundation model / modern-tabular-DL family:
+
+* **TabICLv2** (Inria, ICML 2026) beats tuned+ensembled XGBoost/CatBoost/
+  LightGBM on ~80% of TabArena datasets with *no* hyper-parameter search. It
+  is pre-trained on 300–48K samples and 2–100 columns — this dataset (40K
+  rows) sits inside that range.
+* **TabM** (Yandex, ICLR 2025) is a parameter-efficient ensemble of MLPs and
+  overtakes GBDTs at high label volume (~40K rows), which is this regime. The
+  old MLP member scored 0.7167, but it was a plain PyTorch MLP, not the
+  recipe that actually matches boosting.
+
+## Rules
+
+The competition rules were checked before anything was written. They allow
+pretrained models ("*as long as they are openly available to everyone*"),
+open-source packages, and only the provided datasets — so both members are
+legal, and no AutoML framework is used.
+
+**TabPFN was removed from the plan**: its weights sit behind an account-gated
+licence (Prior Labs account + `TABPFN_TOKEN`), and the hosted API is a paid
+service — both conflict with "*tools available to everyone*". The wrapper
+remains in the code but refuses to run and says why.
+
+## What was added
+
+| file | what |
+|---|---|
+| `code/tfm.py` | `tabicl_fp`, `tabpfn_fp` (blocked), `tabm_fp`, `rank_features` |
+| `code/tfm_members.py` | driver; writes standard `cv_<tag>.npz` + `metrics_<tag>.json` |
+| `code/test_tfm_members.py` | fast API-contract test (synthetic data, no GPU) |
+| `code/select_members.py` | new `--min-solo` flag (default unchanged) |
+| `colab/make_notebook.py` | new `tfm` job; BUILD `2026-11-15.1` |
+
+The members write the same artefacts as the tree models, so
+`select_members.py` → `blend_rmse.py` → `check_submission.py` pick them up
+**unchanged**.
+
+## Run
+
+```bash
+# Colab (GPU): open colab/run_colab.ipynb, runtime = GPU, run all,
+# then copy MyDrive/zindi-financial-stress/out/ -> outputs_gpu/
+#
+# local contract test
+.venv/bin/python code/test_tfm_members.py
+
+# selection over the widened pool
+.venv/bin/python code/select_members.py --extra-dir outputs_gpu --min-solo 0.02 \
+    --validate-seeds 13 21 101 202 303 404 505 \
+    --out outputs/member_selection_tfm.json
+.venv/bin/python code/blend_rmse.py --runs <selected> --tag blend_tfm --write
+.venv/bin/python code/check_submission.py submission_blend_tfm.csv
+```
+
+Members trained: `tabicl_clf_k100_s42`, `tabicl_reg_k100_s42` (conditional
+mean — the quantity 1-RMSE scores), `tabm_clf_s42`.
+
+## Ship gate
+
+Unchanged: beat round 3's nested 1-RMSE of **0.73719** on all seven
+validation splits (13/21/101/202/303/404/505). Judge the new members on the
+*blend* score, not their solo score — a decorrelated member earns its place
+even when it is weaker on its own.
+
+Results: pending the Colab run.
+
+---
+
 # GPU models on Google Colab — see `colab/README.md`
 
 The dev box has 4 cores / 7 GB, so a tuned CatBoost 10-fold run takes three hours and XGBoost is 900 s per fold. The GPU models run on Colab:

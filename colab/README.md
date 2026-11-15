@@ -89,6 +89,7 @@ trained locally and the candidate submissions are written from there.
 | `tune_cat` | Optuna, CatBoost GPU, 40 trials | ~40 min | both local searches used a 60 % subsample and over-regularised; these use full data |
 | `tune_xgb` | Optuna, XGBoost GPU, 60 trials | ~30 min | XGBoost has never been tuned on this data |
 | `best_gpu` | full 10-fold on whatever the searches found | — | turns a search result into a usable model |
+| `tfm` | TabICLv2 (classifier + regressor) and TabM, 10-fold | ~30–60 min | **different model families** — every other member is a GBDT and their residuals correlate at 0.986–0.995, so only a different inductive bias can clear the ship gate |
 
 Two deliberate choices inside the notebook:
 
@@ -98,6 +99,37 @@ Two deliberate choices inside the notebook:
 * **Every job is resumable.** Each writes its own `.npz` to Drive as it
   finishes, and a re-run skips anything already there. If the session dies at
   hour nine, only the job in flight is lost.
+
+### The `tfm` job in detail
+
+`TabICLv2` is a tabular foundation model: it reads the training rows as
+context and predicts in one forward pass, with frozen weights and **no
+hyper-parameter search at all**. Its checkpoint downloads openly from
+Hugging Face, which the challenge rules explicitly permit ("*You may use
+pretrained models as long as they are openly available to everyone*").
+
+Three members are trained, all at 10 folds on the same feature set as the
+tree members:
+
+| member | what |
+|---|---|
+| `tabicl_clf_k100_s42` | TabICLv2 classifier, top-100 columns by fold-local gain |
+| `tabicl_reg_k100_s42` | TabICLv2 **regressor** — estimates the conditional mean, which is exactly what 1-RMSE scores |
+| `tabm_clf_s42` | TabM classifier (parameter-efficient ensemble of MLPs), all features |
+
+Two details that matter:
+
+* **Top-100, not all 1442 columns.** TabICLv2 is pre-trained on 2–100
+  columns and degrades beyond that. The ranking is fitted on the *training
+  fold only*, so the CV numbers stay honest.
+* **TabPFN is not here.** Its weights sit behind an account-gated licence
+  (Prior Labs account + `TABPFN_TOKEN` API key) and the hosted API is a paid
+  service; the challenge rules allow only tools that are available to
+  everyone. `code/tfm.py` keeps the wrapper but refuses to run without a
+  token and says why.
+
+The new members write the same `cv_<tag>.npz` artefacts as the tree models,
+so the local selection and blending run unchanged.
 
 ## Notes on the free tier
 
