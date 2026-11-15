@@ -792,7 +792,7 @@ TFM = '''# ------------------------------------------------------------------ ne
 # them up with no change.  The "regress" task minimises squared error, i.e.
 # it estimates the conditional mean - exactly what the 1-RMSE metric scores.
 
-import subprocess, sys, time
+import json, subprocess, sys, time
 
 TFM_WORK = f"{WORK_DIR}/code/tfm_members.py"
 
