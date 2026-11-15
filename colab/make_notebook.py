@@ -16,7 +16,7 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-BUILD = "2026-11-15.1"
+BUILD = "2026-11-15.2"
 HERE = Path(__file__).resolve().parent
 
 # Platform-specific settings, keyed by --platform.  The heavy cells
@@ -265,6 +265,11 @@ OUT = pathlib.Path(OUT_DIR)
 OUT.mkdir(parents=True, exist_ok=True)
 
 # --- read the token from Kaggle secrets ----------------------------------
+# The token is OPTIONAL.  The attached zindi-repo dataset already carries
+# code/, Data/ and the prior GPU artefacts, so a missing or unreachable
+# secrets service must not kill the run - it only means "use the dataset
+# instead of the clone".  (An earlier revision asserted here and took the
+# whole kernel down with it.)
 TOKEN = ""
 try:
     from kaggle_secrets import UserSecretsClient
@@ -273,54 +278,67 @@ except Exception as exc:
     print(f"kaggle_secrets unavailable: {exc}")
 if not TOKEN:
     TOKEN = os.environ.get("GH_TOKEN", "")
-assert TOKEN, ("no GH_TOKEN: add it under Add-ons -> Secrets (fine-grained PAT, "
-               "Contents: read on kish-00/Financial-Stress-Prediction)")
 
 # --- clone the repo -------------------------------------------------------
-subprocess.run(["rm", "-rf", WORK_DIR], check=False)
-# keep the token out of the clone URL where it would show in error messages.
-GITHUB_USER = REPO.split("/")[0]
-cred = pathlib.Path.home() / ".git-credentials"
-cred.write_text(f"https://{GITHUB_USER}:" + TOKEN + "@github.com\\n")
-os.chmod(cred, 0o600)
-subprocess.run(["git", "config", "--global", "credential.helper", "store"], check=False)
-
-cmd = f"git clone --depth 1 -b {BRANCH} https://github.com/{REPO}.git {WORK_DIR}"
-res = subprocess.run(cmd, shell=True, capture_output=True, text=True)
-print(res.stdout[-1500:] or res.stderr[-1500:])
 WORK = pathlib.Path(WORK_DIR)
+if not TOKEN:
+    print("no GH_TOKEN available - skipping the clone, using the attached "
+          "zindi-repo dataset instead")
+else:
+    subprocess.run(["rm", "-rf", WORK_DIR], check=False)
+    # keep the token out of the clone URL where it would show in error messages.
+    GITHUB_USER = REPO.split("/")[0]
+    cred = pathlib.Path.home() / ".git-credentials"
+    cred.write_text(f"https://{GITHUB_USER}:" + TOKEN + "@github.com\\n")
+    os.chmod(cred, 0o600)
+    subprocess.run(["git", "config", "--global", "credential.helper", "store"], check=False)
+
+    cmd = f"git clone --depth 1 -b {BRANCH} https://github.com/{REPO}.git {WORK_DIR}"
+    res = subprocess.run(cmd, shell=True, capture_output=True, text=True)
+    print(res.stdout[-1500:] or res.stderr[-1500:])
+
+    if not (WORK / "code").is_dir():
+        print("clone failed - falling back to the attached zindi-repo dataset")
+        subprocess.run(["git", "config", "--global", "--unset", "credential.helper"],
+                       check=False)
+        try:
+            cred.unlink()
+        except OSError:
+            pass
 
 if not (WORK / "code").is_dir():
-    print("clone failed - falling back to the attached zindi-repo dataset")
-    subprocess.run(["git", "config", "--global", "--unset", "credential.helper"],
-                   check=False)
-    try:
-        cred.unlink()
-    except OSError:
-        pass
-
+    # --- dataset fallback --------------------------------------------------
+    # The attached dataset is mounted read-only, but pipeline.py writes
+    # metrics_*.json next to the code it imports, so the snapshot is copied
+    # into WORK_DIR (writable local disk) first.  After this the rest of the
+    # notebook cannot tell a clone from a dataset.
     def dataset_has_contents(d):
         return (d / "code").is_dir() and (d / "Data").is_dir()
 
-    found = None
+    src = None
     for d in sorted(pathlib.Path("/kaggle/input").iterdir()):
         if d.is_dir() and dataset_has_contents(d):
-            found = d
+            src = d
             break
-    if found is None:
+
+    if src is None:
         zips = [p for p in pathlib.Path("/kaggle/input").rglob("*.zip")
                 if "zindi-repo" in p.name]
         if not zips:
-            raise RuntimeError("clone failed AND no zindi-repo dataset found "
+            raise RuntimeError("no clone and no zindi-repo dataset found "
                                "under /kaggle/input")
+        print(f"extracting {zips[0].name}")
         WORK.mkdir(parents=True, exist_ok=True)
         with zipfile.ZipFile(zips[0]) as zf:
             zf.extractall(WORK)
-        top = WORK / "zindi-financial-stress"
-        if top.is_dir() and (top / "code").is_dir():
-            WORK = top
+        kids = [d for d in WORK.iterdir() if d.is_dir()]
+        src = kids[0] if (len(kids) == 1 and dataset_has_contents(kids[0])) else WORK
     else:
-        WORK = found
+        print(f"copying dataset {src} -> {WORK_DIR}")
+        shutil.copytree(src, WORK_DIR, dirs_exist_ok=True)
+        src = pathlib.Path(WORK_DIR)
+
+    WORK = pathlib.Path(src)
     print(f"using dataset at {WORK}")
 
 for d in ("code", "Data", "outputs", "outputs_gpu", "colab"):

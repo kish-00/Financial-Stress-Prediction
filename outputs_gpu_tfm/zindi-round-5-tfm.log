@@ -1,0 +1,58 @@
+[{"stream_name":"stderr","time":5.97531558,"data":"/usr/local/lib/python3.13/dist-packages/nbformat/validator.py:434: MissingIDFieldWarning: Cell is missing an id field, this will become a hard error in future nbformat versions. You may want to use `normalize()` on your notebooks before validations (available since nbformat 5.1.4). Previous versions of nbformat are fixing this issue transparently, and will stop doing so in the future.\n"}
+,{"stream_name":"stderr","time":5.975369509,"data":"  _validate(nbdict, ref, version, version_minor, relax_add_props)\n"}
+,{"stream_name":"stderr","time":6.7475302710000005,"data":"0.00s - Debugger warning: It seems that frozen modules are being used, which may\n"}
+,{"stream_name":"stderr","time":6.7475661559999995,"data":"0.00s - make the debugger miss breakpoints. Please pass -Xfrozen_modules=off\n"}
+,{"stream_name":"stderr","time":6.747571729,"data":"0.00s - to python to disable frozen modules.\n"}
+,{"stream_name":"stderr","time":6.747575365,"data":"0.00s - Note: Debugging will proceed. Set PYDEVD_DISABLE_FILE_VALIDATION=1 to disable this validation.\n"}
+,{"stream_name":"stderr","time":7.298381267,"data":"0.00s - Debugger warning: It seems that frozen modules are being used, which may\n"}
+,{"stream_name":"stderr","time":7.29840626,"data":"0.00s - make the debugger miss breakpoints. Please pass -Xfrozen_modules=off\n"}
+,{"stream_name":"stderr","time":7.298411085,"data":"0.00s - to python to disable frozen modules.\n"}
+,{"stream_name":"stderr","time":7.298414907,"data":"0.00s - Note: Debugging will proceed. Set PYDEVD_DISABLE_FILE_VALIDATION=1 to disable this validation.\n"}
+,{"stream_name":"stdout","time":8.352204699,"data":"notebook build: 2026-11-15.1\n"}
+,{"stream_name":"stdout","time":8.352231856,"data":"repository     : {REPO}@{BRANCH}\n"}
+,{"stream_name":"stdout","time":8.352241564,"data":"features       : v3 + ['interact']\n"}
+,{"stream_name":"stdout","time":8.352245257,"data":"folds/seeds    : 10 / [42, 1337, 2024]\n"}
+,{"stream_name":"stdout","time":8.352252693,"data":"results        : /kaggle/working/out\n"}
+,{"stream_name":"stdout","time":10.262974698,"data":"python   : Python 3.13.16\n"}
+,{"stream_name":"stdout","time":10.263006536,"data":"RAM      : 4 cores, 32.9 GB\n"}
+,{"stream_name":"stdout","time":10.263010816,"data":"disk     : 21 GB free\n"}
+,{"stream_name":"stdout","time":14.299140512,"data":"torch    : 2.11.0+cu130  cuda available=True\n"}
+,{"stream_name":"stdout","time":14.299172319,"data":"gpu      : Tesla T4\n"}
+,{"stream_name":"stdout","time":14.299176824,"data":"vram     : 15.6 GB\n"}
+,{"stream_name":"stdout","time":14.299180457,"data":"nvidia-smi: Tesla T4\n"}
+,{"stream_name":"stdout","time":14.299184072,"data":"Tesla T4\n"}
+,{"stream_name":"stdout","time":14.299187587,"data":"\n"}
+,{"stream_name":"stdout","time":14.299191477,"data":"RUNNING ON GPU\n"}
+,{"stream_name":"stdout","time":15.249908899,"data":"kaggle_secrets unavailable: Connection error trying to communicate with service.\n"}
+,{"stream_name":"stderr","time":18.89483829,"data":"Traceback (most recent call last):\n"}
+,{"stream_name":"stderr","time":18.895496452,"data":"  File \"\u003cstring\u003e\", line 1, in \u003cmodule\u003e\n"}
+,{"stream_name":"stderr","time":18.895511521,"data":"    import sys;import papermill as pm;pm.execute_notebook(\"__notebook__.ipynb\",\"__notebook__.ipynb\",progress_bar=False,log_output=True,stdout_file=sys.stdout,stderr_file=sys.stderr,allow_errors=False,timeout=43200)\n"}
+,{"stream_name":"stderr","time":18.895517439,"data":"                                      ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n"}
+,{"stream_name":"stderr","time":18.895550559,"data":"  File \"/usr/local/lib/python3.13/dist-packages/papermill/execute.py\", line 131, in execute_notebook\n"}
+,{"stream_name":"stderr","time":18.895568416,"data":"    raise_for_execution_errors(nb, output_path)\n"}
+,{"stream_name":"stderr","time":18.895572361,"data":"    ~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^\n"}
+,{"stream_name":"stderr","time":18.895576281,"data":"  File \"/usr/local/lib/python3.13/dist-packages/papermill/execute.py\", line 251, in raise_for_execution_errors\n"}
+,{"stream_name":"stderr","time":18.895580584,"data":"    raise error\n"}
+,{"stream_name":"stderr","time":18.895584351,"data":"papermill.exceptions.PapermillExecutionError: \n"}
+,{"stream_name":"stderr","time":18.89558762,"data":"---------------------------------------------------------------------------\n"}
+,{"stream_name":"stderr","time":18.895590979,"data":"Exception encountered at \"In [3]\":\n"}
+,{"stream_name":"stderr","time":18.895594263,"data":"---------------------------------------------------------------------------\n"}
+,{"stream_name":"stderr","time":18.895597629,"data":"AssertionError                            Traceback (most recent call last)\n"}
+,{"stream_name":"stderr","time":18.895600971,"data":"/tmp/ipykernel_23/1691455034.py in \u003ccell line: 0\u003e()\n"}
+,{"stream_name":"stderr","time":18.895604462,"data":"     19 if not TOKEN:\n"}
+,{"stream_name":"stderr","time":18.895607661,"data":"     20     TOKEN = os.environ.get(\"GH_TOKEN\", \"\")\n"}
+,{"stream_name":"stderr","time":18.895611112,"data":"---\u003e 21 assert TOKEN, (\"no GH_TOKEN: add it under Add-ons -\u003e Secrets (fine-grained PAT, \"\n"}
+,{"stream_name":"stderr","time":18.895614692,"data":"     22                \"Contents: read on kish-00/Financial-Stress-Prediction)\")\n"}
+,{"stream_name":"stderr","time":18.895618122,"data":"     23 \n"}
+,{"stream_name":"stderr","time":18.895621205,"data":"\n"}
+,{"stream_name":"stderr","time":18.895624682,"data":"AssertionError: no GH_TOKEN: add it under Add-ons -\u003e Secrets (fine-grained PAT, Contents: read on kish-00/Financial-Stress-Prediction)\n"}
+,{"stream_name":"stderr","time":18.895628073,"data":"\n"}
+,{"stream_name":"stderr","time":21.050384583,"data":"/usr/local/lib/python3.13/dist-packages/mistune.py:435: SyntaxWarning: invalid escape sequence '\\|'\n"}
+,{"stream_name":"stderr","time":21.050412943,"data":"  cells[i][c] = re.sub('\\\\\\\\\\|', '|', cell)\n"}
+,{"stream_name":"stderr","time":21.202561724,"data":"/usr/local/lib/python3.13/dist-packages/nbconvert/filters/filter_links.py:36: SyntaxWarning: invalid escape sequence '\\_'\n"}
+,{"stream_name":"stderr","time":21.202586325,"data":"  text = re.sub(r'_', '\\_', text) # Escape underscores in display text\n"}
+,{"stream_name":"stderr","time":21.934924078999998,"data":"[NbConvertApp] Converting notebook __notebook__.ipynb to notebook\n"}
+,{"stream_name":"stderr","time":22.011510301,"data":"[NbConvertApp] Writing 51217 bytes to __notebook__.ipynb\n"}
+,{"stream_name":"stderr","time":24.554562993,"data":"[NbConvertApp] Converting notebook __notebook__.ipynb to html\n"}
+,{"stream_name":"stderr","time":25.181352642,"data":"[NbConvertApp] Writing 443384 bytes to __results__.html\n"}
+]
