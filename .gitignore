@@ -22,3 +22,4 @@ outputs/metrics_smoke_*.json
 .DS_Store
 Thumbs.db
 kaggle/dataset/
+kaggle.json
