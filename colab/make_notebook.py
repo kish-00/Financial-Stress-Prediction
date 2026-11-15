@@ -16,7 +16,7 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-BUILD = "2026-11-15.2"
+BUILD = "2026-11-15.3"
 HERE = Path(__file__).resolve().parent
 
 # Platform-specific settings, keyed by --platform.  The heavy cells
@@ -41,9 +41,9 @@ PLATFORMS = {
         "jobs": ["tfm", "tune2_cat", "tune2_xgb", "best_ref", "best_gpu_multi",
                  "budget_probe", "fam_sweep"],
         "tfm_members": [
-            ("tabicl", "classify", 100, 8, "FOLDS"),
-            ("tabicl", "regress", 100, 8, "FOLDS"),
-            ("tabm", "classify", 0, 0, "FOLDS"),
+            ("tabicl", "classify", 100, 8, "FOLDS", 20000),
+            ("tabicl", "regress", 100, 8, "FOLDS", 20000),
+            ("tabm", "classify", 0, 0, "FOLDS", 0),
         ],
     },
     "kaggle": {
@@ -63,9 +63,12 @@ PLATFORMS = {
         # likely to clear the gate.  TabM is a separate version so a runtime
         # blowout cannot take the TabICL results down with it.
         "jobs": ["tfm"],
+        # regress first: it estimates the conditional mean - exactly what the
+        # 1-RMSE metric scores - so if the short weekly GPU quota kills the
+        # kernel mid-run, the metric-aligned member is the one that lands.
         "tfm_members": [
-            ("tabicl", "classify", 100, 8, "FOLDS"),
-            ("tabicl", "regress", 100, 8, "FOLDS"),
+            ("tabicl", "regress", 100, 8, "FOLDS", 20000),
+            ("tabicl", "classify", 100, 8, "FOLDS", 20000),
         ],
     },
 }
@@ -99,9 +102,11 @@ a re-run picks up where it stopped.
 def settings_cell(pf: dict) -> str:
     """Generate the settings cell for a given platform config."""
     # the member list is per platform (Kaggle runs TabICL only in the first
-    # version; Colab also runs TabM) - render it as notebook source
+    # version; Colab also runs TabM) - render it as notebook source.  Each
+    # tuple is (model, task, top_k, n_estimators, folds, max_context).
     tfm_lines = ",\n".join(
-        f'    ("{m}", "{t}", {k}, {n}, {f})' for m, t, k, n, f in pf["tfm_members"]
+        f'    ("{m}", "{t}", {k}, {n}, {f}, {c})'
+        for m, t, k, n, f, c in pf["tfm_members"]
     )
     return f'''# ------------------------------------------------------------------ settings
 # Everything you might want to change is in this cell.
@@ -126,7 +131,7 @@ JOBS = {pf["jobs"]!r}
 # New model families (round 5).  Every member in the pool so far is a GBDT
 # and their residuals correlate at 0.986-0.995, so no re-blend of them can
 # clear the ship gate - these are different-bias members.
-# (model, task, top_k, n_estimators, folds)
+# (model, task, top_k, n_estimators, folds, max_context)
 #
 # TabPFN is deliberately absent: its weights sit behind an account-gated
 # licence (a Prior Labs account + TABPFN_TOKEN API key), and the challenge
@@ -256,8 +261,9 @@ print(f"data     : {'present' if pathlib.Path(f'{WORK_DIR}/Data/Train.csv').exis
 CLONE_KAGGLE = '''# ------------------------------------------------------------------ repository
 # Kaggle: the repo is private, so it is cloned over HTTPS with a read-only,
 # repo-scoped token stored as a Kaggle secret named GH_TOKEN (Add-ons ->
-# Secrets).  If the clone is unavailable, fall back to the attached
-# zindi-repo dataset.
+# Secrets).  If the clone is unavailable, fall back to the attached zindi-repo
+# dataset; if that is not mounted either, download it with the kaggle CLI that
+# ships authenticated in this image.
 
 import os, pathlib, shutil, subprocess, sys, zipfile
 
@@ -325,8 +331,25 @@ if not (WORK / "code").is_dir():
         zips = [p for p in pathlib.Path("/kaggle/input").rglob("*.zip")
                 if "zindi-repo" in p.name]
         if not zips:
-            raise RuntimeError("no clone and no zindi-repo dataset found "
-                               "under /kaggle/input")
+            # Tier 3: no attached dataset.  Fetch the public snapshot with the
+            # kaggle CLI that ships authenticated in this image (proven in the
+            # working kernel's log).  The clone service is dead and the dataset
+            # attach has proven flaky, so a download - not a hard stop - is the
+            # last resort; only a failed download raises.
+            print("no attached dataset under /kaggle/input - downloading "
+                  "kinuthiawachira/zindi-repo")
+            dl = subprocess.run(
+                ["kaggle", "datasets", "download",
+                 "kinuthiawachira/zindi-repo", "-p", WORK_DIR, "--force"],
+                capture_output=True, text=True)
+            print((dl.stdout or "")[-1500:] or (dl.stderr or "")[-1500:])
+            downloaded = pathlib.Path(WORK_DIR) / "zindi-repo.zip"
+            if dl.returncode != 0 or not downloaded.exists():
+                raise RuntimeError(
+                    "no clone, no attached dataset, and the CLI download "
+                    f"failed (rc={dl.returncode}): "
+                    f"{(dl.stderr or '')[-300:]}")
+            zips = [downloaded]
         print(f"extracting {zips[0].name}")
         WORK.mkdir(parents=True, exist_ok=True)
         with zipfile.ZipFile(zips[0]) as zf:
@@ -814,7 +837,13 @@ import json, subprocess, sys, time
 
 TFM_WORK = f"{WORK_DIR}/code/tfm_members.py"
 
-def run_tfm_member(model, task, top_k, n_estimators, folds, seed):
+# A later TFM member is only started if this much of the session still remains;
+# the first member (regress) is never gated, so it always runs.  The weekly GPU
+# quota is ~1.65 h, so once an hour is gone a second ~30-40 min member is a bet
+# the quota cannot honour - skip it and keep whatever has already finished.
+TFM_LATE_START_S = 3600
+
+def run_tfm_member(model, task, top_k, n_estimators, folds, seed, max_context=0):
     tag = (f"{model}_{'clf' if task == 'classify' else 'reg'}"
            + (f"_k{top_k}" if top_k else "") + f"_s{seed}")
     if (OUT / f"cv_{tag}.npz").exists():
@@ -827,8 +856,13 @@ def run_tfm_member(model, task, top_k, n_estimators, folds, seed):
         cmd += ["--n-estimators", str(n_estimators)]
     if ON_GPU:
         cmd += ["--device", "cuda"]
+    if max_context:
+        # TabICL is pre-trained on 300-48K rows, so the full 40K context fits,
+        # but 20000 in-context rows is well inside that range and far cheaper
+        # on a 15.6 GB T4 than the full matrix.
+        cmd += ["--max-context", str(max_context)]
     print(f"[tfm]     {tag:26s} {model}/{task} top_k={top_k} "
-          f"n_estimators={n_estimators} folds={folds}")
+          f"n_estimators={n_estimators} folds={folds} max_context={max_context}")
     t0 = time.time()
     out = subprocess.run(cmd, capture_output=True, text=True)
     print((out.stdout or "")[-2500:])
@@ -841,13 +875,24 @@ def run_tfm_member(model, task, top_k, n_estimators, folds, seed):
         return
     done[tag] = {"status": "OK", "seconds": round(time.time() - t0),
                  "family": model, "task": task, "top_k": top_k,
-                 "n_estimators": n_estimators, "folds": folds, "seed": seed}
+                 "n_estimators": n_estimators, "folds": folds, "seed": seed,
+                 "max_context": max_context}
     MANIFEST.write_text(json.dumps(done, indent=2))
     print(f"[tfm] {tag} finished in {time.time()-t0:.0f}s")
 
 if "tfm" in JOBS:
-    for (model, task, top_k, n_est, folds) in TFM_MEMBERS:
-        run_tfm_member(model, task, top_k, n_est, folds, SEEDS[0])
+    TFM_T0 = time.time()
+    for _i, (model, task, top_k, n_est, folds, ctx) in enumerate(TFM_MEMBERS):
+        # The first member is never gated - it always runs and lands.  A
+        # quota-killed kernel still yields partial artefacts via
+        # `kaggle kernels output`; the guard just refuses to *start* a later
+        # member once the elapsed time leaves too little budget for it.
+        if _i > 0 and time.time() - TFM_T0 >= TFM_LATE_START_S:
+            print(f"[tfm] {int((time.time() - TFM_T0) / 60)} min elapsed (>= "
+                  f"{TFM_LATE_START_S / 60:.0f} min budget) - not starting "
+                  f"{model}/{task}; keeping the members already finished")
+            break
+        run_tfm_member(model, task, top_k, n_est, folds, SEEDS[0], ctx)
 '''
 
 BLEND = '''# ------------------------------------------------------------------ blend
