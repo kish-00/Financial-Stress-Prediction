@@ -1,0 +1,12 @@
+{
+  "learning_rate": 0.0073089349296258585,
+  "grow_policy": "depthwise",
+  "max_depth": 3,
+  "min_child_weight": 22,
+  "subsample": 0.8489798897465859,
+  "colsample_bytree": 0.18838505013344295,
+  "reg_lambda": 0.0634292179286201,
+  "reg_alpha": 0.001001152560875403,
+  "n_estimators": 6000,
+  "early_stopping_rounds": 100
+}
