@@ -9,18 +9,27 @@ solo score.
 Protocol
 --------
 1. greedy forward selection on one outer split (seed 7): at every step, add
-   the member that most improves the nested CV score of the blend
+   the member that most improves the nested CV score of the blend.  Selection
+   stays on the plain blend — the calibration stage is 25x the cost and adds
+   nothing to *which* members are chosen, only to how good the result is.
 2. validate the selected set, the incumbent sets and the best single model on
    *different* outer splits (seeds 13 / 21 / 101).  The selection was made on
    seed 7, so the other seeds give an unbiased read on whether the gain is
    real or an artefact of that split
-3. print the recommendation; the actual blend is then run with
+3. with `--calibrate`, re-read every contender with the recalibration stage
+   on top; that ranking is what decides the ship, because it is what ships
+4. check the fixed per-seed bar (`GATE_SEEDS` / `GATE_THRESHOLDS`) on the
+   winner and exit non-zero if any seed fails: one failing seed means no ship
+5. print the recommendation; the actual blend is then run with
    `code/blend_rmse.py --runs <selected> --write`
 
 Usage
 -----
     python code/select_members.py
     python code/select_members.py --max-members 8 --min-gain 0.00005
+    python code/select_members.py --calibrate poly3_mean \
+        --validate-seeds 13 21 101 202 303 404 505 \
+        --incumbent "member_a;member_b"
 """
 from __future__ import annotations
 
@@ -53,16 +62,33 @@ def is_artifact(tag: str) -> bool:
             or "smoke" in tag)
 
 
+# The fixed, per-seed bar a shipped blend has to clear.  These are the
+# incumbent's own nested scores rounded *up*, so the incumbent fails 3 of the
+# 7 - the gate demands a beat, not a tie, and one failing seed means no ship.
+GATE_SEEDS = [13, 21, 101, 202, 303, 404, 505]
+GATE_THRESHOLDS = {13: 0.73718, 21: 0.73718, 101: 0.73718, 202: 0.73719,
+                   303: 0.73720, 404: 0.73719, 505: 0.73719}
+
+
 def nested_prob_score(Pm: np.ndarray, y: np.ndarray, seed: int,
-                      folds: int = 5) -> float:
+                      folds: int = 5, calibrate: str = "none") -> float:
     """Nested CV score of the simplex blend: weights are never fitted on the
-    rows they are scored on.  Higher is better (the metric is 1 - RMSE)."""
-    oof = np.zeros(len(y))
-    skf = StratifiedKFold(n_splits=folds, shuffle=True, random_state=seed)
-    for tr, va in skf.split(Pm, y):
-        w = BR.fit_prob(Pm[tr], y[tr])
-        oof[va] = BR.safe_clip(Pm[va] @ w)
-    return P.lb_metric(y, oof)
+    rows they are scored on.  Higher is better (the metric is 1 - RMSE).
+
+    ``calibrate`` adds the degree-3 recalibration on top of the simplex blend,
+    judged with exactly the leak-free procedure the shipped artefact uses
+    (``BR.nested_calibrated_oof``) - one implementation, so the gate cannot
+    drift from what ships."""
+    if calibrate == "none":
+        oof = np.zeros(len(y))
+        skf = StratifiedKFold(n_splits=folds, shuffle=True, random_state=seed)
+        for tr, va in skf.split(Pm, y):
+            w = BR.fit_prob(Pm[tr], y[tr])
+            oof[va] = BR.safe_clip(Pm[va] @ w)
+        return P.lb_metric(y, oof)
+    return float(P.lb_metric(y, BR.nested_calibrated_oof(
+        Pm, y, seed, folds=folds,
+        recenter=(calibrate == "poly3_mean"))))
 
 
 def load_pool(tags: list[str], exclude_artifacts: bool = True,
@@ -119,6 +145,11 @@ def main() -> int:
     ap.add_argument("--incumbent", nargs="*", default=None,
                     help="member sets to compare against (semicolon separated)")
     ap.add_argument("--out", default=None, help="write the recommendation as JSON")
+    ap.add_argument("--calibrate", default="none",
+                    choices=["none", "poly3", "poly3_mean"],
+                    help="judge every blend with the degree-3 recalibration "
+                         "stage on top (poly3_mean also recenters to the "
+                         "training base rate); this is what actually ships")
     args = ap.parse_args()
 
     _, _, y, _, _, _ = P.build_features(level=1)
@@ -192,10 +223,11 @@ def main() -> int:
     best_single = max(solos, key=solos.get)
     contenders[f"single:{best_single}"] = [best_single]
 
-    def score_set(members: list[str], seed: int) -> float:
+    def score_set(members: list[str], seed: int,
+                  calibrate: str = "none") -> float:
         if len(members) == 1:
             return solos[members[0]]
-        return nested_prob_score(matrix(members), y, seed)
+        return nested_prob_score(matrix(members), y, seed, calibrate=calibrate)
 
     print(f"\nvalidation on unseen outer splits {args.validate_seeds}:")
     rows = []
@@ -204,6 +236,20 @@ def main() -> int:
         mean = float(np.mean(scores))
         rows.append((mean, name, members, scores))
         print(f"  {mean:.5f}  {name:38s} " + " ".join(f"{s:.5f}" for s in scores))
+
+    # The calibrated re-read of the same contenders: same members, same folds,
+    # the recalibration stage added on top.  This is the score that decides
+    # the ship, so it overwrites the ranking the plain blends produced.
+    if args.calibrate != "none":
+        print(f"\nvalidation with calibration ({args.calibrate}) - what ships:")
+        cal_rows = []
+        for name, members in contenders.items():
+            scores = [score_set(members, s, args.calibrate)
+                      for s in args.validate_seeds]
+            mean = float(np.mean(scores))
+            cal_rows.append((mean, name, members, scores))
+            print(f"  {mean:.5f}  {name:38s} " + " ".join(f"{s:.5f}" for s in scores))
+        rows = cal_rows
 
     rows.sort(reverse=True)
     best_mean, best_name, best_members, best_scores = rows[0]
@@ -217,14 +263,39 @@ def main() -> int:
     print(f"  full-data simplex weights: "
           + "  ".join(f"{t}={wi:.4f}" for t, wi in zip(best_members, w)))
 
+    # ---------------------------------------------------------------- gate
+    # The fixed, per-seed bar.  Only meaningful once the recalibration stage
+    # is part of the score, because that is the blend that would ship.
+    gate = None
+    if args.calibrate != "none":
+        print(f"\nship gate on {GATE_SEEDS} "
+              f"(thresholds = incumbent scores rounded up):")
+        gate_scores = [score_set(best_members, s, args.calibrate)
+                       for s in GATE_SEEDS]
+        gate_ok = True
+        for s, sc in zip(GATE_SEEDS, gate_scores):
+            thr = GATE_THRESHOLDS[s]
+            ok = bool(sc > thr)
+            gate_ok = gate_ok and ok
+            print(f"  seed {s:3d}: {sc:.6f} vs {thr:.5f}  "
+                  f"margin {sc - thr:+.6f}  {'PASS' if ok else 'FAIL'}")
+        print(f"  gate: {'CLEARED' if gate_ok else 'NOT cleared'}"
+              + ("" if gate_ok else " - no ship"))
+        gate = {"mode": args.calibrate, "seeds": GATE_SEEDS,
+                "scores": gate_scores,
+                "thresholds": [GATE_THRESHOLDS[s] for s in GATE_SEEDS],
+                "cleared": gate_ok}
+
     if args.out:
         Path(args.out).write_text(json.dumps(
             {"members": best_members, "weights": w.tolist(),
              "validation_scores": best_scores, "mean_score": best_mean,
+             "calibrate": args.calibrate,
+             "ship_gate": gate,
              "contenders": {n: {"members": m, "scores": s, "mean": float(np.mean(s))}
                             for _, n, m, s in rows}}, indent=2))
         print(f"  -> {args.out}")
-    return 0
+    return 0 if gate is None or gate["cleared"] else 1
 
 
 if __name__ == "__main__":

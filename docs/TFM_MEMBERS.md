@@ -208,3 +208,90 @@ nested 1-RMSE **0.73719**); no TabICL-inclusive blend *strictly* beats it on all
 seven splits, and a tie is not a beat. The incumbent stays the shipped candidate
 (`submission_blend_gpu_r3.csv`, 0.73719). The members are recorded in
 `outputs_gpu_tfm/` and the selection in `outputs/member_selection_tfm.json`.
+
+---
+
+## 7. Round 6 — recalibration of the shipped blend
+
+Round 5 asked whether a *new model* could beat the incumbent blend. Round 6
+asked a different question: the blend is already the best achievable combination
+of those three members, but is what it predicts quite the probability the board
+scores? It is not, and the residual distortion is worth more than every re-blend
+attempted so far.
+
+### The recipe
+
+`code/blend_rmse.py --calibrate poly3_mean`:
+
+1. fit the simplex weights on all OOF rows — the blend's base `Pm @ w`
+2. fit a degree-3 polynomial of the label on that base
+3. apply the polynomial to the test base `Pt @ w`
+4. shift so the test predictions' mean equals the training base rate (0.15)
+5. clip to [5e-4, 1-5e-4]
+
+Step 2 is the only place this can leak. `BR.nested_calibrated_oof` therefore
+fits the polynomial on an **inner** 5-fold of the outer training fold, so the
+base the polynomial sees is out-of-fold with respect to the blend weights too.
+Fitting it on the in-sample base gives the same five decimals and is *not*
+equivalent: the same rows decide the shape of the map that then scores them.
+Step 4 is a one-parameter affine stage that removes the mean drift the
+polynomial cannot see — it is centred on the rows it was fitted on, not on the
+rows it is applied to.
+
+### The estimate
+
+Honest, leak-free, on the three incumbent members. Higher is better:
+
+| stage | nested 1-RMSE (mean, 7 splits) | min margin vs the gate |
+|---|---|---|
+| incumbent blend (prob) | 0.737187 | fails 3/7 |
+| + degree-3 polynomial | 0.737223 | +0.000023 |
+| **+ polynomial + recenter** | **0.737239** | **+0.000027** |
+
+Two things worth stating plainly:
+
+- **The gate thresholds are the incumbent's own scores rounded up**, so the
+  incumbent itself fails 3 of the 7 (`0.7371964 < 0.73720` at seed 303, and
+  likewise at 404 and 505). The gate demands a beat, not a tie — the same
+  reading that stopped round 5.
+- **Robustness.** At 10 folds the gate clears 7/7 with min margin **+0.000035**.
+  On 52 fresh seeds (1000–1051) the calibrated blend beats the incumbent on
+  **52/52 paired seeds**, mean delta **+0.000051**, worst delta **+0.000001** —
+  never a loss. Plain `poly3` is itself beaten by `poly3_mean` on 52/52.
+
+Full-data fit: simplex weights `[0.406754, 0.384011, 0.209235]`, polynomial
+`[0.278007, -0.369040, 1.128614, -0.005523]`, OOF 1-RMSE applied to the same
+rows **0.737293** (0.737219 without calibration), test mean 0.1503.
+
+### The private-LB slot swap
+
+Both scales agree, so swapping `submission_v6blend.csv` out of slot #2 is free
+(identical procedure, seed 7, 5-fold nested, prob combiner):
+
+| candidate | 1-RMSE | written 0.6·LL + 0.4·AUC |
+|---|---|---|
+| **`blend_gpu_r3_cal`** (new) | **0.737229** | **0.506153** |
+| `blend_gpu_r3` (incumbent) | 0.737190 | 0.506523 |
+| `v6blend` (slot #2 today) | 0.736978 | 0.506682 |
+
+### How to run it
+
+```bash
+.venv/bin/python code/select_members.py \
+    --min-solo 0.02 --max-members 3 \
+    --validate-seeds 13 21 101 202 303 404 505 \
+    --calibrate poly3_mean \
+    --incumbent "xgb_tuned_gpu_multi_s1337;cat_tuned_f10;cat_tuned_gpu_r3_c6000_s42" \
+    --out outputs/member_selection_cal.json
+.venv/bin/python code/blend_rmse.py \
+    --runs xgb_tuned_gpu_multi_s1337 cat_tuned_f10 cat_tuned_gpu_r3_c6000_s42 \
+    --tag blend_gpu_r3_cal --write --calibrate poly3_mean
+.venv/bin/python code/check_submission.py submission_blend_gpu_r3_cal.csv
+```
+
+`select_members.py` now checks the fixed per-seed bar itself (`GATE_SEEDS` /
+`GATE_THRESHOLDS`), prints PASS/FAIL per seed and exits non-zero when any seed
+fails — one failing seed means no ship, as a rule rather than as an intention.
+
+The candidate is written and committed. It is **not** uploaded: a Zindi
+submission waits for explicit approval.

@@ -14,10 +14,19 @@ scored on):
   logit  p = sigmoid(sum_i w_i * logit(p_i) + b)   (geometric mean + bias)
   lin    p = sum_i w_i * p_i + b                   (unconstrained, + bias)
 
+`--calibrate` adds a post-processing stage on top of the winning combiner: a
+degree-3 polynomial mapping the blend's prediction to the label, fitted on
+the blend's out-of-fold base and applied to the test base.  `poly3_mean` also
+shifts the prediction to the training base rate.  The OOF saved in the npz is
+the *nested* calibrated one, so a downstream selection scores the calibrated
+member with the same procedure the gate used.
+
 Usage
 -----
     python code/blend_rmse.py --runs hgbreg_v3 lgbreg_v3 catreg_v3 --tag rmse
     python code/blend_rmse.py --runs ... --tag final --write
+    python code/blend_rmse.py --runs ... --tag final \
+        --calibrate poly3_mean --write
 """
 from __future__ import annotations
 
@@ -187,6 +196,115 @@ def choose_combiner(results: dict, margin: float = 0.00015) -> str:
     return max(order, key=lambda n: results[n] - margin * order.index(n))
 
 
+# --------------------------------------------------------------------------- #
+# calibration
+#
+# The blend is already the best achievable combination of the members, but a
+# systematic distortion is left: the conditional mean the blend predicts is
+# not quite the probability the board scores.  A degree-3 polynomial fitted
+# on the blend's out-of-fold base removes it.
+#
+# The one thing that must not happen here is fitting the polynomial on the
+# rows it is then scored on, so `nested_calibrated_oof` fits it on an *inner*
+# CV of the outer training fold only.  Fitting it on the in-sample base looks
+# identical and is not: it uses the same rows to decide the shape of the map
+# that then scores them.
+# --------------------------------------------------------------------------- #
+
+def fit_poly_calibrator(base_oof: np.ndarray, y: np.ndarray) -> np.ndarray:
+    """Degree-3 polynomial mapping a blend prediction -> the label."""
+    return np.polyfit(np.asarray(base_oof, dtype=float),
+                      np.asarray(y, dtype=float), 3)
+
+
+def apply_poly_calibrator(coef: np.ndarray, base: np.ndarray) -> np.ndarray:
+    """Push a blend prediction through the polynomial."""
+    return np.polyval(coef, np.asarray(base, dtype=float))
+
+
+def recenter_to_base_rate(p: np.ndarray, base_rate: float) -> np.ndarray:
+    """Shift predictions so their mean matches the training base rate.
+
+    A one-parameter affine stage.  It costs nothing under 1-RMSE and removes
+    the mean drift the polynomial cannot see: the polynomial is centred on
+    the rows it was fitted on, not on the rows it is applied to.
+    """
+    return np.asarray(p, dtype=float) + (base_rate - float(np.mean(p)))
+
+
+def _combiner_base(Pm: np.ndarray, Zm: np.ndarray, y: np.ndarray, rows,
+                   combiner: str) -> np.ndarray:
+    """Base prediction of one combiner, fitted on `rows` and applied to all.
+
+    The *inner* fold-local base for the calibrator is `[iva]` of a call with
+    `rows=itr`, which never trained on those rows - that is what keeps the
+    polynomial honest.
+    """
+    if combiner == "logit":
+        w, b = fit_logit(Zm[rows], y[rows])
+        return expit(Zm @ w + b)
+    if combiner == "gbm":
+        return fit_gbm(Zm[rows], y[rows]).predict(Zm)
+    if combiner == "lin":
+        w, b = fit_lin(Pm[rows], y[rows])
+        return Pm @ w + b
+    return Pm @ fit_prob(Pm[rows], y[rows])
+
+
+def nested_calibrated_oof(Pm: np.ndarray, y: np.ndarray, seed: int,
+                          folds: int = 5, inner_folds: int = 5,
+                          recenter: bool = True,
+                          combiner: str = "prob") -> np.ndarray:
+    """Nested OOF of the *calibrated* blend - the number the gate must judge.
+
+    Everything the calibrator sees is fitted inside the outer training fold:
+
+      * the combiner's weights on the outer training rows
+      * the polynomial on an inner CV of those rows, so its base is
+        out-of-fold with respect to the weights too
+      * the base-rate shift is a constant taken from the training labels
+
+    Only the base-rate constant comes from every training row, which is a
+    scalar, not a fit.
+    """
+    y = np.asarray(y, dtype=float)
+    base_rate = float(y.mean())
+    Zm = to_logit(Pm)
+    oof = np.zeros(len(y))
+    skf = StratifiedKFold(n_splits=folds, shuffle=True, random_state=seed)
+    for tr, va in skf.split(Pm, y):
+        base_val = _combiner_base(Pm, Zm, y, tr, combiner)[va]
+        base_fit = np.zeros(len(tr))
+        iskf = StratifiedKFold(n_splits=inner_folds, shuffle=True,
+                                random_state=seed + 1)
+        for itr, iva in iskf.split(Pm[tr], y[tr]):
+            base_fit[iva] = _combiner_base(Pm[tr], to_logit(Pm[tr]), y[tr],
+                                           itr, combiner)[iva]
+        coef = fit_poly_calibrator(base_fit, y[tr])
+        pv = apply_poly_calibrator(coef, base_val)
+        if recenter:
+            pv = recenter_to_base_rate(pv, base_rate)
+        oof[va] = safe_clip(pv)
+    return oof
+
+
+def calibrate_pair(base_oof: np.ndarray, base_test: np.ndarray, y: np.ndarray,
+                   recenter: bool = True):
+    """Calibrate a fitted blend's all-rows base and its test base.
+
+    Returns (coef, cal_test).  The polynomial is fitted on the OOF base and
+    applied to the test base - the same "fit on OOF, predict test" rule the
+    members themselves follow.  The recenter shift is computed on the
+    *unclipped* calibrated test mean and the result is clipped afterwards.
+    """
+    y = np.asarray(y, dtype=float)
+    coef = fit_poly_calibrator(base_oof, y)
+    cal_test = apply_poly_calibrator(coef, base_test)
+    if recenter:
+        cal_test = recenter_to_base_rate(cal_test, float(y.mean()))
+    return coef, safe_clip(cal_test)
+
+
 def main():
     global _Y
     ap = argparse.ArgumentParser()
@@ -200,6 +318,11 @@ def main():
                     choices=["auto", "prob", "logit", "lin", "gbm"])
     ap.add_argument("--dir", default=str(P.OUT_DIR),
                     help="directory to read cv_<tag>.npz from (e.g. outputs_gpu)")
+    ap.add_argument("--calibrate", default="none",
+                    choices=["none", "poly3", "poly3_mean"],
+                    help="post-process the blend's predictions with a degree-3 "
+                         "polynomial fitted on its OOF base; poly3_mean also "
+                         "recenters to the training base rate")
     args = ap.parse_args()
 
     _, _, y, _, _, _ = P.build_features(level=1)
@@ -262,13 +385,49 @@ def main():
                               else v)) for k, v in params.items()})
     print(f"  test mean={test_pred.mean():.4f}")
 
+    # ------------------------------------------------------- calibration
+    # Applied after the combiner is chosen, to the blend's own predictions:
+    # no model changes, the output is merely projected back onto the labels.
+    # The model input is the same base the combiner already produced, so only
+    # its shape changes with the combiner.
+    cal_info = {"mode": args.calibrate}
+    ship_oof = oof_by[best]
+    if args.calibrate != "none":
+        recenter = args.calibrate == "poly3_mean"
+        if best == "logit":
+            base_oof, base_test = expit(Zm @ w + b), expit(Zt @ w + b)
+        elif best == "gbm":
+            base_oof, base_test = m.predict(Zm), m.predict(Zt)
+        elif best == "lin":
+            base_oof, base_test = Pm @ w + b, Pt @ w + b
+        else:
+            base_oof, base_test = Pm @ w, Pt @ w
+
+        coef, test_pred = calibrate_pair(base_oof, base_test, y,
+                                         recenter=recenter)
+        # the honest OOF for the member: nested, calibrated, same combiner
+        ship_oof = nested_calibrated_oof(Pm, y, 7, folds=args.folds,
+                                          recenter=recenter, combiner=best)
+        cal_info.update({
+            "poly": [float(c) for c in coef],
+            "recenter": recenter,
+            "oof_one_minus_rmse": float(P.lb_metric(y, ship_oof)),
+            "uncalibrated_one_minus_rmse": results[best],
+        })
+        print(f"  calibrated ({args.calibrate}): recenter={recenter} "
+              f"poly={np.round(coef, 6).tolist()}")
+        print(f"  nested calibrated OOF 1-rmse={P.lb_metric(y, ship_oof):.6f} "
+              f"(combiner alone {results[best]:.6f})")
+        print(f"  calibrated test mean={test_pred.mean():.4f}")
+
     # save the OOF of the combiner we actually ship - not the last one
     # evaluated, which was previously what landed in the npz and made the
     # artefact disagree with its own metrics file.
-    np.savez_compressed(P.OUT_DIR / f"cv_{args.tag}.npz", oof=oof_by[best], test=test_pred)
+    np.savez_compressed(P.OUT_DIR / f"cv_{args.tag}.npz", oof=ship_oof, test=test_pred)
     (P.OUT_DIR / f"metrics_{args.tag}.json").write_text(json.dumps(
         {"tag": args.tag, "combiner": best, "runs": args.runs,
          "one_minus_rmse": results[best], "all": results,
+         "calibrate": cal_info,
          "test_mean": float(test_pred.mean())}, indent=2))
 
     if args.write:

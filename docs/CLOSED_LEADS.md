@@ -103,3 +103,48 @@ OOF 1-RMSE ≈ 0.7514 / RMSE 0.24865 / AUC ≈ 0.9246 vs our blend 0.7372 / RMSE
 - `interact2` / `interact3`: measured independently flat-to-negative (DROP),
   but **whether they stack with `interact` is untested** → that is round 5's
   `fam_sweep` job (`code/fam_sweep.py`).
+
+## 9. Corrected target for the decorrelation lever (round 5's numbers were wrong)
+
+Round 5's GPU bet was sized against a target from a **leaky** residual-shrink
+simulation ("+0.0027 solo"). That figure is retracted here. The honest
+thresholds are smaller — and, more importantly, the rule they came from was
+the wrong shape.
+
+**The value map.** Whether a new member earns simplex weight is decided by its
+residual correlation with the blend, not by its solo score:
+
+  member earns weight  <=>  rho_member_vs_blend < sigma_blend / sigma_member
+
+with `sigma_blend = 0.262781`. On the 82 pool members besides the three
+incumbents this rule separates weight>0 from weight=0 with **zero mismatches**
+(30 earn weight, 52 do not, including every TabICL, MLP and GAM member).
+
+**The caveat that matters.** That rule is a *necessary* condition from the
+2-member relaxation, not a sufficient one on the real 4-member simplex, and the
+gap is the whole size of the bet. Measured on the real simplex, at
+`rho` = a member's residual correlation with the incumbent blend:
+
+| rho vs blend | solo for any weight | solo for gain ≥ +0.001 | 2-member bound |
+|---|---|---|---|
+| 0.9734 (TabICL reg) | 0.7325 | **0.7367** | 0.73004 |
+| 0.9352 (`mlp_gpu_s1337`) | 0.7253 | 0.7326 | 0.71901 |
+| 0.9303 (`mlp_gpu_s42`) | 0.7244 | 0.7320 | 0.71753 |
+| 0.9160 (`xgb_f3`) | 0.7215 | 0.7299 | 0.71312 |
+| 0.9043 (`mlp_v3`) | 0.7193 | 0.7282 | 0.70941 |
+
+So the 4-member threshold sits **~0.002–0.006 above** the pairwise bound, and
++0.001 costs roughly **solo 0.728–0.737** depending on rho — not the "+0.0027"
+the leaky simulation implied, and not free either.
+
+**Where the leverage is.** The slope above the entry line is steep: at rho 0.945
+a member at solo 0.7360 is worth **+0.0019** measured; at rho 0.906 and solo
+0.7365, **+0.0038**. So the bet is not "a stronger model" but "a **trained**
+model at MLP-family rho (0.904–0.935 rather than TabICL's 0.973) that is also
+strong enough". The pool's own MLPs fail on strength, not decorrelation:
+`mlp_gpu_s42` misses the +0.001 line by ~0.003 solo (0.7168 vs 0.7320 at its
+rho 0.9303). That is what round 6's Kaggle kernel — TabM and RealMLP
+**regressors** — is for.
+
+**The gate is the arbiter.** None of these numbers ships anything; a candidate
+counts only if the fixed 7-seed per-seed gate clears.

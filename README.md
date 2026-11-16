@@ -677,13 +677,28 @@ validation splits (13/21/101/202/303/404/505). Judge the new members on the
 *blend* score, not their solo score — a decorrelated member earns its place
 even when it is weaker on its own.
 
-Results: **ship gate NOT cleared — incumbent retained.** TabICL's residuals are
-genuinely decorrelated (0.972/0.974 vs the best GBDT, vs 0.991/0.994 among the
-GBDTs), but ~0.007 weaker solo, so the simplex blend gives it ≈0 weight and
-`incumbent-3 + TabICL` ties the incumbent (0.73719) to five decimals on all seven
-splits — a tie is not a beat. Greedy selection returns the incumbent three, so
-`submission_blend_gpu_r3.csv` (0.73719) stays the shipped candidate. Full
-write-up in §6 of `docs/TFM_MEMBERS.md`.
+Results: **ship gate NOT cleared in this round — incumbent retained.** TabICL's
+residuals are genuinely decorrelated (0.972/0.974 vs the best GBDT, vs
+0.991/0.994 among the GBDTs), but ~0.007 weaker solo, so the simplex blend
+gives it ≈0 weight and `incumbent-3 + TabICL` ties the incumbent (0.73719) to
+five decimals on all seven splits — a tie is not a beat. Greedy selection
+returns the incumbent three, so `submission_blend_gpu_r3.csv` (0.73719) stays
+the shipped candidate.
+
+**The gate then cleared in round 6, by recalibrating that blend rather than by
+adding a member.** The blend is already the best combination of those three
+models, but what it predicts is not quite the probability the board scores:
+`code/blend_rmse.py --calibrate poly3_mean` projects the blend's own
+predictions back onto the labels with a degree-3 polynomial fitted on its
+out-of-fold base plus a shift to the training base rate. Nested 1-RMSE
+**0.737187 → 0.737239**, all seven splits pass (min margin **+0.000027**),
+10 folds pass with +0.000035, and on 52 fresh seeds the calibrated blend beats
+the incumbent **52/52 paired** (mean delta +0.000051, worst +0.000001 — never a
+loss). It also dominates `submission_v6blend.csv` on *both* metrics, so slot #2
+of the private board can be swapped for free. The candidate
+`submission_blend_gpu_r3_cal.csv` is written and committed but **not
+uploaded** — a Zindi submission waits for explicit approval. Full write-up in
+§7 of `docs/TFM_MEMBERS.md`.
 
 ---
 
