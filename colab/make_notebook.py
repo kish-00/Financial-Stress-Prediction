@@ -16,7 +16,7 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-BUILD = "2026-11-15.4"
+BUILD = "2026-11-15.5"
 HERE = Path(__file__).resolve().parent
 
 # Platform-specific settings, keyed by --platform.  The heavy cells
@@ -502,7 +502,7 @@ import numpy as np
 if ON_GPU:
     from catboost import CatBoostClassifier
     import xgboost as xgb
-    _tr = np.tile([0.0, 0.0, 0.0, 1.0], (13, 1))   # 26 rows
+    _tr = np.tile([0.0, 0.0, 0.0, 1.0], (26, 1))   # 26 rows
     _y  = np.array([0, 1] * 13)                     # 26 labels, balanced
     try:
         CatBoostClassifier(iterations=10, task_type="GPU", verbose=False).fit(_tr, _y)
