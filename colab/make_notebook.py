@@ -14,9 +14,10 @@ build.
 from __future__ import annotations
 
 import json
+import re
 from pathlib import Path
 
-BUILD = "2026-11-15.7"
+BUILD = "2026-11-16.1"
 HERE = Path(__file__).resolve().parent
 
 # Platform-specific settings, keyed by --platform.  The heavy cells
@@ -59,16 +60,28 @@ PLATFORMS = {
         "scratch": "/kaggle/working",
         "seed_known_members": True,
         "source": "clone",
-        # TabICL only in the first version: it is fast and the member most
-        # likely to clear the gate.  TabM is a separate version so a runtime
-        # blowout cannot take the TabICL results down with it.
         "jobs": ["tfm"],
-        # regress first: it estimates the conditional mean - exactly what the
-        # 1-RMSE metric scores - so if the short weekly GPU quota kills the
-        # kernel mid-run, the metric-aligned member is the one that lands.
+        # Round 6 - the decorrelation lever at MLP-family rho, estimated on
+        # the measured 4-member-simplex frontier (docs/CLOSED_LEADS.md §9):
+        # at rho ~0.93 a member needs solo >= ~0.7320 for +0.001, which is a
+        # much shorter bar than TabICL's 0.7367 at rho 0.9734.
+        #
+        # BOTH members are REGRESS: 1-RMSE scores the conditional mean, so the
+        # regressor is the metric-aligned learner.  Order matters because
+        # TFM_LATE_START_S gates only members after index 0 - member 0 always
+        # runs and lands, so it carries the member most likely to help.
+        #
+        # TabM is capped.  Its default is n_epochs=1e9 bounded only by
+        # patience-16 early stopping, which is unbounded in practice and can
+        # eat the whole weekly quota in one member - and tfm_members.py writes
+        # the npz only after every fold, so a kill loses the member entirely.
+        # n_epochs=12 + batch_size=1024 bounds the worst case; batch 1024
+        # rather than the default 256 buys back most of the speed the cap
+        # costs.  RealMLP needs no cap: its n_epochs already defaults to 256.
         "tfm_members": [
-            ("tabicl", "regress", 100, 8, "FOLDS", 20000),
-            ("tabicl", "classify", 100, 8, "FOLDS", 20000),
+            ("tabm", "regress", 100, 0, 5, 0,
+             '{"n_epochs": 12, "patience": 6, "batch_size": 1024}'),
+            ("realmlp", "regress", 100, 0, 5, 0, None),
         ],
     },
 }
@@ -103,11 +116,18 @@ def settings_cell(pf: dict) -> str:
     """Generate the settings cell for a given platform config."""
     # the member list is per platform (Kaggle runs TabICL only in the first
     # version; Colab also runs TabM) - render it as notebook source.  Each
-    # tuple is (model, task, top_k, n_estimators, folds, max_context).
-    tfm_lines = ",\n".join(
-        f'    ("{m}", "{t}", {k}, {n}, {f}, {c})'
-        for m, t, k, n, f, c in pf["tfm_members"]
-    )
+    # tuple is (model, task, top_k, n_estimators, folds, max_context) with an
+    # optional 7th element: a JSON dict of extra constructor kwargs for the
+    # trained families (tabm / realmlp) - an epoch cap is the point.
+    def _render_spec(spec) -> str:
+        parts = [f'"{spec[0]}"', f'"{spec[1]}"'] + [str(x) for x in spec[2:6]]
+        if len(spec) > 6 and spec[6]:
+            # the 7th element is JSON, which contains double quotes: wrap it in
+            # single quotes so it stays one string literal
+            parts.append(f"'{spec[6]}'")
+        return "    (" + ", ".join(parts) + ")"
+
+    tfm_lines = ",\n".join(_render_spec(spec) for spec in pf["tfm_members"])
     return f'''# ------------------------------------------------------------------ settings
 # Everything you might want to change is in this cell.
 
@@ -856,7 +876,8 @@ TFM_WORK = f"{WORK_DIR}/code/tfm_members.py"
 # the quota cannot honour - skip it and keep whatever has already finished.
 TFM_LATE_START_S = 3600
 
-def run_tfm_member(model, task, top_k, n_estimators, folds, seed, max_context=0):
+def run_tfm_member(model, task, top_k, n_estimators, folds, seed, max_context=0,
+                   params=None):
     tag = (f"{model}_{'clf' if task == 'classify' else 'reg'}"
            + (f"_k{top_k}" if top_k else "") + f"_s{seed}")
     if (OUT / f"cv_{tag}.npz").exists():
@@ -874,8 +895,14 @@ def run_tfm_member(model, task, top_k, n_estimators, folds, seed, max_context=0)
         # but 20000 in-context rows is well inside that range and far cheaper
         # on a 15.6 GB T4 than the full matrix.
         cmd += ["--max-context", str(max_context)]
+    if params:
+        # Extra constructor kwargs for the trained families (tabm / realmlp) -
+        # an epoch cap is the point: see the tfm_members comment above.
+        cmd += ["--params-json", params]
+    extra = f" params={params}" if params else ""
     print(f"[tfm]     {tag:26s} {model}/{task} top_k={top_k} "
-          f"n_estimators={n_estimators} folds={folds} max_context={max_context}")
+          f"n_estimators={n_estimators} folds={folds} "
+          f"max_context={max_context}{extra}")
     t0 = time.time()
     out = subprocess.run(cmd, capture_output=True, text=True)
     print((out.stdout or "")[-2500:])
@@ -895,7 +922,12 @@ def run_tfm_member(model, task, top_k, n_estimators, folds, seed, max_context=0)
 
 if "tfm" in JOBS:
     TFM_T0 = time.time()
-    for _i, (model, task, top_k, n_est, folds, ctx) in enumerate(TFM_MEMBERS):
+    for _i, spec in enumerate(TFM_MEMBERS):
+        # A member spec is (model, task, top_k, n_estimators, folds,
+        # max_context) with an optional 7th element: a JSON dict of extra
+        # constructor kwargs for the trained families (an epoch cap).
+        model, task, top_k, n_est, folds, ctx = spec[:6]
+        params = spec[6] if len(spec) > 6 else None
         # The first member is never gated - it always runs and lands.  A
         # quota-killed kernel still yields partial artefacts via
         # `kaggle kernels output`; the guard just refuses to *start* a later
@@ -905,7 +937,8 @@ if "tfm" in JOBS:
                   f"{TFM_LATE_START_S / 60:.0f} min budget) - not starting "
                   f"{model}/{task}; keeping the members already finished")
             break
-        run_tfm_member(model, task, top_k, n_est, folds, SEEDS[0], ctx)
+        run_tfm_member(model, task, top_k, n_est, folds, SEEDS[0], ctx,
+                       params)
 '''
 
 BLEND = '''# ------------------------------------------------------------------ blend
@@ -1184,7 +1217,7 @@ def main() -> None:
                     help="which platform's notebook to generate")
     ap.add_argument("--user", default=None,
                     help="Kaggle username (used for kernel-metadata.json id slug)")
-    ap.add_argument("--slug", default="zindi-round-5-tfm",
+    ap.add_argument("--slug", default="zindi-round-6-tfm",
                     help="Kaggle kernel slug (the id is <user>/<slug>)")
     args = ap.parse_args()
 
@@ -1212,7 +1245,11 @@ def main() -> None:
         user = args.user or "kaggle-username"
         # the slug must match the title's slug, or Kaggle rejects the push
         slug = args.slug
-        title = "Zindi Round 5 TFM" if "tfm" in slug else "Zindi Round 5"
+        # derive the title from the slug so the two cannot drift apart
+        m = re.search(r"round-(\d+)", slug)
+        round_no = m.group(1) if m else "6"
+        title = (f"Zindi Round {round_no} TFM" if "tfm" in slug
+                 else f"Zindi Round {round_no}")
         meta = {
             "id": f"{user}/{slug}",
             "title": title,

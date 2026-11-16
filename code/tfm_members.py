@@ -21,6 +21,12 @@ Usage
     python code/tfm_members.py --model tabm --task classify \
         --folds 10 --seed 42 --out /content/drive/MyDrive/zindi-financial-stress/out
 
+    # TabM / RealMLP with the epoch count capped: their default (n_epochs=1e9
+    # for TabM, patience-16 early stopping) is unbounded in practice and a
+    # single member can eat a whole GPU quota. Cap it for the run.
+    python code/tfm_members.py --model realmlp --task regress --top-k 100 \
+        --params-json '{"n_epochs": 8}' --folds 2 --rows 2000 --tag smoke_rm
+
 Feature set: v3 + the `interact` family, i.e. the same matrix the GPU pool
 was trained on, so the new members are comparable with the existing ones.
 """
@@ -108,6 +114,15 @@ def main() -> int:
                     help="subsample the in-context rows per fold (0 = all)")
     ap.add_argument("--n-estimators", type=int, default=None,
                     help="ensemble size inside the model")
+    ap.add_argument("--params-json", default=None,
+                    help="JSON dict of extra constructor kwargs for the model, "
+                         "e.g. '{\"n_epochs\": 32}'. Only valid for the "
+                         "trained families (tabm / realmlp) - tabicl and "
+                         "tabpfn are pretrained and take no such argument. "
+                         "Use it to CAP TabM: its default is n_epochs=1e9 "
+                         "with patience-16 early stopping, which is unbounded "
+                         "in practice and can eat a whole GPU quota on a "
+                         "single member.")
     ap.add_argument("--skip-existing", action="store_true",
                     help="do not retrain a member whose artefact already exists")
     args = ap.parse_args()
@@ -153,6 +168,22 @@ def main() -> int:
             kwargs["n_estimators"] = args.n_estimators
     if args.model == "tabpfn" and "n_estimators" not in kwargs:
         kwargs["n_estimators"] = 4
+
+    if args.params_json:
+        if args.model not in ("tabm", "realmlp"):
+            raise SystemExit(
+                f"--params-json is for the trained families (tabm / realmlp) "
+                f"only: {args.model!r} is pretrained and its constructor "
+                f"takes no such argument.")
+        try:
+            params = json.loads(args.params_json)
+        except json.JSONDecodeError as exc:
+            raise SystemExit(f"--params-json is not valid JSON: {exc}") from None
+        if not isinstance(params, dict):
+            raise SystemExit("--params-json must be a JSON object, e.g. "
+                             f"'{{\"n_epochs\": 32}}' (got {type(params).__name__})")
+        kwargs["params"] = params
+        print(f"[{tag}] params={params}")
 
     fp = TFM.make_fp(args.model, task=args.task, seed=args.seed,
                      cat_cols=cat_cols, **kwargs)
