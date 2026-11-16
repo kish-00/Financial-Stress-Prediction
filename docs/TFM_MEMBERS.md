@@ -263,16 +263,49 @@ Full-data fit: simplex weights `[0.406754, 0.384011, 0.209235]`, polynomial
 `[0.278007, -0.369040, 1.128614, -0.005523]`, OOF 1-RMSE applied to the same
 rows **0.737293** (0.737219 without calibration), test mean 0.1503.
 
-### The private-LB slot swap
+### Uploaded and verified — but the public board can't distinguish them
+
+Both variants were uploaded (`_cal` and `_poly3`), then **downloaded back and
+compared numerically against the repo copies before any score was believed** —
+byte-identical in both cases, so the file↔score mapping was not in doubt.
+
+| submission | public | OOF (nested) | offset |
+|---|---|---|---|
+| `submission_blend_gpu_r3_poly3.csv` | 0.737930402 | 0.737207 | +0.000723 |
+| `submission_blend_gpu_r3_cal.csv` | 0.737074009 | 0.737229 | **−0.000155** |
+| `submission_blend_gpu_r3.csv` (incumbent) | 0.737806961 | 0.737190 | +0.000617 |
+| `submission_v6blend.csv` | 0.737670662 | 0.736978 | +0.000692 |
+
+The two new files differ only by a constant shift (max 0.003334, mean
+0.002882). That shift can move 1-RMSE by at most ~0.0001 on any row subset —
+matching the observed 0.000856 gap would need a test base rate of **0.2404**,
+not 0.15, and over 400 simulated random half-samples the largest gap the files
+can produce is **0.000085**. So the public split is **re-drawn per submission**
+(`docs/CLOSED_LEADS.md` §8), the public board's resolution is ~0.0016, and it
+cannot arbitrate a +0.000051 effect. The nested CV decides, as the doctrine
+always said.
+
+**Private slots: `_cal` + `_poly3`** — indistinguishable on 1-RMSE
+(0.737239 vs 0.737223, both above the incumbent), and each better than the
+incumbent under the written metric (0.506197 / 0.506100 vs 0.506529), so the
+pair weakly dominates the incumbent under either scoring hypothesis.
+
+### Why `v6blend` drops out
 
 Both scales agree, so swapping `submission_v6blend.csv` out of slot #2 is free
 (identical procedure, seed 7, 5-fold nested, prob combiner):
 
 | candidate | 1-RMSE | written 0.6·LL + 0.4·AUC |
 |---|---|---|
-| **`blend_gpu_r3_cal`** (new) | **0.737229** | **0.506153** |
+| `blend_gpu_r3_cal` (new) | 0.737229 | 0.506153 |
+| `blend_gpu_r3_poly3` (new) | 0.737207 | 0.506100 |
 | `blend_gpu_r3` (incumbent) | 0.737190 | 0.506523 |
 | `v6blend` (slot #2 today) | 0.736978 | 0.506682 |
+
+`v6blend` is worse than both new candidates on both metrics, so its slot is the
+one to give up. This is the table that decides the swap; the table above is the
+one that says which two of the three survivors to prefer, and it says they are
+effectively tied on the metric that matters.
 
 ### How to run it
 
@@ -293,8 +326,9 @@ Both scales agree, so swapping `submission_v6blend.csv` out of slot #2 is free
 `GATE_THRESHOLDS`), prints PASS/FAIL per seed and exits non-zero when any seed
 fails — one failing seed means no ship, as a rule rather than as an intention.
 
-The candidate is written and committed. It is **not** uploaded: a Zindi
-submission waits for explicit approval.
+The candidate is written, committed, and — with the user's approval — uploaded
+(see below for the public scores and why they were not believed until they were
+verified).
 
 ---
 

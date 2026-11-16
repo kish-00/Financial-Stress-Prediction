@@ -717,12 +717,32 @@ curve, and the best break any member has ever achieved is **0.0028**. So
 rather than by a failed attempt (`docs/CLOSED_LEADS.md` §9). No further GPU is
 being spent on it.
 
-Two candidates are ready for the private board — `submission_blend_gpu_r3_cal.csv`
-(poly3 + recenter, best under 1-RMSE) and `submission_blend_gpu_r3_poly3.csv`
-(poly3 without recentering, best under the written 0.6·LL+0.4·AUC metric, and
-the hedge against the recenter stage's base-rate assumption). Both dominate
-`submission_v6blend.csv` on both metrics, so dropping v6blend from the private
-slots is free.
+Two candidates went to the board — `submission_blend_gpu_r3_cal.csv`
+(poly3 + recenter) and `submission_blend_gpu_r3_poly3.csv` (poly3 without
+recentering) — and both were downloaded back and compared numerically against
+the repo copies before any score was believed (`7f8df30…` and `2426d2c…`,
+byte-identical). Public scores: `_cal` **0.737074009**, `_poly3` **0.737930402**.
+
+**Those two public numbers cannot both be 1-RMSE on the same rows.** The two
+files differ only by a constant shift (max 0.003334, mean 0.002882), which can
+move 1-RMSE by at most ~0.0001 on any subset; matching the observed 0.000856
+gap would need the test base rate to be 0.2404, not 0.15. Simulated over 400
+random half-samples, the largest gap the files can produce is **0.000085**. So
+the parsimonious reading is that the public split is **re-drawn per submission**,
+which puts the public board's resolution near **0.0016** — the same order the
+repo always assumed, and ~30× above the +0.00005 effect being measured. The
+public board therefore says nothing about which calibration is better; the
+seven-split nested CV remains the arbiter.
+
+**Private slots: `_cal` + `_poly3`.** Nested, they are indistinguishable on
+1-RMSE (0.737239 vs 0.737223, both above the incumbent's 0.737187) and each
+beats the incumbent under the written 0.6·LL+0.4·AUC metric (0.506197 vs
+0.506100 vs 0.506529). So the pair weakly dominates `{cal, incumbent}` and
+`{poly3, incumbent}` under either scoring hypothesis. If you would rather hold
+insurance against the recenter stage's base-rate assumption, swap `_cal` for
+the incumbent `submission_blend_gpu_r3.csv` (already uploaded, public
+0.737806961, no assumptions) — that costs ~0.00006 of 1-RMSE and ~0.00033 of
+written metric, which is inside the noise.
 
 ---
 

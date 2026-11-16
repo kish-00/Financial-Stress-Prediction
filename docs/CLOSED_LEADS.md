@@ -121,6 +121,32 @@ almost no public points by luck (unlike a re-drawn subset, which would suggest
 OOF 1-RMSE ≈ 0.7514 / RMSE 0.24865 / AUC ≈ 0.9246 vs our blend 0.7372 / RMSE
 0.2628 / AUC 0.9206), not leaderboard luck.
 
+**Correction (round 6): the public split is re-drawn per submission.** The
+"fixed ~50% subset" line above was an inference, and round 6's two uploads
+disproved it. Both files were downloaded back from Zindi and confirmed
+byte-identical to the repo copies first, so the mapping was not in doubt:
+
+| submission | public score | OOF | offset |
+|---|---|---|---|
+| `blend_gpu_r3_poly3.csv` | 0.737930402 | 0.737207 | +0.000723 |
+| `blend_gpu_r3_cal.csv` | 0.737074009 | 0.737229 | **−0.000155** |
+
+The two files differ only by a constant shift (max 0.003334, mean 0.002882),
+which can move 1-RMSE by at most ~0.0001 on any row subset: matching the
+observed 0.000856 gap would need the test base rate to be **0.2404**, not 0.15.
+Over 400 simulated random half-samples the largest gap these files can produce
+is **0.000085**. So the two public scores cannot both be 1-RMSE on the same
+rows, and the public split is re-drawn per submission.
+
+**Consequence:** the public board's resolution is ~0.0016, not ~0.00004 as the
+old "fixed subset" claim implied. That is the same order the project always
+assumed (±0.001–0.002), so the doctrine was right by luck. The practical rule
+this adds: **a public score is never evidence about a change smaller than
+0.001**, and a public reading that disagrees with the nested estimate should be
+discarded, not averaged in. Round 6's calibration is +0.000051 nested, well
+below the public board's resolution — the public board could not have told us
+whether it worked, and did not.
+
 ## Only remaining proven lever: feature interactions
 
 - `interact` (top-20 pairwise products): KEEP, +0.0008–0.0010.
