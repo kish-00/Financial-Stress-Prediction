@@ -665,8 +665,10 @@ The members write the same artefacts as the tree models, so
 .venv/bin/python code/check_submission.py submission_blend_tfm.csv
 ```
 
-Members trained: `tabicl_clf_k100_s42`, `tabicl_reg_k100_s42` (conditional
-mean — the quantity 1-RMSE scores), `tabm_clf_s42`.
+Members trained (Kaggle kernel v9, BUILD 2026-11-15.7): `tabicl_clf_k100_s42`,
+`tabicl_reg_k100_s42` (conditional mean — the quantity 1-RMSE scores).
+`tabm_clf_s42` was **not** run this round — it was kept off the Kaggle run and
+deferred to a Colab pass.
 
 ## Ship gate
 
@@ -675,7 +677,13 @@ validation splits (13/21/101/202/303/404/505). Judge the new members on the
 *blend* score, not their solo score — a decorrelated member earns its place
 even when it is weaker on its own.
 
-Results: pending the Colab run.
+Results: **ship gate NOT cleared — incumbent retained.** TabICL's residuals are
+genuinely decorrelated (0.972/0.974 vs the best GBDT, vs 0.991/0.994 among the
+GBDTs), but ~0.007 weaker solo, so the simplex blend gives it ≈0 weight and
+`incumbent-3 + TabICL` ties the incumbent (0.73719) to five decimals on all seven
+splits — a tie is not a beat. Greedy selection returns the incumbent three, so
+`submission_blend_gpu_r3.csv` (0.73719) stays the shipped candidate. Full
+write-up in §6 of `docs/TFM_MEMBERS.md`.
 
 ---
 

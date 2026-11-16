@@ -1,0 +1,156 @@
+{
+  "name": "tabicl_clf_k100_s42",
+  "score": 0.18246677513681642,
+  "logloss": 0.24399667751560913,
+  "auc": 0.9098280784313726,
+  "folds": [
+    {
+      "fold": 0,
+      "score": 0.18125920160644562,
+      "logloss": 0.24298347326564473,
+      "auc": 0.911327205882353,
+      "lb": 0.7284887831043676,
+      "model": "tabicl",
+      "task": "classify",
+      "n_features": 100,
+      "n_context": 20000,
+      "n_estimators": 8
+    },
+    {
+      "fold": 1,
+      "score": 0.17168471063698282,
+      "logloss": 0.2318924915845139,
+      "auc": 0.9186269607843137,
+      "lb": 0.7364211601264734,
+      "model": "tabicl",
+      "task": "classify",
+      "n_features": 100,
+      "n_context": 20000,
+      "n_estimators": 8
+    },
+    {
+      "fold": 2,
+      "score": 0.17482426751312577,
+      "logloss": 0.2362211648094579,
+      "auc": 0.9172710784313725,
+      "lb": 0.7333340874758597,
+      "model": "tabicl",
+      "task": "classify",
+      "n_features": 100,
+      "n_context": 20000,
+      "n_estimators": 8
+    },
+    {
+      "fold": 3,
+      "score": 0.1840732978217803,
+      "logloss": 0.24515451597747703,
+      "auc": 0.9075485294117648,
+      "lb": 0.7306635548825915,
+      "model": "tabicl",
+      "task": "classify",
+      "n_features": 100,
+      "n_context": 20000,
+      "n_estimators": 8
+    },
+    {
+      "fold": 4,
+      "score": 0.18226808842905373,
+      "logloss": 0.24433504934254047,
+      "auc": 0.9108323529411764,
+      "lb": 0.7325035003410009,
+      "model": "tabicl",
+      "task": "classify",
+      "n_features": 100,
+      "n_context": 20000,
+      "n_estimators": 8
+    },
+    {
+      "fold": 5,
+      "score": 0.1821889492433486,
+      "logloss": 0.24412798730100582,
+      "auc": 0.9107196078431372,
+      "lb": 0.7285422102008035,
+      "model": "tabicl",
+      "task": "classify",
+      "n_features": 100,
+      "n_context": 20000,
+      "n_estimators": 8
+    },
+    {
+      "fold": 6,
+      "score": 0.1947677835243905,
+      "logloss": 0.25814238430535685,
+      "auc": 0.900294117647059,
+      "lb": 0.7197583445992648,
+      "model": "tabicl",
+      "task": "classify",
+      "n_features": 100,
+      "n_context": 20000,
+      "n_estimators": 8
+    },
+    {
+      "fold": 7,
+      "score": 0.17990067860761472,
+      "logloss": 0.24069345127412917,
+      "auc": 0.9112884803921569,
+      "lb": 0.7336103217444401,
+      "model": "tabicl",
+      "task": "classify",
+      "n_features": 100,
+      "n_context": 20000,
+      "n_estimators": 8
+    },
+    {
+      "fold": 8,
+      "score": 0.1844479307919012,
+      "logloss": 0.24652563628715557,
+      "auc": 0.9086686274509803,
+      "lb": 0.7264451313670504,
+      "model": "tabicl",
+      "task": "classify",
+      "n_features": 100,
+      "n_context": 20000,
+      "n_estimators": 8
+    },
+    {
+      "fold": 9,
+      "score": 0.1885549608405801,
+      "logloss": 0.24989062100881007,
+      "auc": 0.9034485294117648,
+      "lb": 0.7269321625488002,
+      "model": "tabicl",
+      "task": "classify",
+      "n_features": 100,
+      "n_context": 20000,
+      "n_estimators": 8
+    }
+  ],
+  "n_splits": 10,
+  "seed": 42,
+  "member": {
+    "family": "tabicl",
+    "task": "classify",
+    "top_k": 100,
+    "folds": 10,
+    "seed": 42,
+    "families": [
+      "interact"
+    ],
+    "feature_level": 3,
+    "n_features": 1442,
+    "packages": {
+      "tabicl": "2.2.0",
+      "tabpfn": "not-installed",
+      "pytabkit": "1.8.0",
+      "torch": "2.11.0+cu130",
+      "numpy": "2.1.3",
+      "pandas": "2.3.3",
+      "scikit-learn": "1.9.1"
+    },
+    "checkpoints": {
+      "TabICLClassifier": "tabicl-classifier-v2-20260212.ckpt",
+      "TabICLRegressor": "tabicl-regressor-v2-20260212.ckpt",
+      "tabpfn": "unavailable (No module named 'tabpfn')"
+    }
+  }
+}

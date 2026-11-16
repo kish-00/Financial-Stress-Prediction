@@ -83,7 +83,7 @@ why it is the primary member.
 | `code/tfm_members.py` | driver: builds the feature set, runs the CV, writes `cv_<tag>.npz` + `metrics_<tag>.json` in the standard format |
 | `code/test_tfm_members.py` | fast API-contract test (synthetic data, no GPU, ~2 min) |
 | `code/select_members.py` | **changed**: new `--min-solo` flag (see below) |
-| `colab/make_notebook.py` | new `tfm` job + TFM cell; BUILD `2026-11-15.1` |
+| `colab/make_notebook.py` | new `tfm` job + TFM cell (`--max-context`, regress-first, elapsed guard) + tier-3 kaggle dataset download; the round-5 TFM run reached BUILD `2026-11-15.7` |
 
 ### Feature selection is fold-local
 
@@ -179,10 +179,32 @@ within ~0.0005 on RMSE.
 
 ## 6. Results
 
-*To be filled in when the Colab run lands.*
+*The GPU run landed on **Kaggle** (`kinuthiawachira/zindi-round-5-tfm`, BUILD
+`2026-11-15.7`), not Colab: the Kaggle secrets service was down so the private
+clone was dead, and the attached-dataset mount was flaky, so `CLONE_KAGGLE`
+gained a third source — download the public `zindi-repo` snapshot with the
+kaggle CLI that ships authenticated in the image (see the source cell). TabM
+was kept off the Kaggle run and was not attempted this round.*
 
 | member | solo 1-RMSE | solo AUC | residual corr. vs best member | nested blend (7 splits) |
 |---|---|---|---|---|
-| `tabicl_clf_k100_s42` | | | | |
-| `tabicl_reg_k100_s42` | | | | |
-| `tabm_clf_s42` | | | | |
+| `tabicl_clf_k100_s42` | 0.72963 | 0.90983 | 0.9735 | not selected (≈0 blend weight) |
+| `tabicl_reg_k100_s42` | 0.72932 | 0.90977 | 0.9718 | not selected (≈0 blend weight) |
+| `tabm_clf_s42` | — | — | — | not run (deferred; kept off the Kaggle run) |
+
+**The decorrelation hypothesis was directionally right, but too small to ship.**
+TabICL's residuals correlate **0.972 / 0.974** with the best GBDT
+(`xgb_tuned_gpu_multi_s1337`), versus **0.991 / 0.994** among the incumbent
+GBDTs themselves — a real, different inductive bias, roughly the amount the
+round hoped for. But at this budget (top-100 columns, max-context 20 000, single
+seed 42, 8 estimators) TabICL is ~0.007 weaker solo, and that deficit outweighs
+the decorrelation gain: the simplex combiner assigns it ≈0 weight, so
+`incumbent-3 + TabICL` reproduces the incumbent blend score to **five decimals
+on all seven splits**.
+
+**Ship gate: NOT cleared.** Greedy forward selection returns the incumbent three
+(`xgb_tuned_gpu_multi_s1337; cat_tuned_f10; cat_tuned_gpu_r3_c6000_s42`, mean
+nested 1-RMSE **0.73719**); no TabICL-inclusive blend *strictly* beats it on all
+seven splits, and a tie is not a beat. The incumbent stays the shipped candidate
+(`submission_blend_gpu_r3.csv`, 0.73719). The members are recorded in
+`outputs_gpu_tfm/` and the selection in `outputs/member_selection_tfm.json`.
