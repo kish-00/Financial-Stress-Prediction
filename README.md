@@ -694,11 +694,35 @@ out-of-fold base plus a shift to the training base rate. Nested 1-RMSE
 **0.737187 → 0.737239**, all seven splits pass (min margin **+0.000027**),
 10 folds pass with +0.000035, and on 52 fresh seeds the calibrated blend beats
 the incumbent **52/52 paired** (mean delta +0.000051, worst +0.000001 — never a
-loss). It also dominates `submission_v6blend.csv` on *both* metrics, so slot #2
-of the private board can be swapped for free. The candidate
-`submission_blend_gpu_r3_cal.csv` is written and committed but **not
-uploaded** — a Zindi submission waits for explicit approval. Full write-up in
-§7 of `docs/TFM_MEMBERS.md`.
+loss). Full write-up in §7 of `docs/TFM_MEMBERS.md`.
+
+**Round 6's GPU round failed — and that is the more useful result.** One Kaggle
+kernel trained TabM and RealMLP regressors, the strongest tabular MLP families
+available in the pinned environment (37 min of GPU). Both earn **zero** blend
+weight:
+
+| member | solo | rho vs blend |
+|---|---|---|
+| `tabm_reg_k100_s42` | 0.73011 | 0.9763 |
+| `realmlp_reg_k100_s42` | 0.72780 | 0.9691 |
+
+TabM is the strongest non-GBDT member the pool has ever had (the previous best
+MLP-family solo was 0.71769) and is still blocked, because at rho 0.9763 it
+needs solo ≈ 0.7371. The cause is structural: across 100 members
+`corr(solo, rho) = +0.9959` and a quadratic fit gives **R² = 0.9990** —
+decorrelation in this pool is a *consequence of weakness*, not an independent
+model property. A member worth +0.001 would have to sit 0.012–0.043 below that
+curve, and the best break any member has ever achieved is **0.0028**. So
+**adding members to this blend is a closed lever**, established by measurement
+rather than by a failed attempt (`docs/CLOSED_LEADS.md` §9). No further GPU is
+being spent on it.
+
+Two candidates are ready for the private board — `submission_blend_gpu_r3_cal.csv`
+(poly3 + recenter, best under 1-RMSE) and `submission_blend_gpu_r3_poly3.csv`
+(poly3 without recentering, best under the written 0.6·LL+0.4·AUC metric, and
+the hedge against the recenter stage's base-rate assumption). Both dominate
+`submission_v6blend.csv` on both metrics, so dropping v6blend from the private
+slots is free.
 
 ---
 

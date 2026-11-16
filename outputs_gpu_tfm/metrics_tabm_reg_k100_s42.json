@@ -1,0 +1,86 @@
+{
+  "name": "tabm_reg_k100_s42",
+  "score": 0.18445483385574118,
+  "logloss": 0.24806315119747718,
+  "auc": 0.9109576421568628,
+  "folds": [
+    {
+      "fold": 0,
+      "score": 0.17678086689052308,
+      "logloss": 0.24030896115740785,
+      "auc": 0.9185112745098041,
+      "lb": 0.7343689018025013,
+      "model": "tabm",
+      "task": "regress",
+      "n_features": 100
+    },
+    {
+      "fold": 1,
+      "score": 0.18227677241855458,
+      "logloss": 0.24481913050151258,
+      "auc": 0.9115367647058824,
+      "lb": 0.7317545434627137,
+      "model": "tabm",
+      "task": "regress",
+      "n_features": 100
+    },
+    {
+      "fold": 2,
+      "score": 0.18830602368422333,
+      "logloss": 0.25325154274167944,
+      "auc": 0.9091122549019608,
+      "lb": 0.7276805947893316,
+      "model": "tabm",
+      "task": "regress",
+      "n_features": 100
+    },
+    {
+      "fold": 3,
+      "score": 0.1868378054032043,
+      "logloss": 0.25078792730599414,
+      "auc": 0.9090873774509804,
+      "lb": 0.7287767459823695,
+      "model": "tabm",
+      "task": "regress",
+      "n_features": 100
+    },
+    {
+      "fold": 4,
+      "score": 0.18764278911749477,
+      "logloss": 0.2511481942807919,
+      "auc": 0.9076153186274509,
+      "lb": 0.7280280464577686,
+      "model": "tabm",
+      "task": "regress",
+      "n_features": 100
+    }
+  ],
+  "n_splits": 5,
+  "seed": 42,
+  "member": {
+    "family": "tabm",
+    "task": "regress",
+    "top_k": 100,
+    "folds": 5,
+    "seed": 42,
+    "families": [
+      "interact"
+    ],
+    "feature_level": 3,
+    "n_features": 1442,
+    "packages": {
+      "tabicl": "2.2.0",
+      "tabpfn": "not-installed",
+      "pytabkit": "1.8.0",
+      "torch": "2.11.0+cu130",
+      "numpy": "2.1.3",
+      "pandas": "2.3.3",
+      "scikit-learn": "1.9.1"
+    },
+    "checkpoints": {
+      "TabICLClassifier": "tabicl-classifier-v2-20260212.ckpt",
+      "TabICLRegressor": "tabicl-regressor-v2-20260212.ckpt",
+      "tabpfn": "unavailable (No module named 'tabpfn')"
+    }
+  }
+}

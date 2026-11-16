@@ -359,3 +359,38 @@ If neither member clears, the incumbent-plus-calibration candidate stays the
 ship and the next GPU round goes on *strength* rather than more members — a
 member at MLP-family rho needs solo ≈ 0.732 for +0.001, which is the shortest
 honest bar on the frontier.
+
+### Result — the round failed, and the failure is the finding
+
+Both members trained on one Kaggle kernel (`kinuthiawachira/zindi-round-6-tfm`,
+BUILD `2026-11-16.1`) in 37 minutes of GPU: TabM 392 s, RealMLP 1490 s. The
+epoch cap held and no member was lost.
+
+| member | solo | rho vs blend | weight | verdict |
+|---|---|---|---|---|
+| `tabm_reg_k100_s42` | 0.73011 | 0.9763 | 0.0000 | **BLOCKED** |
+| `realmlp_reg_k100_s42` | 0.72780 | 0.9691 | 0.0000 | **BLOCKED** |
+
+TabM is the strongest non-GBDT member the pool has ever had — the previous best
+MLP-family solo was 0.71769, so this is +0.0124 — and it still earns zero
+weight, because at rho 0.9763 it needs solo ≈ 0.7371.
+
+**The reason is structural, not incidental.** Decorrelation is a *consequence
+of weakness*: across 100 members, `corr(solo, rho) = +0.9959` and a quadratic
+fit gives **R² = 0.9990**. A member must sit 0.012–0.043 *below* that curve in
+rho to be worth +0.001, and the best break any member has ever achieved is
+**0.0028**. So the "add a decorrelated model" lever is closed with evidence
+rather than with a failed attempt — and it explains rounds 3, 4 and 5 with one
+mechanism. The full analysis is in `docs/CLOSED_LEADS.md` §9.
+
+**Consequence:** no further GPU spend on adding members. The levers that still
+pay do not add a model: recalibration (§7) and a richer combiner. A 12-family
+calibration sweep on fresh seeds confirmed §7 is saturated — `poly3 + recenter`
+(0.737228) beats poly4 (0.737221), poly5 (0.737208), 40-bin binned isotonic
+(0.737120), 20-bin (0.736979) and plain isotonic (0.736916, which fails the
+gate 0/7 and loses 52/52). Per-segment simplex weights gained +0.000057
+*in-sample*, i.e. nothing honest. The residual miscalibration is genuinely a
+smooth 4-parameter phenomenon.
+
+The members are recorded in `outputs_gpu_tfm/` and the kernel log in
+`outputs_gpu_tfm/zindi-round-6-tfm.log`.

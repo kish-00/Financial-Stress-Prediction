@@ -1,0 +1,86 @@
+{
+  "name": "realmlp_reg_k100_s42",
+  "score": 0.1917341780797794,
+  "logloss": 0.25745167751858655,
+  "auc": 0.9068420710784313,
+  "folds": [
+    {
+      "fold": 0,
+      "score": 0.18262023541062955,
+      "logloss": 0.2473979413706571,
+      "auc": 0.9145463235294118,
+      "lb": 0.7336764242125912,
+      "model": "realmlp",
+      "task": "regress",
+      "n_features": 100
+    },
+    {
+      "fold": 1,
+      "score": 0.18733264564966096,
+      "logloss": 0.2533670728147943,
+      "auc": 0.9117189950980391,
+      "lb": 0.730220366729195,
+      "model": "realmlp",
+      "task": "regress",
+      "n_features": 100
+    },
+    {
+      "fold": 2,
+      "score": 0.18867008053511491,
+      "logloss": 0.2527143499114661,
+      "auc": 0.9073963235294118,
+      "lb": 0.7245180022973061,
+      "model": "realmlp",
+      "task": "regress",
+      "n_features": 100
+    },
+    {
+      "fold": 3,
+      "score": 0.19812907302379817,
+      "logloss": 0.2671739860854153,
+      "auc": 0.9054382965686275,
+      "lb": 0.7255648877988797,
+      "model": "realmlp",
+      "task": "regress",
+      "n_features": 100
+    },
+    {
+      "fold": 4,
+      "score": 0.19756456656400684,
+      "logloss": 0.2666050374105997,
+      "auc": 0.9059961397058824,
+      "lb": 0.7251578649315356,
+      "model": "realmlp",
+      "task": "regress",
+      "n_features": 100
+    }
+  ],
+  "n_splits": 5,
+  "seed": 42,
+  "member": {
+    "family": "realmlp",
+    "task": "regress",
+    "top_k": 100,
+    "folds": 5,
+    "seed": 42,
+    "families": [
+      "interact"
+    ],
+    "feature_level": 3,
+    "n_features": 1442,
+    "packages": {
+      "tabicl": "2.2.0",
+      "tabpfn": "not-installed",
+      "pytabkit": "1.8.0",
+      "torch": "2.11.0+cu130",
+      "numpy": "2.1.3",
+      "pandas": "2.3.3",
+      "scikit-learn": "1.9.1"
+    },
+    "checkpoints": {
+      "TabICLClassifier": "tabicl-classifier-v2-20260212.ckpt",
+      "TabICLRegressor": "tabicl-regressor-v2-20260212.ckpt",
+      "tabpfn": "unavailable (No module named 'tabpfn')"
+    }
+  }
+}

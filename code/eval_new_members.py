@@ -1,11 +1,11 @@
 """
 eval_new_members.py - the pre-committed acceptance test for a new GPU member.
 
-Round 6's question is narrow: does a *trained* member at MLP-family residual
+The question it answers: does a *trained* member at MLP-family residual
 correlation carry enough strength to earn simplex weight, and does the blend
-with it clear the ship gate?  This script answers the first half, hands the
-second to `select_members.py`, and states the judgement explicitly so the
-acceptance rule is decided before the GPU hours are spent.
+with it clear the ship gate?  It reports the value map, hands the gate to the
+same `nested_prob_score` the gate itself uses, and states the verdict so the
+acceptance rule is decided *before* the GPU hours are spent.
 
 The thresholds are **measured on the real 4-member simplex** against the
 incumbent blend, not taken from the pairwise relaxation - see
@@ -18,15 +18,28 @@ incumbent blend, not taken from the pairwise relaxation - see
     0.9160        | 0.7215              | 0.7299
     0.9043        | 0.7193              | 0.7282
 
+Round 6 ran this against TabM and RealMLP regressors: both earned zero weight,
+and the reason turned out to be structural (rho is a function of solo,
+R^2 = 0.999 over 100 members) rather than incidental.  The script stays as the
+standing acceptance test, so a later round can falsify that closure in minutes
+instead of by burning a GPU week.
+
 Usage
 -----
     python code/eval_new_members.py \
         --incumbent "xgb_tuned_gpu_multi_s1337;cat_tuned_f10;cat_tuned_gpu_r3_c6000_s42" \
-        --members tabm_reg_s42 realmlp_reg_s42 --extra-dir outputs_gpu_tfm
+        --members tabm_reg_k100_s42 realmlp_reg_k100_s42 --extra-dir outputs_gpu_tfm
 
 The value map uses the *uncalibrated* incumbent blend as its yardstick, to
 match the table above.  The gate uses the calibrated pipeline, because that is
 what ships.
+
+Round 6, verbatim:
+
+| member | solo | rho | weight | verdict |
+|---|---|---|---|---|
+| tabm_reg_k100_s42 | 0.73011 | 0.9763 | 0.0000 | BLOCKED |
+| realmlp_reg_k100_s42 | 0.72780 | 0.9691 | 0.0000 | BLOCKED |
 """
 from __future__ import annotations
 

@@ -67,15 +67,39 @@ handles every raw column generically. No unused-column gap.
   (resid corr 0.928 vs 0.99+) but too weak; adding to r3 base is a no-op
   (0.73719 unchanged).
 
-**Result:** miscalibration is not the bottleneck; the classifier blend is already
-well calibrated (nested temperature scaling changes score by +0.00005).
+**Result:** regression-objective members add nothing — the members themselves are
+the problem, not their objective (see §9 for the reason). The miscalibration
+statement below was scope-limited and is now superseded.
 
-## 6. Post-processing saturation
+> **Superseded by round 6 (§7 of `docs/TFM_MEMBERS.md`).** The original note
+> here read "miscalibration is not the bottleneck; nested temperature scaling
+> changes score by +0.00005". That +0.00005 is the same size as the gain that
+> round 6 later harvested (+0.000051, nested), so the calibration was never
+> absent — the round-3 test just calibrated the *wrong object*. Per-member
+> affine/temperature scaling cannot fix a distortion that lives in the
+> *combination*; fitting a degree-3 polynomial of the label on the blend's own
+> out-of-fold base can.
+
+## 6. Post-processing saturation — narrow claim, later falsified
 
 - Seed-averaging, per-member affine/isotonic calibration, member-subset search:
   all land in 0.73716–0.73721. The 7-split gate (>0.73746) is unreachable by
   any combination of existing members.
-- Only a genuinely better model can move further.
+- ~~Only a genuinely better model can move further.~~
+
+**Result — the claim held only for the post-processing actually tested.** The
+family that saturated was *per-member* calibration and member-subset search;
+recalibrating the **blend's own prediction** (degree-3 polynomial of the label
+on the blend's OOF base, plus a shift to the training base rate) reaches
+**0.737239** nested, above the whole 0.73716–0.73721 band, and clears the
+7-split gate on all seven seeds. So "post-processing saturation" was true of
+the experiment, not of the mechanism.
+
+The second half of that note — "only a genuinely better model can move further"
+— is now **falsified in the opposite direction**: §9 shows a better model
+*cannot* move further, because the blend's members all sit on a
+strength-vs-decorrelation curve that puts the +0.001 target permanently out of
+reach. The remaining levers that pay do not add a model at all.
 
 ## 7. Local experiments (negative, not pursued)
 
@@ -107,16 +131,16 @@ OOF 1-RMSE ≈ 0.7514 / RMSE 0.24865 / AUC ≈ 0.9246 vs our blend 0.7372 / RMSE
 ## 9. Corrected target for the decorrelation lever (round 5's numbers were wrong)
 
 Round 5's GPU bet was sized against a target from a **leaky** residual-shrink
-simulation ("+0.0027 solo"). That figure is retracted here. The honest
-thresholds are smaller — and, more importantly, the rule they came from was
-the wrong shape.
+simulation ("+0.0027 solo"). That figure is retracted here. Round 6 then tested
+the corrected target and found the lever itself is closed — the retraction is
+now a proof, not just a smaller number.
 
 **The value map.** Whether a new member earns simplex weight is decided by its
 residual correlation with the blend, not by its solo score:
 
   member earns weight  <=>  rho_member_vs_blend < sigma_blend / sigma_member
 
-with `sigma_blend = 0.262781`. On the 82 pool members besides the three
+with `sigma_blend = 0.262781`. On the 100 pool members besides the three
 incumbents this rule separates weight>0 from weight=0 with **zero mismatches**
 (30 earn weight, 52 do not, including every TabICL, MLP and GAM member).
 
@@ -133,18 +157,42 @@ gap is the whole size of the bet. Measured on the real simplex, at
 | 0.9160 (`xgb_f3`) | 0.7215 | 0.7299 | 0.71312 |
 | 0.9043 (`mlp_v3`) | 0.7193 | 0.7282 | 0.70941 |
 
-So the 4-member threshold sits **~0.002–0.006 above** the pairwise bound, and
-+0.001 costs roughly **solo 0.728–0.737** depending on rho — not the "+0.0027"
-the leaky simulation implied, and not free either.
+**Round 6 tested the corrected target and it failed.** TabM + RealMLP
+regressors, the strongest tabular MLP families available in the pinned
+environment (`metrics_tabm_reg_k100_s42.json`, `metrics_realmlp_reg_k100_s42.json`):
 
-**Where the leverage is.** The slope above the entry line is steep: at rho 0.945
-a member at solo 0.7360 is worth **+0.0019** measured; at rho 0.906 and solo
-0.7365, **+0.0038**. So the bet is not "a stronger model" but "a **trained**
-model at MLP-family rho (0.904–0.935 rather than TabICL's 0.973) that is also
-strong enough". The pool's own MLPs fail on strength, not decorrelation:
-`mlp_gpu_s42` misses the +0.001 line by ~0.003 solo (0.7168 vs 0.7320 at its
-rho 0.9303). That is what round 6's Kaggle kernel — TabM and RealMLP
-**regressors** — is for.
+| member | solo | rho vs blend | weight |
+|---|---|---|---|
+| `tabm_reg_k100_s42` | 0.73011 | 0.9763 | 0.0000 |
+| `realmlp_reg_k100_s42` | 0.72780 | 0.9691 | 0.0000 |
 
-**The gate is the arbiter.** None of these numbers ships anything; a candidate
-counts only if the fixed 7-seed per-seed gate clears.
+TabM is the strongest non-GBDT member the pool has ever had (the previous best
+MLP-family solo was 0.71769) and it still earns zero weight.
+
+**Why — the frontier is closed.** Across all 100 members,
+`corr(solo, rho) = +0.9959` and a quadratic fit gives **R² = 0.9990**.
+Residual correlation is essentially a *function* of solo score: the pool's
+low-rho tail (MLP/GAM at rho 0.904–0.935) is low-rho because those models are
+*weak*, not because they are different. Both round-6 members sit **on** the
+curve (residuals +0.0008 and +0.0012), so they are not a special family — and
+training them harder moves them *along* the curve, not below it.
+
+| solo | rho on curve | rho needed for +0.001 | break required |
+|---|---|---|---|
+| 0.7278 | 0.9679 | ≤ 0.9380 | 0.0299 |
+| 0.7301 (TabM) | 0.9755 | ≤ 0.9485 | 0.0270 |
+| 0.7350 | 0.9920 | ≤ 0.9735 | 0.0185 |
+| 0.7366 | 0.9975 | ≤ 0.9830 | 0.0145 |
+
+The best break *below* the curve any of the 100 members has ever achieved is
+**0.0028** (`gam_v3`, the one genuinely different family) — 5–15× short of what
++0.001 requires. So the bet is not "a stronger model" or "a different family":
+a member must be **simultaneously** strong and decorrelated in a way this data
+does not admit. That single curve explains rounds 3, 4, 5 and 6.
+
+**Result: this lever is closed.** No further GPU should be spent on adding
+members to this blend. The remaining levers that still pay are the ones that
+do not add a model: post-hoc recalibration (§ TFM_MEMBERS.md §7) and a richer
+combiner, both of which are free and local. `code/eval_new_members.py` encodes
+the acceptance rule for any future candidate, so a later round can falsify this
+closure cheaply rather than by burning a GPU week.
