@@ -295,3 +295,67 @@ fails — one failing seed means no ship, as a rule rather than as an intention.
 
 The candidate is written and committed. It is **not** uploaded: a Zindi
 submission waits for explicit approval.
+
+---
+
+## 8. Round 6 GPU — TabM / RealMLP, the strength half of the same lever
+
+§7 bought margin by recalibrating a blend that could not be improved. §8 goes
+after the only lever left on the frontier: a genuinely different **inductive
+bias**. The decorrelation hypothesis that round 5 half-validated is measurable
+here (`docs/CLOSED_LEADS.md` §9), and it is not about correlation alone:
+
+    rho vs blend | solo for any weight | solo for gain >= +0.001
+    0.9734 (TabICL reg) | 0.7325      | 0.7367
+    0.9352              | 0.7253      | 0.7326
+    0.9303              | 0.7244      | 0.7320
+    0.9160              | 0.7215      | 0.7299
+    0.9043 (mlp_v3 rho) | 0.7193      | 0.7282
+
+TabICL had the correlation (0.973) but not the strength, so it earned zero
+weight and cost nothing. The pool's own MLPs have the MLP-family correlation
+(0.904–0.935) but ~0.015 too little strength. What is missing is a *trained*
+model at MLP-family correlation **and** decent solo — which is what TabM and
+RealMLP are for.
+
+### Configuration
+
+| member | model | task | top-k | folds | cap |
+|---|---|---|---|---|---|
+| `tabm_reg_s42` | TabM_D | **regress** | 100 | 5 | `n_epochs=12, patience=6, batch_size=1024` |
+| `realmlp_reg_s42` | RealMLP_TD | **regress** | 100 | 5 | none (defaults to 256) |
+
+- **Both regress.** 1-RMSE scores the conditional mean; the regressor is the
+  metric-aligned learner. A classifier would only serve the written metric.
+- **TabM is capped.** Its constructor defaults to `n_epochs=1e9` bounded only
+  by patience-16 early stopping, which is unbounded in practice: measured at
+  ~108 s/epoch for 8k rows on 4 CPU cores, so 40k rows × 10 folds could eat the
+  whole weekly quota in a single member. `tfm_members.py` writes its npz only
+  after every fold, so a quota kill loses the member outright — there is no
+  partial artefact to recover. `n_epochs=12` with `batch_size=1024` buys the
+  speed back and bounds the worst case.
+- **5 folds, not 10**, for the same reason: a valid OOF on all 40000 rows at
+  half the cost, and the fold penalty is small next to the GPU-quota risk.
+- **Order matters** because `TFM_LATE_START_S` gates only members after index
+  0: member 0 always runs and lands, so it carries the member most likely to
+  help.
+
+### Acceptance — decided before the GPU hours were spent
+
+```bash
+.venv/bin/python code/eval_new_members.py \
+    --incumbent "xgb_tuned_gpu_multi_s1337;cat_tuned_f10;cat_tuned_gpu_r3_c6000_s42" \
+    --members tabm_reg_s42 realmlp_reg_s42 --extra-dir outputs_gpu_tfm
+```
+
+A member **ships** only if it (a) earns positive simplex weight on the real
+4-member fit, (b) adds **≥ +0.001** over the *calibrated incumbent* on the
+seven gate seeds, and (c) keeps all seven seeds above
+`GATE_THRESHOLDS`. Clearing the fixed thresholds alone is not enough — the
+calibration already clears them without any new member. Nothing in the current
+pool clears (b) (best non-incumbent: +0.000026), so the bar is a real one.
+
+If neither member clears, the incumbent-plus-calibration candidate stays the
+ship and the next GPU round goes on *strength* rather than more members — a
+member at MLP-family rho needs solo ≈ 0.732 for +0.001, which is the shortest
+honest bar on the frontier.
