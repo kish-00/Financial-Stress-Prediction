@@ -23,3 +23,4 @@ outputs/metrics_smoke_*.json
 Thumbs.db
 kaggle/dataset/
 kaggle.json
+.gstack/
