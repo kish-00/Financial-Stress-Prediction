@@ -16,7 +16,7 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-BUILD = "2026-11-15.5"
+BUILD = "2026-11-15.6"
 HERE = Path(__file__).resolve().parent
 
 # Platform-specific settings, keyed by --platform.  The heavy cells
@@ -265,7 +265,7 @@ CLONE_KAGGLE = '''# ------------------------------------------------------------
 # dataset; if that is not mounted either, download it with the kaggle CLI that
 # ships authenticated in this image.
 
-import os, pathlib, shutil, subprocess, sys, zipfile
+import os, pathlib, shutil, subprocess, sys, time, zipfile
 
 OUT = pathlib.Path(OUT_DIR)
 OUT.mkdir(parents=True, exist_ok=True)
@@ -338,16 +338,29 @@ if not (WORK / "code").is_dir():
             # last resort; only a failed download raises.
             print("no attached dataset under /kaggle/input - downloading "
                   "kinuthiawachira/zindi-repo")
-            dl = subprocess.run(
-                ["kaggle", "datasets", "download",
-                 "kinuthiawachira/zindi-repo", "-p", WORK_DIR, "--force"],
-                capture_output=True, text=True)
-            print((dl.stdout or "")[-1500:] or (dl.stderr or "")[-1500:])
             downloaded = pathlib.Path(WORK_DIR) / "zindi-repo.zip"
+            # A freshly-versioned dataset can 404 on DownloadDataset for a few
+            # minutes after the version reports "ready"; the push may beat that
+            # propagation.  Retry with backoff so a lag ends in a download, not
+            # a hard stop (this download succeeded in rounds 5-6 and only hit a
+            # transient 404 in round 7, pushed 23 s after the version).
+            dl = None
+            for attempt in range(8):
+                dl = subprocess.run(
+                    ["kaggle", "datasets", "download",
+                     "kinuthiawachira/zindi-repo", "-p", WORK_DIR, "--force"],
+                    capture_output=True, text=True)
+                if dl.returncode == 0 and downloaded.exists():
+                    break
+                print(f"  download attempt {attempt + 1} failed "
+                      f"(rc={dl.returncode}) - retrying after 30 s")
+                print((dl.stderr or "")[-400:])
+                time.sleep(30)
+            print((dl.stdout or "")[-1500:] or (dl.stderr or "")[-1500:])
             if dl.returncode != 0 or not downloaded.exists():
                 raise RuntimeError(
                     "no clone, no attached dataset, and the CLI download "
-                    f"failed (rc={dl.returncode}): "
+                    f"failed (rc={dl.returncode}) after retries: "
                     f"{(dl.stderr or '')[-300:]}")
             zips = [downloaded]
         print(f"extracting {zips[0].name}")
