@@ -112,27 +112,30 @@ def parse_families(spec: str) -> list[str]:
 
 def _prepare_top_cols(df: pd.DataFrame, top_cols: list[str],
                       levels: dict[str, list[str]]
-                      ) -> tuple[list[str], pd.DataFrame]:
+                      ) -> tuple[list[str], pd.DataFrame, list[str]]:
     """Map categorical raw columns to aligned integer code columns.
 
     CatBoost receives the original categorical columns as strings, so a
     selected categorical column must be duplicated as a consistent, row-local
-    numeric code before an interaction can be built from it.  The `_code`
-    columns are private to interaction generation and are dropped before the
-    main model is trained.
+    numeric code before an interaction can be built from it.  Only these exact
+    private `_code` input columns are dropped before the main model is trained;
+    generated interaction columns whose names happen to end in `_code` are real
+    model features and must survive.
     """
     prepared: list[str] = []
+    code_cols: list[str] = []
     df = df.copy()
     for c in top_cols:
         if c in levels:
             code = f"{c}_code"
             df[code] = pd.Categorical(
                 df[c], categories=levels[c]
-            ).cat.codes.astype(np.float64)
+            ).codes.astype(np.float64)
             prepared.append(code)
+            code_cols.append(code)
         else:
             prepared.append(c)
-    return prepared, df
+    return prepared, df, code_cols
 
 
 def add_interactions(df: pd.DataFrame, families: list[str],
@@ -145,7 +148,7 @@ def add_interactions(df: pd.DataFrame, families: list[str],
     `interact3`, 40 for `interact2`, matching the previous ablation.
     """
     df = df.copy()
-    top_cols, df = _prepare_top_cols(df, ranked_cols, levels)
+    top_cols, df, private_codes = _prepare_top_cols(df, ranked_cols, levels)
 
     if "interact" in families:
         df = fev4.fam_interact(df, top_cols=top_cols[:20])
@@ -156,8 +159,9 @@ def add_interactions(df: pd.DataFrame, families: list[str],
 
     # `_code` columns are interaction inputs, not model features.  The model
     # already has the original categorical columns, and CatBoost native
-    # categoricals are stronger than integer codes here.
-    private = [c for c in df.columns if c.endswith("_code")]
+    # categoricals are stronger than integer codes here.  Drop exactly those
+    # input columns, not generated interactions with `_code` in their names.
+    private = [c for c in df.columns if c in set(private_codes)]
     if private:
         df = df.drop(columns=private)
     return df
