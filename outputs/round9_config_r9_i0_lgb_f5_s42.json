@@ -1,0 +1,26 @@
+{
+  "name": "r9_i0_lgb_f5_s42",
+  "score": 0.17347725203864925,
+  "logloss": 0.23449343313631085,
+  "auc": 0.9180470196078432,
+  "lb": 0.7350009287128447,
+  "n_splits": 5,
+  "seed": 42,
+  "model": "lgb",
+  "families": [],
+  "n_features": 1211,
+  "n_row_wise": 0,
+  "n_peer": 0,
+  "peer_stats": "none",
+  "params": {
+    "learning_rate": 0.016377807962491504,
+    "num_leaves": 16,
+    "min_child_samples": 66,
+    "subsample": 0.6886007175315446,
+    "colsample_bytree": 0.817946282880412,
+    "reg_alpha": 0.14025599006589795,
+    "reg_lambda": 1.0912936652724186,
+    "max_bin": 255
+  },
+  "output": "/home/kish/Documents/projects/Zindi/Financial Stress Prediction Challenge (October Edition)/outputs"
+}

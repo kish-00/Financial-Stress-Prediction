@@ -293,3 +293,68 @@ Artifacts:
 - `outputs/metrics_r8_s42_i*.json`
 - `outputs/round8_sweep_r8_s42.json`
 - `outputs/round8_sweep_r8_s42.log`
+- `outputs/r8_s42_i*_*.json` (per-config records)
+
+
+## 12. External feature levers from a coverage audit (closed in Round 9)
+
+Round 9 stopped adding model families and instead audited what the top
+solutions actually do that we do not (see `RESEARCH.md` for the audit and the
+sources). The v3/1211 matrix was measured, not assumed: it already contains all
+182 raw columns, EMA recency (`fam_recency`), drawdowns (`fam_shock`) and native
+categorical target encoding. It contains **zero** columns of three kinds:
+peer-relative z-scores, direction-reversal flags, and adjacent-month
+differences. Four families were built for those (`code/fev5.py`) and screened.
+
+Paired result, LightGBM with `outputs/best_params_lgb_v3.json`, 5-fold, seed 42,
+all runs from the same fold-local runner (`code/round9_peer.py`), so the only
+difference between rows is the feature block:
+
+| config | OOF 1-RMSE | Δ1-RMSE | OOF AUC | ΔAUC | OOF LL | verdict |
+|---|---:|---:|---:|---:|---:|---|
+| `i0` (v3 baseline) | 0.73500 | — | 0.91805 | — | 0.23449 | — |
+| `peerz` (42 peer z-scores) | 0.73510 | +0.00010 | 0.91837 | +0.00032 | 0.23425 | below bar |
+| `reversal` (9 flags) | 0.73467 | **-0.00033** | 0.91789 | -0.00016 | 0.23504 | negative |
+| `momdiff` (85 month-over-month diffs) | 0.73477 | **-0.00023** | 0.91803 | -0.00002 | 0.23480 | negative |
+| `shape` (32 entropy/Gini/accel/exhaustion) | 0.73470 | **-0.00030** | 0.91791 | -0.00014 | 0.23478 | negative |
+
+Screening rule, registered before the runs: advance only if
+`ΔAUC ≥ +0.0008` **and** `Δ1-RMSE ≥ +0.0005`. No family reached it. `peerz` is
+the only positive arm — 40% of the AUC bar and 20% of the 1-RMSE bar — so
+Phases 2-4 (CatBoost screen, GPU retrain, blend gate) were **not** run; this
+saves ~2 h of CatBoost CPU that the negative evidence does not justify.
+
+The last unsearched external lever was then tested separately: the competitor's
+final regularization (`lambda_l1=5`, `lambda_l2=30`) sits outside our search
+space, which capped `reg_lambda` at 10. It is also clearly negative on the same
+LightGBM base — AUC 0.91754 / LL 0.23616 / 1-RMSE 0.73389 vs 0.91805 / 0.23449 /
+0.73500 (`outputs/metrics_r9_regstrong_lgb_f5_s42.json`).
+
+Interpretation:
+
+1. **The external "biggest wins" do not transfer to this base.** The
+   competitor's peer-relative lever moved them from AUC 0.896 to 0.900
+   (+0.004); the same lever moves us +0.0003. Their model was much weaker
+   (AUC 0.865 → 0.902 over the whole project), so their summary features were
+   carrying far less of the signal than ours.
+2. **Our matrix is already dense over the same information.** 1211 columns over
+   174 raw monthly values means the trees can already split on any month
+   directly; hand-built months-behind/peer z-scores add little once both are
+   available, which is exactly the pattern here (and the same reason the
+   raw-month exposure lever, their single biggest gain, was already covered).
+3. **AUC and LogLoss can improve while the board metric does not.** `peerz`
+   gained on both written metrics and still bought only +0.0001 of 1-RMSE. On
+   a 1-RMSE board, "better ranking" is not the same as "better score".
+
+Verdict: **closed**. No new member is trained and no submission is generated.
+`submission_blend_gpu_r3_cal.csv` and `submission_blend_gpu_r3_poly3.csv`
+remain the private slots, and `submission_blend_gpu_r3.csv` stays the public
+best at 0.737806961.
+
+Artifacts:
+- `code/fev5.py`, `code/round9_peer.py`, `code/round9_sweep.py`,
+  `code/test_round9_features.py`
+- `outputs/cv_r9_{i0,pz,rev,mom,shp}_lgb_f5_s42.npz`
+- `outputs/metrics_r9_{i0,pz,rev,mom,shp}_lgb_f5_s42.json`
+- `outputs/r9_sweep_lgb_f5_s42.json`, `outputs/r9_lgb_reg_strong.json`
+- `outputs/cv_r9_regstrong_lgb_f5_s42.npz`

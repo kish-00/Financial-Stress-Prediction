@@ -65,12 +65,15 @@ def main() -> int:
     # ---- 1. fixed column counts -------------------------------------------
     for fam, expected in fev5.EXPECTED_COUNT.items():
         if fam == "peerz":
-            assert len(fev5.peer_columns()) == expected, fam
+            assert len(fev5.new_columns("peerz")) == expected, fam
             continue
+        got = fev5.new_columns(fam)
+        assert len(got) == expected, f"{fam}: {len(got)} != {expected}"
+        # the declared count and the actual builder must agree
         probe = pd.DataFrame(1.0, index=[0], columns=fev5._MINIMAL_COLS)
         out = fev5.apply_family(probe, fam)
-        new = [c for c in out.columns if c not in fev5._MINIMAL_COLS]
-        assert len(new) == expected, f"{fam}: {len(new)} != {expected}"
+        assert sorted(c for c in out.columns
+                      if c not in fev5._MINIMAL_COLS) == sorted(got), fam
 
     # ---- 2. no label access anywhere in the module ------------------------
     src = Path(fev5.__file__).read_text()
