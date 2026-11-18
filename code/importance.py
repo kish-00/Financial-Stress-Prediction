@@ -3,6 +3,11 @@ Feature importance on the v3 feature set -> outputs/top_feats.json
 
 Used by family B6 (pairwise interactions of the strongest features).
 LightGBM is used because it exposes gain-based importances.
+
+WARNING: this list is *globally target-derived*.  If it is then used to add
+columns for a CV experiment, every validation row influenced feature selection.
+`code/round8_interactions.py` is the honest fold-local replacement; use this
+file only to reproduce the old global-selection experiments.
 """
 from __future__ import annotations
 
