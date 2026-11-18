@@ -2,11 +2,12 @@
 
 All files live under `outputs/`.
 
-> This manifest describes the **v1 baseline**. The current candidate is
-> `submission_v6blend.csv` at the repository root — see the *v5 — choosing
-> what to submit* section of `README.md`. Every current candidate is checked
-> with `python code/check_submission.py <file.csv>` before a submission slot
-> is spent on it.
+> This manifest describes the **v1 baseline**. The current private-slot
+> candidates are `submission_blend_gpu_r3_cal.csv` and
+> `submission_blend_gpu_r3_poly3.csv` at the repository root — see the
+> *Round 6* sections of `README.md` and `docs/TFM_MEMBERS.md`. Every current
+> candidate is checked with `python code/check_submission.py <file.csv>`
+> before a submission slot is spent on it.
 
 | File | Rows | Cols | Description |
 |---|---|---|---|
@@ -20,6 +21,7 @@ All files live under `outputs/`.
 | `metrics_<tag>.json` | — | — | Per-run metrics: score, logloss, AUC, per-fold detail, seeds. |
 | `ablation_log.json` | — | — | Paired-ablation decision log: one entry per feature family with its per-seed delta and verdict. |
 | `member_selection.json` | — | — | The member search result: selected members, simplex weights, and the validation scores of every contender. |
+| `combiner_eval_<tag>.json` | — | — | Round 7a combiner audit: per-seed calibrated 1-RMSE for `prob`/`logit`/`lin`, written-metric results, paired deltas versus `prob`, and the robust-rule selection counts. |
 
 ## Submission validation
 

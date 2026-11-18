@@ -428,3 +428,70 @@ smooth 4-parameter phenomenon.
 
 The members are recorded in `outputs_gpu_tfm/` and the kernel log in
 `outputs_gpu_tfm/zindi-round-6-tfm.log`.
+
+---
+
+## 9. Round 7a — recalibration-aware combiner selection
+
+The last unresolved local lever was the "richer combiner". One thing was
+blocking it: `code/blend_rmse.py` selected the combiner **before** calibration,
+even when the calibrated blend was the artefact that shipped.
+
+### What changed
+
+- `code/blend_rmse.py`
+  - `choose_combiner_for_pipeline()` separates raw selection from the pipeline
+    that actually ships.
+  - `--selection-stage calibrated` is now the default.
+  - `--selection-stage raw` preserves the old behaviour for A/B comparison.
+  - metrics now record the selection stage and every calibrated candidate.
+- `code/eval_combiners.py`
+  - reusable local harness for paired combiner evaluation.
+  - scores `prob`, `logit`, `lin` on identical outer folds, with optional GBM.
+  - reports the written metric and the robust-combiner selection counts.
+- `code/test_blend_selection.py`
+  - pins down calibrated selection, raw fallback, explicit override, and the
+    missing-scores guard.
+  - pins the real measured result: the tiny calibrated logit gain must not
+    bypass the default robust-combiner margin.
+
+### Result
+
+Members: `xgb_tuned_gpu_multi_s1337`, `cat_tuned_f10`,
+`cat_tuned_gpu_r3_c6000_s42`.
+
+| combiner | mean 1-RMSE | written metric | vs simplex |
+|---|---:|---:|---:|
+| `prob` + `poly3_mean` | 0.737238603 | 0.169923466 | control |
+| `logit` + `poly3_mean` | 0.737254153 | 0.169908545 | **+0.000015550** |
+| `lin` + `poly3_mean` | 0.737238291 | 0.169924318 | −0.000000312 |
+
+On the seven gate seeds, logit beats the calibrated simplex **7/7**
+(`+0.000014608` to `+0.000017583`).
+
+On 27 paired seeds — the same 7 gate seeds plus 20 fresh seeds
+(`1000–1019`) — logit still wins **27/27**, with mean gain
+**+0.000015291** and minimum **+0.000010276**. The `lin` unconstrained
+variant is a wash: 13/27 wins and mean **−0.000000123**.
+
+### Verdict
+
+The calibrated-pipeline selection bug is fixed, but the richer combiner is
+**not worth a submission change**:
+
+- the calibrated `logit` gain is real, highly consistent, and larger than the
+  pair-wise RMSE noise the nested harness can resolve;
+- it is **+0.000015**, not the **+0.00005** material-gain bar set before the
+  experiment;
+- the default robust-combiner rule therefore keeps `prob` on **27/27** seeds.
+
+**Recommendation:** retain
+`submission_blend_gpu_r3_cal.csv` and
+`submission_blend_gpu_r3_poly3.csv`.
+Treat the local combiner lever as **closed for practical purposes**: a future
+candidate must first clear the calibrated-stage consistency check and then
+reach the material-gain bar, not merely win a paired comparison.
+
+Artifacts:
+- `outputs/combiner_eval_round7a_gate.json`
+- `outputs/combiner_eval_round7a_gate_fresh20.json`

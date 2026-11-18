@@ -222,3 +222,28 @@ do not add a model: post-hoc recalibration (§ TFM_MEMBERS.md §7) and a richer
 combiner, both of which are free and local. `code/eval_new_members.py` encodes
 the acceptance rule for any future candidate, so a later round can falsify this
 closure cheaply rather than by burning a GPU week.
+
+## 10. Raw combiner selection before calibration (closed in round 7a)
+
+**Hypothesis:** selecting the combiner on the raw pipeline is enough because
+the calibration stage only projects the blend's own prediction back onto the
+label.
+
+The blend artefact is the *calibrated* pipeline, so the selection must be on
+the calibrated pipeline too. Round 7a fixed `code/blend_rmse.py` to do that and
+added `code/eval_combiners.py` for the paired comparison.
+
+Measured result on the incumbent members:
+
+| combiner | mean 1-RMSE | written metric | vs simplex |
+|---|---:|---:|---:|
+| `prob` + `poly3_mean` | 0.737238603 | 0.169923466 | control |
+| `logit` + `poly3_mean` | 0.737254153 | 0.169908545 | **+0.000015550** |
+| `lin` + `poly3_mean` | 0.737238291 | 0.169924318 | −0.000000312 |
+
+The calibrated logit gain is **27/27 on gate + 20 fresh seeds**, mean
+**+0.000015291**, but only about **+0.000015** — far below the +0.00005
+material bar. The default robust-combiner margin therefore keeps the simplex on
+27/27 seeds, and the private submissions are unchanged.
+
+Recorded in `outputs/combiner_eval_round7a_gate_fresh20.json`.

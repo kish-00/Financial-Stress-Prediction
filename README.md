@@ -14,7 +14,7 @@ mobile-money transaction history. Output is a probability per `ID`.
 | Train rows | 40,000 |
 | Test rows  | 30,000 |
 | Target rate | 15 % positive |
-| Metric (public) | `0.6 * LogLoss + 0.4 * (1 - ROC-AUC)` |
+| Metric (public) | `0.6 * LogLoss + 0.4 * (1 - ROC-AUC)` (written rule; live board reverse-engineered as `1 - RMSE` — see below) |
 | Per-row features | 184 raw columns, expanded to 707 engineered features |
 | Key constraint | Probabilities only — **no thresholding / rounding**; open-source libs only; max 10 submissions/day, 200 total |
 
@@ -743,6 +743,51 @@ insurance against the recenter stage's base-rate assumption, swap `_cal` for
 the incumbent `submission_blend_gpu_r3.csv` (already uploaded, public
 0.737806961, no assumptions) — that costs ~0.00006 of 1-RMSE and ~0.00033 of
 written metric, which is inside the noise.
+
+---
+
+# Round 7a — recalibration-aware combiner selection
+
+The last documented local lever was the “richer combiner.” The blocker was a
+selection-order bug: `code/blend_rmse.py` chose the combiner **before**
+calibration, even though the calibrated blend was what shipped.
+
+### Result
+
+On the same three incumbent members and the full calibrated pipeline:
+
+| combiner | mean 1-RMSE | written metric |
+|---|---:|---:|
+| `prob` + `poly3_mean` | 0.737238603 | 0.169923466 |
+| `logit` + `poly3_mean` | 0.737254153 | 0.169908545 |
+| `lin` + `poly3_mean` | 0.737238291 | 0.169924318 |
+
+Calibrated `logit` beats calibrated `prob` **7/7 gate seeds** and **27/27 with
+20 fresh seeds**, mean gain **+0.0000153**. It is also better on the written
+metric, but the gain is far below the **+0.00005** material bar and the robust
+combiner rule correctly keeps `prob` on 27/27 seeds.
+
+### Decision
+
+Keep `_cal` and `_poly3` as the private slots. The rich-combiner lever is
+closed for practical purposes: the selection-order bug is fixed and the winner
+is now evaluated as the pipeline that would actually ship, but no candidate
+reaches the material bar.
+
+Artifacts:
+- `outputs/combiner_eval_round7a_gate.json`
+- `outputs/combiner_eval_round7a_gate_fresh20.json`
+
+Runbook:
+
+```bash
+# reproduce the round-7a audit
+PYTHONWARNINGS=ignore .venv/bin/python code/eval_combiners.py \
+  --seeds 13 21 101 202 303 404 505 --fresh-seeds 20
+
+# regression-test the calibrated selector
+.venv/bin/python code/test_blend_selection.py
+```
 
 ---
 

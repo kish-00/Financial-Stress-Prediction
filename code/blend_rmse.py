@@ -27,6 +27,8 @@ Usage
     python code/blend_rmse.py --runs ... --tag final --write
     python code/blend_rmse.py --runs ... --tag final \
         --calibrate poly3_mean --write
+    python code/blend_rmse.py --runs ... --tag final \
+        --calibrate poly3_mean --selection-stage raw --write
 """
 from __future__ import annotations
 
@@ -193,7 +195,39 @@ def choose_combiner(results: dict, margin: float = 0.00015) -> str:
     higher is better.
     """
     order = ["prob", "logit", "lin", "gbm"]
-    return max(order, key=lambda n: results[n] - margin * order.index(n))
+    available = [name for name in order if name in results]
+    if not available:
+        raise ValueError("no combiner scores to compare")
+    return max(available,
+               key=lambda n: results[n] - margin * available.index(n))
+
+
+def choose_combiner_for_pipeline(calibrate: str, selection_stage: str,
+                                 raw_scores: dict[str, float],
+                                 calibrated_scores: dict[str, float] | None = None,
+                                 combiner: str = "auto",
+                                 margin: float = 0.00015) -> str:
+    """Choose the combiner that should ship for a whole pipeline, not just the base.
+
+    The shipped artefact is *not* the raw blend when a calibration stage is
+    selected: the calibrator changes the mapping from the members' predictions
+    to the labels, and its effect is combiner-dependent.  Selecting on the raw
+    scores can therefore ship the combiner that looked best before the stage
+    that is actually part of the model.
+
+    ``raw`` keeps the old behaviour for A/B tests.  ``calibrated`` is the
+    production default: choose the winner of the nested, calibrated pipeline.
+    """
+    if combiner != "auto":
+        return combiner
+    use_calibrated = calibrate != "none" and selection_stage == "calibrated"
+    if use_calibrated:
+        if calibrated_scores is None:
+            raise ValueError("calibrated selection asked for without scores")
+        calibrated_scores = {k: calibrated_scores[k] for k in
+                             ["prob", "logit", "lin", "gbm"] if k in calibrated_scores}
+        return choose_combiner(calibrated_scores, margin)
+    return choose_combiner(raw_scores, margin)
 
 
 # --------------------------------------------------------------------------- #
@@ -323,6 +357,11 @@ def main():
                     help="post-process the blend's predictions with a degree-3 "
                          "polynomial fitted on its OOF base; poly3_mean also "
                          "recenters to the training base rate")
+    ap.add_argument("--selection-stage", choices=["raw", "calibrated"],
+                    default="calibrated",
+                    help="choose the combiner on the raw pipeline (old "
+                         "behaviour) or on the full calibrated pipeline "
+                         "(production default)")
     args = ap.parse_args()
 
     _, _, y, _, _, _ = P.build_features(level=1)
@@ -356,11 +395,31 @@ def main():
         oof_by[name] = oof
         print(f"  {name:6s} nested 1-rmse={results[name]:.5f}")
 
-    if args.combiner != "auto":
-        best = args.combiner
+    # ---------------------------------------------------------------- choice
+    # If a calibration stage will ship, choose the combiner on the calibrated
+    # pipeline.  The calibration maps the combiner's base onto the label and
+    # changes its effect, so the raw winner is not necessarily the shipped
+    # winner.  `--selection-stage raw` keeps the old behaviour for comparison.
+    calibrated_scores = None
+    if (args.calibrate != "none" and args.selection_stage == "calibrated"
+            and args.combiner == "auto"):
+        calibrated_scores = {}
+        recenter = args.calibrate == "poly3_mean"
+        print("\ncalibrated candidate combiners (nested, what ships):")
+        for name in ["prob", "logit", "lin", "gbm"]:
+            oof = nested_calibrated_oof(Pm, y, 7, folds=args.folds,
+                                        recenter=recenter, combiner=name)
+            calibrated_scores[name] = P.lb_metric(y, oof)
+            print(f"  {name:6s} nested 1-rmse={calibrated_scores[name]:.5f}")
+
+    best = choose_combiner_for_pipeline(
+        args.calibrate, args.selection_stage, results, calibrated_scores,
+        combiner=args.combiner, margin=args.margin)
+    if calibrated_scores is not None:
+        print(f"\nbest combiner: {best} "
+              f"(raw {results[best]:.5f}, calibrated {calibrated_scores[best]:.5f})")
     else:
-        best = choose_combiner(results, args.margin)
-    print(f"\nbest combiner: {best} (1-rmse={results[best]:.5f})")
+        print(f"\nbest combiner: {best} (1-rmse={results[best]:.5f})")
 
     # refit the winner on all rows for the test prediction
     if best == "prob":
@@ -427,6 +486,8 @@ def main():
     (P.OUT_DIR / f"metrics_{args.tag}.json").write_text(json.dumps(
         {"tag": args.tag, "combiner": best, "runs": args.runs,
          "one_minus_rmse": results[best], "all": results,
+         "selection_stage": args.selection_stage,
+         "calibrated_candidate_scores": calibrated_scores,
          "calibrate": cal_info,
          "test_mean": float(test_pred.mean())}, indent=2))
 

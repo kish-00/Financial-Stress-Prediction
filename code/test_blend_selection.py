@@ -16,7 +16,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-from blend_rmse import choose_combiner
+from blend_rmse import choose_combiner, choose_combiner_for_pipeline
 
 MARGIN = 0.00015
 
@@ -76,6 +76,46 @@ def main() -> int:
           choose_combiner({"prob": 0.7368292, "logit": 0.7368277,
                            "lin": 0.7368669, "gbm": 0.7362138}, MARGIN),
           "prob")
+
+    # ------------------------------------------------------- pipeline selector
+    # The shipped artefact is the *calibrated* pipeline, so a combiner that
+    # wins only after calibration must win the production selection.  The old
+    # raw-selection bug hid exactly this case.
+    raw = {"prob": 0.73720, "logit": 0.73720, "lin": 0.73719, "gbm": 0.73660}
+    cal = {"prob": 0.73724, "logit": 0.73727, "lin": 0.73725, "gbm": 0.73695}
+    check("calibrated stage picks the calibrated winner",
+          choose_combiner_for_pipeline("poly3_mean", "calibrated",
+                                       raw, cal, margin=0.00001), "logit")
+    check("raw stage keeps the old raw decision",
+          choose_combiner_for_pipeline("poly3_mean", "raw",
+                                       raw, cal), "prob")
+
+    # The measured round-7a logit gain is real but below the complexity
+    # penalty, so the default margin must keep the robust simplex.  A visible
+    # calibrated win is not enough to move away from a robust combiner.
+    real_raw = {"prob": 0.7371897, "logit": 0.7371764,
+                "lin": 0.7371950, "gbm": 0.7365960}
+    real_cal = {"prob": 0.7372251, "logit": 0.7372408,
+                "lin": 0.7372250, "gbm": 0.7366}
+    check("tiny calibrated logit gain stays below the ship margin",
+          choose_combiner_for_pipeline("poly3_mean", "calibrated",
+                                       real_raw, real_cal), "prob")
+    check("no calibration keeps raw selection",
+          choose_combiner_for_pipeline("none", "calibrated",
+                                       raw, cal), "prob")
+    check("an explicit combiner bypasses selection",
+          choose_combiner_for_pipeline("poly3_mean", "calibrated",
+                                       raw, cal,
+                                       combiner="logit"), "logit")
+
+    try:
+        choose_combiner_for_pipeline("poly3_mean", "calibrated",
+                                     raw, None)
+    except ValueError:
+        print("  ok    missing calibrated scores raise")
+    else:
+        print("  FAIL  missing calibrated scores did not raise")
+        raise AssertionError("missing calibrated scores must raise")
 
     print("\nall selection-rule tests passed")
     return 0
