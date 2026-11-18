@@ -154,11 +154,26 @@ feature block (`outputs/round9_sweep_lgb_f5_s42.json`):
 | `shape` (32) | 0.73470 | **-0.00030** | 0.91791 | -0.00014 | 0.23478 | negative |
 
 Registered advance rule: `ΔAUC ≥ +0.0008` **and** `Δ1-RMSE ≥ +0.0005`. Nothing
-reached it, so the CatBoost screen, GPU retrain and blend gate (Phases 2-4) were
-not run. Separately, the one external lever outside our searched space — strong
+reached it. Separately, the one external lever outside our searched space — strong
 LGB regularization (`lambda_l1=5`, `lambda_l2=30`; our search capped
 `reg_lambda` at 10) — was also negative on the same base: 0.73389 1-RMSE /
 0.91754 AUC vs 0.73500 / 0.91805.
+
+Because `peerz` was the only positive arm, it was cross-checked on the
+incumbent's model family as well (CatBoost, the incumbents' params, paired
+against Round 8's CatBoost no-interaction control `r8_s42_i0`, which is the same
+recipe on the same v3 matrix):
+
+| model | baseline 1-RMSE | `peerz` | Δ1-RMSE | baseline AUC | `peerz` | ΔAUC |
+|---|---:|---:|---:|---:|---:|---:|
+| LightGBM (v3 params) | 0.73500 | 0.73510 | +0.00010 | 0.91805 | 0.91837 | +0.00032 |
+| CatBoost (`interact` GPU-refine params) | 0.73621 | 0.73626 | +0.00005 | 0.91916 | 0.91936 | +0.00020 |
+
+Same sign in both families: the peer-relative signal is **real but negligible**.
++0.0002 AUC converts to ≈ +0.00005 of 1-RMSE, i.e. **5% of the +0.001
+all-seven-seed ship gate** — so a full GPU retrain of the incumbent members
+could not be expected to clear it either. That closes Phase 3 and 4 rather than
+just skipping them.
 
 **Reading.** `peerz` is the only positive arm and it is far below the bar: its
 +0.004 AUC in the competitor's project is worth +0.0003 here, because their
@@ -172,8 +187,8 @@ cost without adding signal.
 
 Second seed (1337) was budgeted as the confirmation step. Because no config
 cleared the first-seed bar, that run was not spent. Recorded as closed in
-`docs/CLOSED_LEADS.md` §12. No submission was generated and both private-slot
-candidates are unchanged.
+`docs/CLOSED_LEADS.md` §12. No submission was generated; the private-slot
+candidates are unchanged and the decision on them is recorded in `README.md`.
 
 ---
 

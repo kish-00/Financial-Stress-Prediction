@@ -324,6 +324,24 @@ the only positive arm — 40% of the AUC bar and 20% of the 1-RMSE bar — so
 Phases 2-4 (CatBoost screen, GPU retrain, blend gate) were **not** run; this
 saves ~2 h of CatBoost CPU that the negative evidence does not justify.
 
+**CatBoost cross-check (run afterwards, because a positive arm still deserved
+the other model family).** The LightGBM baseline is not the incumbent's model,
+so `peerz` was repeated on CatBoost with the incumbents' params
+(`best_params_cat_v3_interact_gpu_refine.json`, 5-fold, seed 42). The paired
+baseline is Round 8's CatBoost no-interaction control, `r8_s42_i0`, which is
+the same recipe on the same v3 matrix:
+
+| model | baseline 1-RMSE | `peerz` 1-RMSE | Δ1-RMSE | baseline AUC | `peerz` AUC | ΔAUC |
+|---|---:|---:|---:|---:|---:|---:|
+| LightGBM (v3 params) | 0.73500 | 0.73510 | +0.00010 | 0.91805 | 0.91837 | +0.00032 |
+| CatBoost (`interact` GPU-refine) | 0.73621 | 0.73626 | +0.00005 | 0.91916 | 0.91936 | +0.00020 |
+
+The sign is the same in both families, so the peer-relative signal is **real but
+negligible**: +0.0002 AUC, which is worth ~+0.00005 of 1-RMSE. That is **5% of
+the +0.001 all-seven-seed ship gate**, so even a full GPU retrain of the
+incumbent members could not be expected to clear it. Phase 3 and 4 are therefore
+closed, not merely skipped.
+
 The last unsearched external lever was then tested separately: the competitor's
 final regularization (`lambda_l1=5`, `lambda_l2=30`) sits outside our search
 space, which capped `reg_lambda` at 10. It is also clearly negative on the same

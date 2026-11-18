@@ -853,3 +853,70 @@ another project cannot clone it. `colab/README.md` has the full runbook.
 [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/kish-00/Financial-Stress-Prediction/blob/v3/colab/run_colab.ipynb)
 
 Every job checkpoints its own `.npz` to Drive, so a session death costs at most one job; the tuned parameters are copied to Drive too, so a search is not thrown away.
+
+---
+
+# Round 9 — external feature levers (closed)
+
+Round 9 stopped adding model families and audited what the top solutions
+actually *do* that we do not (`RESEARCH.md` has the sources and the audit).
+The v3/1211 matrix was measured rather than assumed: it already contains all 182
+raw columns, EMA recency (`fam_recency`), drawdowns (`fam_shock`) and native
+categorical target encoding. It contains **zero** columns of three kinds —
+peer-relative z-scores, direction-reversal flags, and adjacent-month
+differences. Four families were built for those in `code/fev5.py`, each with its
+own contract tests (`code/test_round9_features.py`) and a fold-local runner
+(`code/round9_peer.py`) that fits the peer statistics on the fold's training
+rows only.
+
+| config | 1-RMSE | Δ1-RMSE | AUC | ΔAUC | CatBoost 1-RMSE | CatBoost ΔAUC | verdict |
+|---|---:|---:|---:|---:|---:|---:|---|
+| v3 baseline | 0.73500 / 0.73621 | — | 0.91805 / 0.91916 | — | — | — | — |
+| `peerz` (42 z-scores) | 0.73510 | +0.00010 | 0.91837 | +0.00032 | 0.73626 | +0.00020 | below bar |
+| `reversal` (9 flags) | 0.73467 | −0.00033 | 0.91789 | −0.00016 | — | — | negative |
+| `momdiff` (85 diffs) | 0.73477 | −0.00023 | 0.91803 | −0.00002 | — | — | negative |
+| `shape` (32 entropy/Gini/accel) | 0.73470 | −0.00030 | 0.91791 | −0.00014 | — | — | negative |
+
+LightGBM columns are 5-fold seed-42 runs from the fold-local runner; CatBoost
+columns pair `peerz` against Round 8's CatBoost no-interaction control, both on
+the incumbents' params. The registered advance rule was `ΔAUC ≥ +0.0008` and
+`Δ1-RMSE ≥ +0.0005`; nothing reached it.
+
+`peerz` is the only positive arm and it is the same sign in **both** model
+families, so it is a real signal — but a negligible one: +0.0002 AUC converts to
+≈ +0.00005 of 1-RMSE, which is 5% of the +0.001 all-seven-seed ship gate. A full
+GPU retrain of the incumbent members therefore could not be expected to clear
+it either, so Phase 3/4 are closed rather than merely skipped (`docs/
+CLOSED_LEADS.md` §12). The competitor's other final lever, strong LightGBM
+regularization (`lambda_l1=5`, `lambda_l2=30`, outside our searched
+`reg_lambda` cap of 10), was also negative.
+
+The reason the external gains do not transfer: their `+0.004 AUC` peer-relative
+win came from a much weaker model (0.865 → 0.902 over their whole project). Our
+1211 columns over 174 raw monthly values already express the same information,
+which is also why their single biggest lever — exposing all six raw months —
+was already covered.
+
+# Private-slot decision
+
+Both private candidates pass `code/check_submission.py` and were already
+downloaded back and compared byte-identical against the repo copies. The three
+board results are: `submission_blend_gpu_r3.csv` **0.737806961**,
+`submission_blend_gpu_r3_poly3.csv` **0.737930402**,
+`submission_blend_gpu_r3_cal.csv` **0.737074009**. Per Round 7a the public split
+is re-drawn per submission (resolution ≈ 0.0016), so **the seven-split nested CV
+is the arbiter, not the public numbers**:
+
+| candidate | nested 1-RMSE (7 gate seeds) | written metric 0.6·LL+0.4·AUC | mean pred | public |
+|---|---:|---:|---:|---:|
+| `submission_blend_gpu_r3_cal.csv` | **0.737239** | 0.506197 | 0.1503 | 0.737074009 |
+| `submission_blend_gpu_r3_poly3.csv` | 0.737223 | 0.506100 | 0.1532 | 0.737930402 |
+| `submission_blend_gpu_r3.csv` (incumbent) | 0.737187 | 0.506529 | 0.1527 | 0.737806961 |
+
+**Spend the slot on `submission_blend_gpu_r3_cal.csv`.** It is the only candidate
+that beats the incumbent on both arbiter metrics by more than the +0.00005
+material bar (+0.000052 on 1-RMSE), and its mean of 0.1503 is the closest to the
+0.15 base rate, which is the safest property to hold when the public split is
+re-drawn. Note for calibration: the expected gain over the already-submitted
+incumbent is ≈ +0.00005 of 1-RMSE — a real but small margin, not a decisive one,
+and the choice between `_cal` and `_poly3` (+0.000016) is inside noise.
