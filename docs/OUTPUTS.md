@@ -22,6 +22,11 @@ All files live under `outputs/`.
 | `ablation_log.json` | — | — | Paired-ablation decision log: one entry per feature family with its per-seed delta and verdict. |
 | `member_selection.json` | — | — | The member search result: selected members, simplex weights, and the validation scores of every contender. |
 | `combiner_eval_<tag>.json` | — | — | Round 7a combiner audit: per-seed calibrated 1-RMSE for `prob`/`logit`/`lin`, written-metric results, paired deltas versus `prob`, and the robust-rule selection counts. |
+| `cv_r8_<tag>.npz` | — | — | Round 8 fold-local interaction run: OOF and test predictions for one configuration (`i0` = no interactions, `i1` = `interact`, `i12`, `i123`). |
+| `metrics_r8_<tag>.json` | — | — | Round 8 per-run metrics, fold-local LightGBM selection iteration and the top-40 ranked columns used in every fold. |
+| `round8_config_<tag>.json` | — | — | Round 8 configuration and OOF metrics for one configuration. |
+| `round8_sweep_<tag>.json` | — | — | Round 8 paired sweep summary: all configs, OOF 1-RMSE, deltas versus the no-interaction and `interact` controls. |
+| `round8_sweep_<tag>.log` | — | — | Round 8 sweep stdout/stderr log. |
 
 ## Submission validation
 

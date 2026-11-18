@@ -1,0 +1,64 @@
+{
+  "base_tag": "r8_s42",
+  "model": "cat",
+  "folds": 5,
+  "seed": 42,
+  "top_k": 40,
+  "configs": {
+    "r8_s42_i0": {
+      "families": [],
+      "oof_1rmse": 0.7362052567928425,
+      "oof_logloss": 0.23240648397109534,
+      "oof_auc": 0.9191570441176471,
+      "n_splits": 5,
+      "seed": 42,
+      "delta_vs_baseline": 0.0,
+      "delta_vs_interact": 8.785410280887085e-05
+    },
+    "r8_s42_i1": {
+      "families": [
+        "interact"
+      ],
+      "oof_1rmse": 0.7361174026900337,
+      "oof_logloss": 0.23256662440316278,
+      "oof_auc": 0.9188324999999998,
+      "n_splits": 5,
+      "seed": 42,
+      "delta_vs_baseline": -8.785410280887085e-05,
+      "delta_vs_interact": 0.0
+    },
+    "r8_s42_i12": {
+      "families": [
+        "interact",
+        "interact2"
+      ],
+      "oof_1rmse": 0.7360353158585808,
+      "oof_logloss": 0.23265751233720247,
+      "oof_auc": 0.9186262303921569,
+      "n_splits": 5,
+      "seed": 42,
+      "delta_vs_baseline": -0.0001699409342617031,
+      "delta_vs_interact": -8.208683145283224e-05
+    },
+    "r8_s42_i123": {
+      "families": [
+        "interact",
+        "interact2",
+        "interact3"
+      ],
+      "oof_1rmse": 0.7361882429243778,
+      "oof_logloss": 0.23250428873438678,
+      "oof_auc": 0.9188782843137255,
+      "n_splits": 5,
+      "seed": 42,
+      "delta_vs_baseline": -1.7013868464754722e-05,
+      "delta_vs_interact": 7.084023434411613e-05
+    }
+  },
+  "seconds": 5945.4,
+  "selection": "fold_local_lightgbm_gain",
+  "delta_definitions": {
+    "delta_vs_baseline": "paired OOF minus the no-interaction control",
+    "delta_vs_interact": "paired OOF minus the `interact` control"
+  }
+}

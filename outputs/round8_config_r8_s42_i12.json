@@ -1,0 +1,29 @@
+{
+  "tag": "r8_s42_i12",
+  "families": [
+    "interact",
+    "interact2"
+  ],
+  "model": "cat",
+  "folds": 5,
+  "seed": 42,
+  "level": 3,
+  "top_k": 40,
+  "params": {
+    "learning_rate": 0.02931928431523721,
+    "depth": 4,
+    "l2_leaf_reg": 0.8925906895817046,
+    "random_strength": 2.1221129272286703,
+    "bagging_temperature": 0.8050827507016999,
+    "border_count": 254,
+    "rsm": 0.6600614897302165,
+    "one_hot_max_size": 16,
+    "boosting_type": "Plain",
+    "iterations": 2619
+  },
+  "selection": "fold_local_lightgbm_gain",
+  "output": "outputs",
+  "oof_1rmse": 0.7360353158585808,
+  "oof_logloss": 0.23265751233720247,
+  "oof_auc": 0.9186262303921569
+}

@@ -154,6 +154,11 @@ whether it worked, and did not.
   but **whether they stack with `interact` is untested** → that is round 5's
   `fam_sweep` job (`code/fam_sweep.py`).
 
+> **Superseded by Round 8 (below).** The experiment above used a global
+> target-derived feature-importance list.  When the interaction block is chosen
+> fold-locally, none of the interaction families improves the paired model, so
+> this is no longer a proven lever under an honest selection protocol.
+
 ## 9. Corrected target for the decorrelation lever (round 5's numbers were wrong)
 
 Round 5's GPU bet was sized against a target from a **leaky** residual-shrink
@@ -247,3 +252,44 @@ material bar. The default robust-combiner margin therefore keeps the simplex on
 27/27 seeds, and the private submissions are unchanged.
 
 Recorded in `outputs/combiner_eval_round7a_gate_fresh20.json`.
+
+## 11. Fold-local interaction-feature levers (closed in Round 8)
+
+Round 8 re-ran the interaction hypothesis without the global-selection leak.
+`code/round8_interactions.py` now ranks the interaction base columns with
+LightGBM **inside every outer-training fold**, then builds the interaction
+columns only from that fold-local list. `code/round8_sweep.py` runs the paired
+CatBoost sweep and emits `outputs/round8_sweep_r8_s42.json`.
+
+Paired result, CatBoost, 5-fold, seed 42, tuned `interact` GPU-refine params:
+
+| config | OOF 1-RMSE | vs no interactions | vs `interact` |
+|---|---:|---:|---:|
+| no interactions | **0.736205** | — | +0.000088 |
+| `interact` | 0.736117 | **-0.000088** | — |
+| `interact,interact2` | 0.736035 | **-0.000170** | -0.000082 |
+| `interact,interact2,interact3` | 0.736188 | **-0.000017** | +0.000071 |
+
+Interpretation:
+
+1. **Interactions do not help after honest fold-local selection.** The earlier
+   `interact` gain should be read as a global-selection artefact, not as a
+   transferable feature-family win.
+2. The stacking question is also closed: `interact2` lowers the pair score, and
+   the three-family stack is back at baseline within ~0.00002.
+3. The best local candidate is the no-interaction control, not an interaction
+   model. On the calibrated incumbent blend it is still only
+   **+0.000008** mean nested 1-RMSE — far below the +0.001 material bar —
+   and the interaction candidates are neutral-to-negative.
+
+Verdict: **do not ship**. `submission_blend_gpu_r3_cal.csv` and
+`submission_blend_gpu_r3_poly3.csv` remain the private slots.
+
+Artifacts:
+- `outputs/cv_r8_s42_i0.npz`
+- `outputs/cv_r8_s42_i1.npz`
+- `outputs/cv_r8_s42_i12.npz`
+- `outputs/cv_r8_s42_i123.npz`
+- `outputs/metrics_r8_s42_i*.json`
+- `outputs/round8_sweep_r8_s42.json`
+- `outputs/round8_sweep_r8_s42.log`

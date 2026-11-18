@@ -791,6 +791,45 @@ PYTHONWARNINGS=ignore .venv/bin/python code/eval_combiners.py \
 
 ---
 
+# Round 8 — fold-local interaction-feature sweep
+
+Round 8 tested the last documented local feature lever without the old global
+target-derived feature-selection leak. `code/round8_interactions.py` now chooses
+the interaction base columns with a LightGBM importance fit inside each
+outer-training fold, generates the interaction families from that fold-local
+list, and trains the main CatBoost model on the result.
+
+`code/round8_sweep.py` runs the paired configs with identical folds, seed 42,
+top-40 fold-local columns and the same tuned CatBoost parameters:
+
+| config | OOF 1-RMSE | vs no interactions | vs `interact` |
+|---|---:|---:|---:|
+| no interactions | **0.736205** | — | +0.000088 |
+| `interact` | 0.736117 | **-0.000088** | — |
+| `interact,interact2` | 0.736035 | **-0.000170** | -0.000082 |
+| `interact,interact2,interact3` | 0.736188 | **-0.000017** | +0.000071 |
+
+Against the calibrated incumbent blend, the best Round 8 member is still only
+**+0.000008** mean nested 1-RMSE — far below the +0.001 material bar — and the
+interaction members are neutral or worse. So the feature-interaction lever is
+closed for practical purposes, and the private-slot candidates remain
+`submission_blend_gpu_r3_cal.csv` and `submission_blend_gpu_r3_poly3.csv`.
+Full analysis and artifacts: `docs/CLOSED_LEADS.md` §11 and
+`outputs/round8_sweep_r8_s42.json`.
+
+Runbook:
+
+```bash
+# reproduce the corrected Round 8 paired sweep
+.venv/bin/python code/round8_sweep.py --folds 5 --seed 42 --model cat \
+    --top-k 40 --tag r8_s42
+
+# contract test for fold-local interaction generation
+.venv/bin/python code/test_round8_interactions.py
+```
+
+---
+
 # GPU models on Google Colab — see `colab/README.md`
 
 The dev box has 4 cores / 7 GB, so a tuned CatBoost 10-fold run takes three hours and XGBoost is 900 s per fold. The GPU models run on Colab:
