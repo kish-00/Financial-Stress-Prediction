@@ -32,6 +32,7 @@ import pipeline as P  # noqa: E402
 
 
 CONFIGS = [
+    [],
     ["interact"],
     ["interact", "interact2"],
     ["interact", "interact2", "interact3"],
@@ -39,6 +40,8 @@ CONFIGS = [
 
 
 def slug(families: list[str]) -> str:
+    if not families:
+        return "i0"
     return "i" + "".join(str(i + 1) for i, f in enumerate(
         ["interact", "interact2", "interact3"]) if f in families)
 
@@ -100,10 +103,13 @@ def main() -> int:
         print(f"  {tag}: 1-rmse={results[tag]['oof_1rmse']:.6f}",
               file=log, flush=True)
 
-    control_tag = f"{base_tag}_{slug(CONFIGS[0])}"
-    control = results[control_tag]["oof_1rmse"]
+    baseline_tag = f"{base_tag}_{slug(CONFIGS[0])}"
+    interact_tag = f"{base_tag}_{slug(CONFIGS[1])}"
+    baseline = results[baseline_tag]["oof_1rmse"]
+    interact = results[interact_tag]["oof_1rmse"]
     for tag, rec in results.items():
-        rec["delta_vs_control"] = rec["oof_1rmse"] - control
+        rec["delta_vs_baseline"] = rec["oof_1rmse"] - baseline
+        rec["delta_vs_interact"] = rec["oof_1rmse"] - interact
 
     summary = {
         "base_tag": base_tag,
@@ -114,6 +120,10 @@ def main() -> int:
         "configs": {tag: rec for tag, rec in results.items()},
         "seconds": round(time.time() - t0, 1),
         "selection": "fold_local_lightgbm_gain",
+        "delta_definitions": {
+            "delta_vs_baseline": "paired OOF minus the no-interaction control",
+            "delta_vs_interact": "paired OOF minus the `interact` control",
+        },
     }
     summary_path = out_dir / f"round8_sweep_{base_tag}.json"
     summary_path.write_text(json.dumps(summary, indent=2))
@@ -121,7 +131,8 @@ def main() -> int:
     print("\n=== paired summary ===", file=log, flush=True)
     for tag, rec in results.items():
         print(f"{tag:32s} 1-rmse={rec['oof_1rmse']:.6f} "
-              f"delta={rec['delta_vs_control']:+.6f}",
+              f"vs_i0={rec['delta_vs_baseline']:+.6f} "
+              f"vs_i1={rec['delta_vs_interact']:+.6f}",
               file=log, flush=True)
     print(f"  -> {summary_path}", file=log, flush=True)
     log.close()

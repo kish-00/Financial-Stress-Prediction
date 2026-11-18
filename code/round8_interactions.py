@@ -172,12 +172,19 @@ def select_top_features(X_tr_num: pd.DataFrame,
                         params: dict,
                         top_k: int,
                         selection_estimators: int,
-                        seed: int) -> tuple[list[str], int]:
+                        seed: int,
+                        cat_cols: list[str] | None = None
+                        ) -> tuple[list[str], int]:
     """Rank columns using only the fold's training rows.
 
     A small inner training holdout provides the importance model's validation
     signal.  The held-out CV rows are never used, so the selection is honest
     with respect to the OOF score the experiment is going to report.
+
+    Categorical columns are passed to LightGBM as categoricals, matching the
+    original global `code/importance.py` calculation.  Treating the code
+    columns as plain integers would systematically under-rank the strong
+    categorical cross-features and bias the interaction block.
     """
     idx = np.arange(len(X_tr_num))
     sel_tr, _ = train_test_split(
@@ -190,11 +197,17 @@ def select_top_features(X_tr_num: pd.DataFrame,
         verbose=-1,
         **params,
     )
+    fit_kwargs: dict = {}
+    if cat_cols:
+        cats = [c for c in cat_cols if c in X_tr_num.columns]
+        if cats:
+            fit_kwargs["categorical_feature"] = cats
     model.fit(
         X_tr_num.iloc[sel_tr], y_tr[sel_tr],
         eval_set=(X_tr_num.drop(X_tr_num.index[sel_tr]),
                   y_tr[np.setdiff1d(idx, sel_tr)]),
         callbacks=[early_stopping(100, verbose=False)],
+        **fit_kwargs,
     )
     gains = model.booster_.feature_importance(importance_type="gain")
     order = np.argsort(gains)[::-1]
@@ -280,24 +293,9 @@ def main() -> int:
         X_num = X.copy()
         X_num_test = X_test.copy()
 
-    selection_params = {
-        k: v for k, v in params.items()
-        if k in {
-            "learning_rate", "num_leaves", "min_child_samples", "subsample",
-            "colsample_bytree", "reg_alpha", "reg_lambda", "max_bin"
-        }
-    }
-    if args.model == "cat":
-        selection_params = {
-            "learning_rate": 0.03,
-            "num_leaves": 31,
-            "min_child_samples": 40,
-            "subsample": 0.8,
-            "colsample_bytree": 0.7,
-            "reg_alpha": 0.05,
-            "reg_lambda": 1.0,
-            "max_bin": 255,
-        }
+    selection_params = json.loads(
+        (P.OUT_DIR / "best_params_lgb_v3.json").read_text()
+    )
 
     print(f"=== {tag} ===", flush=True)
     print(f"families={families} model={args.model} folds={args.folds} "
@@ -318,6 +316,7 @@ def main() -> int:
             top_k=args.top_k,
             selection_estimators=args.selection_estimators,
             seed=args.seed + fold,
+            cat_cols=cat_cols,
         )
         all_rankings[fold] = ranked
 
