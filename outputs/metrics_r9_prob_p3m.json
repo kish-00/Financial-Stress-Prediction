@@ -1,0 +1,31 @@
+{
+  "tag": "r9_prob_p3m",
+  "combiner": "prob",
+  "runs": [
+    "xgb_tuned_gpu_multi_s1337",
+    "cat_tuned_f10",
+    "cat_tuned_gpu_r3_c6000_s42"
+  ],
+  "one_minus_rmse": 0.7371896731202934,
+  "all": {
+    "prob": 0.7371896731202934,
+    "logit": 0.7371764346274987,
+    "lin": 0.7371949648370069,
+    "gbm": 0.7365959748095099
+  },
+  "selection_stage": "calibrated",
+  "calibrated_candidate_scores": null,
+  "calibrate": {
+    "mode": "poly3_mean",
+    "poly": [
+      0.27800658281255614,
+      -0.36903963336722767,
+      1.1286135339780479,
+      -0.0055234571157883805
+    ],
+    "recenter": true,
+    "oof_one_minus_rmse": 0.7372285805233351,
+    "uncalibrated_one_minus_rmse": 0.7371896731202934
+  },
+  "test_mean": 0.15031659085942944
+}

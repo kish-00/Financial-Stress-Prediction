@@ -911,6 +911,7 @@ is the arbiter, not the public numbers**:
 |---|---:|---:|---:|---:|
 | `submission_blend_gpu_r3_cal.csv` | **0.737239** | 0.506197 | 0.1503 | 0.737074009 |
 | `submission_blend_gpu_r3_poly3.csv` | 0.737223 | 0.506100 | 0.1532 | 0.737930402 |
+| `submission_r9_logit_p3m.csv` | 0.737247 (this run) / 0.737254 (round 7a) | 0.169909 | 0.1504 | never submitted |
 | `submission_blend_gpu_r3.csv` (incumbent) | 0.737187 | 0.506529 | 0.1527 | 0.737806961 |
 
 **Spend the slot on `submission_blend_gpu_r3_cal.csv`.** It is the only candidate
@@ -919,4 +920,18 @@ material bar (+0.000052 on 1-RMSE), and its mean of 0.1503 is the closest to the
 0.15 base rate, which is the safest property to hold when the public split is
 re-drawn. Note for calibration: the expected gain over the already-submitted
 incumbent is ≈ +0.00005 of 1-RMSE — a real but small margin, not a decisive one,
-and the choice between `_cal` and `_poly3` (+0.000016) is inside noise.
+and the choice between `_cal`, `_poly3` and the logit variant (+0.000016 each
+way) is inside noise.
+
+A fresh run of the same nested protocol
+(`code/blend_rmse.py --combiner logit --calibrate poly3_mean`, artifacts
+`outputs/metrics_r9_prob_p3m.json` / `outputs/metrics_r9_logit_p3m.json`) gives
+`logit` **0.737247** > `prob`(`_cal`) **0.737229**, i.e. +0.000018, and the
+fresh `prob` run reproduces `_cal`'s calibrated test mean of 0.1503 and its
+1-RMSE to 0.00001 — so `_cal` is reproducible and the ordering is stable. This
+matches round 7a's finding that the calibrated `logit` combiner is *robustly*
+better than `prob` (7/7 gate seeds, 27/27 of 27 runs) but only by **+0.0000153
+mean**, which is below the +0.00005 material bar and is why the robust combiner
+rule still keeps `prob`. `submission_r9_logit_p3m.csv` (also passes
+`check_submission.py`, mean 0.1504) is the highest *mean* candidate generated so
+far and is an equally defensible upload; either file may be spent on the slot.
