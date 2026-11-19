@@ -1,0 +1,33 @@
+{
+  "tag": "r10_logit_p3m",
+  "combiner": "logit",
+  "runs": [
+    "xgb_tuned_gpu_multi_s1337",
+    "cat_tuned_f10",
+    "cat_tuned_gpu_r3_c6000_s42"
+  ],
+  "one_minus_rmse": 0.7371764346274987,
+  "all": {
+    "prob": 0.7371896731202934,
+    "logit": 0.7371764346274987,
+    "lin": 0.7371949648370069,
+    "gbm": 0.7365959748095099
+  },
+  "selection_stage": "calibrated",
+  "calibrated_candidate_scores": null,
+  "calibrate": {
+    "mode": "poly3_mean",
+    "poly": [
+      0.2937150354677443,
+      -0.3726306755063309,
+      1.1143020866375084,
+      -0.005785025009079093
+    ],
+    "recenter": true,
+    "eval_shift": "test",
+    "oof_one_minus_rmse": 0.737215098093267,
+    "legacy_oof_one_minus_rmse": 0.7372471502043194,
+    "uncalibrated_one_minus_rmse": 0.7371764346274987
+  },
+  "test_mean": 0.15037264696492955
+}

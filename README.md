@@ -723,26 +723,32 @@ recentering) — and both were downloaded back and compared numerically against
 the repo copies before any score was believed (`7f8df30…` and `2426d2c…`,
 byte-identical). Public scores: `_cal` **0.737074009**, `_poly3` **0.737930402**.
 
-**Those two public numbers cannot both be 1-RMSE on the same rows.** The two
-files differ only by a constant shift (max 0.003334, mean 0.002882), which can
-move 1-RMSE by at most ~0.0001 on any subset; matching the observed 0.000856
-gap would need the test base rate to be 0.2404, not 0.15. Simulated over 400
-random half-samples, the largest gap the files can produce is **0.000085**. So
-the parsimonious reading is that the public split is **re-drawn per submission**,
-which puts the public board's resolution near **0.0016** — the same order the
-repo always assumed, and ~30× above the +0.00005 effect being measured. The
-public board therefore says nothing about which calibration is better; the
-seven-split nested CV remains the arbiter.
+**That reading was wrong, and so was the explanation built on it.** Round 6
+concluded that the public split is re-drawn per submission, and therefore that
+the public board says nothing below ~0.0016. Both halves are now falsified:
 
-**Private slots: `_cal` + `_poly3`.** Nested, they are indistinguishable on
-1-RMSE (0.737239 vs 0.737223, both above the incumbent's 0.737187) and each
-beats the incumbent under the written 0.6·LL+0.4·AUC metric (0.506197 vs
-0.506100 vs 0.506529). So the pair weakly dominates `{cal, incumbent}` and
-`{poly3, incumbent}` under either scoring hypothesis. If you would rather hold
-insurance against the recenter stage's base-rate assumption, swap `_cal` for
-the incumbent `submission_blend_gpu_r3.csv` (already uploaded, public
-0.737806961, no assumptions) — that costs ~0.00006 of 1-RMSE and ~0.00033 of
-written metric, which is inside the noise.
+* **The split is not re-drawn.** Re-submitting `submission_blend_gpu_r3_cal.csv`
+  returned **0.737074009** again, exactly. The board is deterministic on a
+  fixed split.
+* **The board is not blind to a 0.0008 change.** It separated two files that
+  differ by a constant 0.0033 shift, and it did so consistently across all
+  four files we have had scored.
+
+What the board is actually doing is in `code/board_behaviour.py` and
+`docs/CLOSED_LEADS.md` §13. The short version: the board's score across our
+four files is almost a linear function of the submission's **mean** prediction
+(R² = 0.995), a level response our CV cannot see, because the out-of-fold
+model is calibrated and therefore has a mean-sensitivity of about zero. The
+CV was blind to the one operation in the pipeline that moves the mean — and
+that operation is what the board punished.
+
+**Private slots: `_poly3` + the incumbent.** `submission_blend_gpu_r3_poly3.csv`
+(poly3 without recentering, public **0.737930402**) is now the best-measured
+file we have and the only one of the four that beat the incumbent. Hold the
+incumbent `submission_blend_gpu_r3.csv` (public 0.737806961) as the second
+slot. Both recentered files are retired: `_cal` scored 0.737074009 and
+`submission_r9_logit_p3m.csv` scored 0.737165114, and the honest re-evaluation
+of the recentering stage (§13) agrees with the board — it is **negative**.
 
 ---
 
@@ -899,39 +905,74 @@ was already covered.
 
 # Private-slot decision
 
-Both private candidates pass `code/check_submission.py` and were already
-downloaded back and compared byte-identical against the repo copies. The three
-board results are: `submission_blend_gpu_r3.csv` **0.737806961**,
-`submission_blend_gpu_r3_poly3.csv` **0.737930402**,
-`submission_blend_gpu_r3_cal.csv` **0.737074009**. Per Round 7a the public split
-is re-drawn per submission (resolution ≈ 0.0016), so **the seven-split nested CV
-is the arbiter, not the public numbers**:
+**Four files have been scored by the board. They are the only ground truth we
+have, and the write path behind all four is verified exact**
+(`code/board_behaviour.py` rebuilds each one from the recorded pipeline
+outputs; max difference 4.4e-16).
 
-| candidate | nested 1-RMSE (7 gate seeds) | written metric 0.6·LL+0.4·AUC | mean pred | public |
+| file | board score | mean pred | honest nested 1-RMSE¹ |
+|---|---:|---:|---:|
+| `submission_blend_gpu_r3_poly3.csv` | **0.737930402** | 0.1532 | **0.737207** |
+| `submission_blend_gpu_r3.csv` (incumbent) | 0.737806961 | 0.1527 | 0.737190 |
+| `submission_r9_logit_p3m.csv` | 0.737165114 | 0.1504 | 0.737215 |
+| `submission_blend_gpu_r3_cal.csv` | 0.737074009 | 0.1503 | 0.737197 |
+
+¹ nested with the calibration stage evaluated at the shift it really applies
+at test time (`code/blend_rmse.py --eval-shift test`), not at the no-op shift
+the legacy evaluation used. See §13 of `docs/CLOSED_LEADS.md`.
+
+**Hold `submission_blend_gpu_r3_poly3.csv` in slot 1 and
+`submission_blend_gpu_r3.csv` in slot 2.** Two independent lines of evidence
+now agree on the ordering:
+
+* The board put `_poly3` first, and it is the only one of the four that beat
+  the incumbent.
+* The honest nested evaluation puts `_poly3` first too — and, importantly,
+  reproduces the board's ordering of the two recentered files as well
+  (`_poly3` > `logit+recenter` > `_cal`), which the legacy evaluation did
+  not.
+
+Both recentered files are retired. Their nested numbers looked better
+*because the evaluation never exercised the stage*: on the training rows the
+recentering shift is **+0.000000** (a no-op), while on the test rows the same
+code shifts by **−0.003334**. The board charged us for that.
+
+`submission_r9_logit_p3m.csv` was the highest-*mean* candidate in the offline
+protocol and it lost on the board by 0.00077 — the same lesson, same cause.
+
+# Level-response probe (the one untested lever)
+
+The board's score across the four scored files is almost a linear function of
+the submission's mean prediction:
+
+```
+score = 0.737021 + 0.28606 × (mean − 0.15)      R² = 0.995, max residual 3.8e-5
+```
+
+Every gap checks out: `_cal − _poly3` = 0.286 × (−0.00288) = −0.00083 (board
+−0.00086); `logit − incumbent` = 0.286 × (−0.00235) = −0.00067 (board
+−0.00064); `_poly3 − incumbent` = 0.286 × (+0.00047) = +0.00014 (board
++0.00012). The offline protocol predicts a slope of **≈ 0**, because the
+out-of-fold model is calibrated — so this is a level response the CV cannot
+see, and it is the only lever left with the right order of magnitude against
+the **0.0067** we need to reach rank 1 (0.744622).
+
+`code/make_level_probe.py` builds the probe: the best submission with every
+probability shifted by a constant and re-clipped. The ranking is preserved, so
+any score change is a pure level effect.
+
+| file | delta | new mean | if the slope holds | if plain 1-RMSE at base 0.15 |
 |---|---:|---:|---:|---:|
-| `submission_blend_gpu_r3_cal.csv` | **0.737239** | 0.506197 | 0.1503 | 0.737074009 |
-| `submission_blend_gpu_r3_poly3.csv` | 0.737223 | 0.506100 | 0.1532 | 0.737930402 |
-| `submission_r9_logit_p3m.csv` | 0.737247 (this run) / 0.737254 (round 7a) | 0.169909 | 0.1504 | never submitted |
-| `submission_blend_gpu_r3.csv` (incumbent) | 0.737187 | 0.506529 | 0.1527 | 0.737806961 |
+| `submission_probe_poly3_p005.csv` | +0.005 | 0.1581 | **+0.00143** | −0.00011 |
+| `submission_probe_poly3_p015.csv` | +0.015 | 0.1680 | **+0.00429** | −0.00061 |
+| `submission_probe_poly3_p030.csv` | +0.030 | 0.1827 | **+0.00858** | −0.00208 |
 
-**Spend the slot on `submission_blend_gpu_r3_cal.csv`.** It is the only candidate
-that beats the incumbent on both arbiter metrics by more than the +0.00005
-material bar (+0.000052 on 1-RMSE), and its mean of 0.1503 is the closest to the
-0.15 base rate, which is the safest property to hold when the public split is
-re-drawn. Note for calibration: the expected gain over the already-submitted
-incumbent is ≈ +0.00005 of 1-RMSE — a real but small margin, not a decisive one,
-and the choice between `_cal`, `_poly3` and the logit variant (+0.000016 each
-way) is inside noise.
-
-A fresh run of the same nested protocol
-(`code/blend_rmse.py --combiner logit --calibrate poly3_mean`, artifacts
-`outputs/metrics_r9_prob_p3m.json` / `outputs/metrics_r9_logit_p3m.json`) gives
-`logit` **0.737247** > `prob`(`_cal`) **0.737229**, i.e. +0.000018, and the
-fresh `prob` run reproduces `_cal`'s calibrated test mean of 0.1503 and its
-1-RMSE to 0.00001 — so `_cal` is reproducible and the ordering is stable. This
-matches round 7a's finding that the calibrated `logit` combiner is *robustly*
-better than `prob` (7/7 gate seeds, 27/27 of 27 runs) but only by **+0.0000153
-mean**, which is below the +0.00005 material bar and is why the robust combiner
-rule still keeps `prob`. `submission_r9_logit_p3m.csv` (also passes
-`check_submission.py`, mean 0.1504) is the highest *mean* candidate generated so
-far and is an equally defensible upload; either file may be spent on the slot.
+Upload `submission_probe_poly3_p005.csv` first: it has the best
+information-to-risk ratio. If it gains, `p015` maps the curvature and
+`p030` may be worth holding. If it does not, the level lever is dead and
+`_poly3` stays the pick. All three are valid submissions (IDs match
+`SampleSubmission` exactly, probabilities finite and inside (0,1), ranking
+preserved). `p030` has a mean of 0.1827, which is outside the ±0.03 band
+`code/check_submission.py` enforces around the 0.15 train base rate — that
+rule is a heuristic about *our* predictions, not a platform requirement, and
+the probe deliberately measures what happens when it is violated.

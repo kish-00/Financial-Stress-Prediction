@@ -174,16 +174,23 @@ def pool_load_tests() -> int:
 def artifact_tests() -> int:
     print("\nis_artifact:")
     cases = {
-        "cat_tuned_f10": False,     # real member
-        "hgb_v3_f10": False,        # real member
-        "blend_rmse": True,         # blend artefact
-        "v5blend": True,            # blend artefact
-        "final_rmse": True,         # final artefact
-        "smoke_cat_gpu": True,      # smoke test (regression)
-        "smoke_mlpgpu": True,       # smoke test (regression)
+        "cat_tuned_f10": (False, None),     # real member
+        "hgb_v3_f10": (False, None),        # real member
+        "blend_rmse": (True, None),         # blend artefact
+        "v5blend": (True, None),            # blend artefact
+        "final_rmse": (True, None),         # final artefact
+        "smoke_cat_gpu": (True, None),      # smoke test (regression)
+        "smoke_mlpgpu": (True, None),       # smoke test (regression)
+        # the source marker wins over the tag: `blend_rmse.py` writes
+        # `source="blend_rmse"`, and these tags look exactly like model runs
+        # but are blend outputs.  Round 10 caught one such artefact seeding the
+        # greedy selection, so the marker is pinned down here.
+        "r10_prob_p3m": (True, "blend_rmse"),
+        "blend_gpu_r3_poly3": (True, None),  # "blend" in the tag
     }
-    for tag, want in cases.items():
-        check(f'is_artifact("{tag}")', is_artifact(tag), want)
+    for tag, (want, source) in cases.items():
+        got = is_artifact(tag, source)
+        check(f'is_artifact("{tag}", source={source!r})', got, want)
     print("all artifact-filter tests passed")
     return 0
 

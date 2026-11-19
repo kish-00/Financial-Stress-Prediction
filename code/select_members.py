@@ -46,18 +46,36 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import blend_rmse as BR
 import pipeline as P
 
-# artefacts that are themselves blends (or smoke tests) - excluded by default
-ARTIFACTS = {"final_rmse", "blend_rmse", "blend_rmse_all", "blend_rmse_tmp",
-             "blend_v3", "blend_v3_3", "blend_v3_all", "final", "v5blend",
-             "blend_v3_3", "cv_blend_v3"}
+# artefacts that are themselves blends (or smoke tests) - excluded by default.
+# Most are caught by the "blend"-in-tag rule below; the rest are the round 6-10
+# blend outputs, which were named without it and predate the
+# `source="blend_rmse"` marker `blend_rmse.py` now writes into the npz.
+ARTIFACTS = {
+    "final_rmse", "blend_rmse", "blend_rmse_all", "blend_rmse_tmp",
+    "blend_v3", "blend_v3_3", "blend_v3_all", "final", "v5blend",
+    "cv_blend_v3",
+    # round 6-10 blend outputs - they out-score every single model (they are
+    # blends of three of them), so one in the pool makes the greedy search
+    # start from it and report the blend selected against itself.
+    "r9_logit_p3m", "r9_prob_p3m",
+    "r10_prob_p3", "r10_prob_p3m", "r10_logit_p3m",
+}
 
 
-def is_artifact(tag: str) -> bool:
+def is_artifact(tag: str, source: str | None = None) -> bool:
     """True for runs that are themselves combinations (or smoke tests).
 
     Blending a blend is allowed but is not what we are looking for here: the
     pool should hold *models*, so the search can say which models to combine.
+
+    `source` is the marker `blend_rmse.py` writes into the npz.  A blend output
+    always out-scores every single model, so letting one into the pool makes
+    the greedy search start from it and report the blend as the "best single
+    member" - the search then selects the blend against itself.  The tag-based
+    rules stay for the older artefacts that predate the marker.
     """
+    if source == "blend_rmse":
+        return True
     return (tag in ARTIFACTS or "blend" in tag or tag.startswith("final")
             or "smoke" in tag)
 
@@ -71,14 +89,26 @@ GATE_THRESHOLDS = {13: 0.73718, 21: 0.73718, 101: 0.73718, 202: 0.73719,
 
 
 def nested_prob_score(Pm: np.ndarray, y: np.ndarray, seed: int,
-                      folds: int = 5, calibrate: str = "none") -> float:
+                      folds: int = 5, calibrate: str = "none",
+                      Pt: np.ndarray | None = None,
+                      shift_mode: str = "test") -> float:
     """Nested CV score of the simplex blend: weights are never fitted on the
     rows they are scored on.  Higher is better (the metric is 1 - RMSE).
 
     ``calibrate`` adds the degree-3 recalibration on top of the simplex blend,
     judged with exactly the leak-free procedure the shipped artefact uses
     (``BR.nested_calibrated_oof``) - one implementation, so the gate cannot
-    drift from what ships."""
+    drift from what ships.
+
+    ``Pt`` is the members' *test* prediction matrix.  It is needed to judge the
+    calibration stage honestly: the stage's base-rate shift is a function of
+    the population it is applied to, so on the training rows it is a no-op
+    (+0.000000) while on the test rows it moves every probability.  Scoring the
+    stage with the training-row shift measures nothing.  With ``Pt`` the gate
+    is scored with the shift the stage really applies (round 10, see
+    ``docs/CLOSED_LEADS.md`` §13).  Without ``Pt`` the honest mode is not
+    available and the legacy no-op evaluation is used instead.
+    """
     if calibrate == "none":
         oof = np.zeros(len(y))
         skf = StratifiedKFold(n_splits=folds, shuffle=True, random_state=seed)
@@ -86,9 +116,11 @@ def nested_prob_score(Pm: np.ndarray, y: np.ndarray, seed: int,
             w = BR.fit_prob(Pm[tr], y[tr])
             oof[va] = BR.safe_clip(Pm[va] @ w)
         return P.lb_metric(y, oof)
+    if Pt is None:
+        shift_mode = "oof"
     return float(P.lb_metric(y, BR.nested_calibrated_oof(
-        Pm, y, seed, folds=folds,
-        recenter=(calibrate == "poly3_mean"))))
+        Pm, Pm if Pt is None else Pt, y, seed, folds=folds,
+        recenter=(calibrate == "poly3_mean"), shift_mode=shift_mode)))
 
 
 def load_pool(tags: list[str], exclude_artifacts: bool = True,
@@ -109,6 +141,8 @@ def load_pool(tags: list[str], exclude_artifacts: bool = True,
         found = sorted(p.stem[3:] for p in d.glob("cv_*.npz"))
         for t in found:
             if exclude_artifacts and is_artifact(t):
+                # the tag alone says it is a blend or a smoke test - skip
+                # without paying the cost of loading the file
                 continue
             if t in pool:
                 print(f"  (tag {t} already loaded from {P.OUT_DIR}, skipping {d})")
@@ -119,6 +153,10 @@ def load_pool(tags: list[str], exclude_artifacts: bool = True,
                 print(f"  (tag {t} missing oof/test keys, skipping)")
                 continue
             oof = z["oof"]
+            src = str(z["source"]) if "source" in z else None
+            if exclude_artifacts and is_artifact(t, src):
+                # the marker catches blend outputs whose tag looks like a model
+                continue
             if expected_oof_rows is not None and oof.shape[0] != expected_oof_rows:
                 print(f"  (tag {t} has {oof.shape[0]} oof rows, expected "
                       f"{expected_oof_rows}; skipping)")
@@ -150,6 +188,13 @@ def main() -> int:
                     help="judge every blend with the degree-3 recalibration "
                          "stage on top (poly3_mean also recenters to the "
                          "training base rate); this is what actually ships")
+    ap.add_argument("--eval-shift", choices=["test", "oof"], default="test",
+                    help="where the calibration stage's base-rate shift comes "
+                         "from when the stage is scored on OOF. 'test' (default) "
+                         "uses the shift the stage really applies to the test "
+                         "rows, which is the only way the stage is measured at "
+                         "all; 'oof' reproduces the legacy numbers, where the "
+                         "shift was +0.000000 and the stage was a no-op.")
     args = ap.parse_args()
 
     _, _, y, _, _, _ = P.build_features(level=1)
@@ -180,6 +225,13 @@ def main() -> int:
         if not tags:
             return np.empty((len(y), 0))
         return np.array([pool[t][0] for t in tags]).T
+
+    def test_matrix(tags: list[str]) -> np.ndarray:
+        """The same members' test predictions - needed to judge the
+        calibration stage at the shift it really applies (round 10)."""
+        if not tags:
+            return np.empty((0, 0))
+        return np.array([pool[t][1] for t in tags]).T
 
     # ---------------------------------------------------------------- greedy
     # the bar a blend has to clear is the best single member
@@ -227,7 +279,9 @@ def main() -> int:
                   calibrate: str = "none") -> float:
         if len(members) == 1:
             return solos[members[0]]
-        return nested_prob_score(matrix(members), y, seed, calibrate=calibrate)
+        return nested_prob_score(matrix(members), y, seed, calibrate=calibrate,
+                                 Pt=test_matrix(members),
+                                 shift_mode=args.eval_shift)
 
     print(f"\nvalidation on unseen outer splits {args.validate_seeds}:")
     rows = []

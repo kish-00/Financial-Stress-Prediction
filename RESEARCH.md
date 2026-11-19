@@ -5,8 +5,14 @@ feature matrix says about them, and the resulting experimental plan. Supersedes
 the November-14 note this file used to contain; the operational record of closed
 levers lives in `docs/CLOSED_LEADS.md` and the shipped-state story in `README.md`.
 
-**Board metric:** `1 - RMSE` (see `docs/METRIC_AND_PANEL.md`). Public-board
-resolution is ≈ 0.0016, so public deltas below that are noise.
+**Board metric:** `1 - RMSE` fits the board's *level* (see
+`docs/METRIC_AND_PANEL.md`), but round 10 showed it does not fit the board's
+*response*: across the four scored files the score is almost a linear function
+of the submission's mean prediction (R² = 0.995), a level sensitivity the
+offline protocol predicts to be ≈ 0. The old "public resolution ≈ 0.0016, so
+public deltas are noise" rule rested on a re-drawn-split theory that is now
+falsified — re-submitting a file reproduces its score exactly. See
+`docs/CLOSED_LEADS.md` §13 and `code/board_behaviour.py`.
 
 ---
 

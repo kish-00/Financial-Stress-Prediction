@@ -1,0 +1,29 @@
+{
+  "write_path_exact": {
+    "inc": true,
+    "poly3": true,
+    "cal": true,
+    "logit": true
+  },
+  "shifts": {
+    "poly3_oof_shift": 1.6653345369377348e-16,
+    "poly3_test_shift": -0.003333904623102818,
+    "logit_test_shift": -0.0034423453144976635
+  },
+  "mean_response": {
+    "intercept": 0.7370211100483728,
+    "slope": 0.28606030817943284,
+    "r2": 0.994960680484127,
+    "residuals": {
+      "inc": 6.024749633182225e-06,
+      "poly3": -5.764068443325776e-06,
+      "cal": -3.76651271879469e-05,
+      "logit": 3.7404445997313296e-05
+    }
+  },
+  "positive_rate_bound": {
+    "required_mean_y_d": -0.0006927640746904088,
+    "min_d": -0.0033339046231028457,
+    "positive_rate_at_least": 0.207793609298174
+  }
+}

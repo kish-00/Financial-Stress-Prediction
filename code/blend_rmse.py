@@ -267,28 +267,43 @@ def recenter_to_base_rate(p: np.ndarray, base_rate: float) -> np.ndarray:
 
 
 def _combiner_base(Pm: np.ndarray, Zm: np.ndarray, y: np.ndarray, rows,
-                   combiner: str) -> np.ndarray:
+                   combiner: str, Pt: np.ndarray | None = None,
+                   Zt: np.ndarray | None = None):
     """Base prediction of one combiner, fitted on `rows` and applied to all.
 
     The *inner* fold-local base for the calibrator is `[iva]` of a call with
     `rows=itr`, which never trained on those rows - that is what keeps the
     polynomial honest.
+
+    When `Pt`/`Zt` are supplied, the same combiner is also applied to the test
+    base and returned alongside.  That is what makes the recentering stage
+    measurable: the shift it applies is a function of the *test* population's
+    mean, so the OOF rows have to be shifted by the amount the stage will
+    really shift the test rows by (see `nested_calibrated_oof`).
     """
     if combiner == "logit":
         w, b = fit_logit(Zm[rows], y[rows])
-        return expit(Zm @ w + b)
-    if combiner == "gbm":
-        return fit_gbm(Zm[rows], y[rows]).predict(Zm)
-    if combiner == "lin":
+        val = expit(Zm @ w + b)
+        tst = None if Pt is None else expit(Zt @ w + b)
+    elif combiner == "gbm":
+        m = fit_gbm(Zm[rows], y[rows])
+        val = m.predict(Zm)
+        tst = None if Pt is None else m.predict(Zt)
+    elif combiner == "lin":
         w, b = fit_lin(Pm[rows], y[rows])
-        return Pm @ w + b
-    return Pm @ fit_prob(Pm[rows], y[rows])
+        val = Pm @ w + b
+        tst = None if Pt is None else Pt @ w + b
+    else:
+        w = fit_prob(Pm[rows], y[rows])
+        val = Pm @ w
+        tst = None if Pt is None else Pt @ w
+    return val, tst
 
 
-def nested_calibrated_oof(Pm: np.ndarray, y: np.ndarray, seed: int,
-                          folds: int = 5, inner_folds: int = 5,
-                          recenter: bool = True,
-                          combiner: str = "prob") -> np.ndarray:
+def nested_calibrated_oof(Pm: np.ndarray, Pt: np.ndarray, y: np.ndarray,
+                          seed: int, folds: int = 5, inner_folds: int = 5,
+                          recenter: bool = True, combiner: str = "prob",
+                          shift_mode: str = "test") -> np.ndarray:
     """Nested OOF of the *calibrated* blend - the number the gate must judge.
 
     Everything the calibrator sees is fitted inside the outer training fold:
@@ -296,29 +311,50 @@ def nested_calibrated_oof(Pm: np.ndarray, y: np.ndarray, seed: int,
       * the combiner's weights on the outer training rows
       * the polynomial on an inner CV of those rows, so its base is
         out-of-fold with respect to the weights too
-      * the base-rate shift is a constant taken from the training labels
+      * the base-rate shift
+
+    `shift_mode` decides where the base-rate shift comes from.  This is not a
+    detail: it is the whole difference between measuring the stage and
+    measuring nothing.
+
+    "oof"   legacy behaviour - the shift is computed on the fold's own
+            validation predictions.  On this project that shift is +0.000000,
+            because the training rows are already calibrated at 0.15, so the
+            stage is a no-op *in the evaluation*.  On the test rows the base
+            mean is 0.1533, so the same code shifts them by -0.0033.  The
+            gate was therefore scoring a stage that never ran.
+    "test"  honest behaviour - the shift is the one the stage will actually
+            apply to the test rows, `base_rate - mean(poly(base_test))`, and
+            the same shift is applied to the OOF rows before they are scored.
+            This is what the board sees.
 
     Only the base-rate constant comes from every training row, which is a
     scalar, not a fit.
     """
     y = np.asarray(y, dtype=float)
     base_rate = float(y.mean())
-    Zm = to_logit(Pm)
+    Zm, Zt = to_logit(Pm), to_logit(Pt)
     oof = np.zeros(len(y))
     skf = StratifiedKFold(n_splits=folds, shuffle=True, random_state=seed)
     for tr, va in skf.split(Pm, y):
-        base_val = _combiner_base(Pm, Zm, y, tr, combiner)[va]
+        base_val, base_test = _combiner_base(Pm, Zm, y, tr, combiner, Pt, Zt)
         base_fit = np.zeros(len(tr))
         iskf = StratifiedKFold(n_splits=inner_folds, shuffle=True,
                                 random_state=seed + 1)
         for itr, iva in iskf.split(Pm[tr], y[tr]):
-            base_fit[iva] = _combiner_base(Pm[tr], to_logit(Pm[tr]), y[tr],
-                                           itr, combiner)[iva]
+            bfit, _ = _combiner_base(Pm[tr], to_logit(Pm[tr]), y[tr],
+                                     itr, combiner)
+            base_fit[iva] = bfit[iva]
         coef = fit_poly_calibrator(base_fit, y[tr])
-        pv = apply_poly_calibrator(coef, base_val)
+        pv_val = apply_poly_calibrator(coef, base_val)[va]
         if recenter:
-            pv = recenter_to_base_rate(pv, base_rate)
-        oof[va] = safe_clip(pv)
+            if shift_mode == "test":
+                shift = base_rate - float(
+                    np.mean(apply_poly_calibrator(coef, base_test)))
+                pv_val = pv_val + shift
+            else:
+                pv_val = recenter_to_base_rate(pv_val, base_rate)
+        oof[va] = safe_clip(pv_val)
     return oof
 
 
@@ -362,6 +398,13 @@ def main():
                     help="choose the combiner on the raw pipeline (old "
                          "behaviour) or on the full calibrated pipeline "
                          "(production default)")
+    ap.add_argument("--eval-shift", choices=["test", "oof"], default="test",
+                    help="where the base-rate shift of the calibration stage "
+                         "comes from when it is scored on OOF. 'test' (default) "
+                         "uses the shift the stage really applies to the test "
+                         "rows, which is the only way the stage is measured at "
+                         "all; 'oof' reproduces the legacy numbers, where the "
+                         "shift was +0.000000 and the stage was a no-op.")
     args = ap.parse_args()
 
     _, _, y, _, _, _ = P.build_features(level=1)
@@ -407,8 +450,9 @@ def main():
         recenter = args.calibrate == "poly3_mean"
         print("\ncalibrated candidate combiners (nested, what ships):")
         for name in ["prob", "logit", "lin", "gbm"]:
-            oof = nested_calibrated_oof(Pm, y, 7, folds=args.folds,
-                                        recenter=recenter, combiner=name)
+            oof = nested_calibrated_oof(Pm, Pt, y, 7, folds=args.folds,
+                                        recenter=recenter, combiner=name,
+                                        shift_mode=args.eval_shift)
             calibrated_scores[name] = P.lb_metric(y, oof)
             print(f"  {name:6s} nested 1-rmse={calibrated_scores[name]:.5f}")
 
@@ -465,24 +509,46 @@ def main():
         coef, test_pred = calibrate_pair(base_oof, base_test, y,
                                          recenter=recenter)
         # the honest OOF for the member: nested, calibrated, same combiner
-        ship_oof = nested_calibrated_oof(Pm, y, 7, folds=args.folds,
-                                          recenter=recenter, combiner=best)
+        ship_oof = nested_calibrated_oof(Pm, Pt, y, 7, folds=args.folds,
+                                          recenter=recenter, combiner=best,
+                                          shift_mode=args.eval_shift)
+        legacy_oof = None
+        if args.eval_shift == "test":
+            # the legacy evaluation, kept for the record: it scored the stage
+            # with a +0.000000 shift, i.e. it measured nothing
+            legacy_oof = nested_calibrated_oof(Pm, Pt, y, 7, folds=args.folds,
+                                               recenter=recenter,
+                                               combiner=best,
+                                               shift_mode="oof")
         cal_info.update({
             "poly": [float(c) for c in coef],
             "recenter": recenter,
+            "eval_shift": args.eval_shift,
             "oof_one_minus_rmse": float(P.lb_metric(y, ship_oof)),
+            "legacy_oof_one_minus_rmse": (None if legacy_oof is None
+                                          else float(P.lb_metric(y, legacy_oof))),
             "uncalibrated_one_minus_rmse": results[best],
         })
         print(f"  calibrated ({args.calibrate}): recenter={recenter} "
               f"poly={np.round(coef, 6).tolist()}")
         print(f"  nested calibrated OOF 1-rmse={P.lb_metric(y, ship_oof):.6f} "
-              f"(combiner alone {results[best]:.6f})")
+              f"(combiner alone {results[best]:.6f}, shift={args.eval_shift})")
+        if legacy_oof is not None:
+            print(f"  legacy (shift=oof, no-op shift) 1-rmse="
+                  f"{P.lb_metric(y, legacy_oof):.6f}")
         print(f"  calibrated test mean={test_pred.mean():.4f}")
 
     # save the OOF of the combiner we actually ship - not the last one
     # evaluated, which was previously what landed in the npz and made the
     # artefact disagree with its own metrics file.
-    np.savez_compressed(P.OUT_DIR / f"cv_{args.tag}.npz", oof=ship_oof, test=test_pred)
+    #
+    # `source` marks the run as a *blend output*, not a model.  Without it the
+    # member-selection pool picks these up as if they were models: they score
+    # higher than any single model (they are combinations of them), so the
+    # greedy search starts from a blend and the "best single member" it reports
+    # is really the blend being selected against itself.
+    np.savez_compressed(P.OUT_DIR / f"cv_{args.tag}.npz", oof=ship_oof,
+                         test=test_pred, source=np.array("blend_rmse"))
     (P.OUT_DIR / f"metrics_{args.tag}.json").write_text(json.dumps(
         {"tag": args.tag, "combiner": best, "runs": args.runs,
          "one_minus_rmse": results[best], "all": results,

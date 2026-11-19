@@ -68,12 +68,26 @@ def parse_args():
                     help="also evaluate the flexible GBM combiner")
     ap.add_argument("--margin", type=float, default=BR.choose_combiner.__defaults__[0],
                     help="robust-combiner complexity penalty")
+    ap.add_argument("--eval-shift", choices=["test", "oof"], default="test",
+                    help="where the calibration stage's base-rate shift comes "
+                         "from when the stage is scored on OOF. 'test' (default) "
+                         "uses the shift the stage really applies to the test "
+                         "rows, which is the only way the stage is measured at "
+                         "all; 'oof' reproduces the legacy numbers, where the "
+                         "shift was +0.000000 and the stage was a no-op.")
     ap.add_argument("--out", default=None)
     return ap.parse_args()
 
 
-def load_member_matrix(members: list[str], directory: Path) -> np.ndarray:
-    oofs = []
+def load_member_matrix(members: list[str], directory: Path):
+    """The members' OOF and test prediction matrices.
+
+    The test matrix is needed to judge the calibration stage honestly: the
+    stage's base-rate shift is a function of the population it is applied to,
+    so it is a no-op on the training rows (+0.000000) while it moves every
+    probability on the test rows.  See ``docs/CLOSED_LEADS.md`` §13.
+    """
+    oofs, tests = [], []
     for tag in members:
         path = directory / f"cv_{tag}.npz"
         if not path.exists():
@@ -81,10 +95,15 @@ def load_member_matrix(members: list[str], directory: Path) -> np.ndarray:
         z = np.load(path)
         if "oof" not in z:
             raise ValueError(f"{path} has no `oof` array")
+        if "test" not in z:
+            raise ValueError(f"{path} has no `test` array")
         oofs.append(z["oof"])
+        tests.append(z["test"])
     if len({len(o) for o in oofs}) != 1:
         raise ValueError("member OOF arrays have different lengths")
-    return np.array(oofs).T
+    if len({len(t) for t in tests}) != 1:
+        raise ValueError("member test arrays have different lengths")
+    return np.array(oofs).T, np.array(tests).T
 
 
 def main() -> int:
@@ -94,7 +113,7 @@ def main() -> int:
         seeds += list(range(1000, 1000 + args.fresh_seeds))
 
     _, _, y, _, _, _ = P.build_features(level=1)
-    Pm = load_member_matrix(args.members, Path(args.dir))
+    Pm, Pt = load_member_matrix(args.members, Path(args.dir))
     if len(y) != Pm.shape[0]:
         raise ValueError(f"members have {Pm.shape[0]} rows, labels have {len(y)}")
 
@@ -115,12 +134,12 @@ def main() -> int:
                 skf = StratifiedKFold(n_splits=args.folds, shuffle=True,
                                       random_state=seed)
                 for tr, va in skf.split(Pm, y):
-                    oof[va] = BR._combiner_base(Pm, BR.to_logit(Pm), y, tr,
-                                               name)[va]
+                    base, _ = BR._combiner_base(Pm, BR.to_logit(Pm), y, tr, name)
+                    oof[va] = base[va]
             else:
                 oof = BR.nested_calibrated_oof(
-                    Pm, y, seed, folds=args.folds, inner_folds=args.inner_folds,
-                    recenter=recenter, combiner=name)
+                    Pm, Pt, y, seed, folds=args.folds, inner_folds=args.inner_folds,
+                    recenter=recenter, combiner=name, shift_mode=args.eval_shift)
             row["scores"][name] = P.lb_metric(y, oof)
             _, ll, auc = P.comp_metric(y, oof)
             row["written"][name] = {"score": 0.6 * ll + 0.4 * (1.0 - auc),
@@ -168,6 +187,7 @@ def main() -> int:
     result = {
         "members": args.members,
         "calibrate": args.calibrate,
+        "eval_shift": args.eval_shift,
         "folds": args.folds,
         "inner_folds": args.inner_folds,
         "margin": args.margin,

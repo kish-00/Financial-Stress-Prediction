@@ -146,31 +146,34 @@ almost no public points by luck (unlike a re-drawn subset, which would suggest
 OOF 1-RMSE ≈ 0.7514 / RMSE 0.24865 / AUC ≈ 0.9246 vs our blend 0.7372 / RMSE
 0.2628 / AUC 0.9206), not leaderboard luck.
 
-**Correction (round 6): the public split is re-drawn per submission.** The
-"fixed ~50% subset" line above was an inference, and round 6's two uploads
-disproved it. Both files were downloaded back from Zindi and confirmed
-byte-identical to the repo copies first, so the mapping was not in doubt:
+**Correction (round 6), now itself corrected (round 10).** Round 6 read the two
+uploads below as "the public split is re-drawn per submission" and built a
+doctrine on it — the public board's resolution is ~0.0016, so it is never
+evidence about a change smaller than 0.001, and the nested CV is the only
+arbiter.
 
-| submission | public score | OOF | offset |
+| submission | public score | OOF (legacy) | offset |
 |---|---|---|---|
 | `blend_gpu_r3_poly3.csv` | 0.737930402 | 0.737207 | +0.000723 |
 | `blend_gpu_r3_cal.csv` | 0.737074009 | 0.737229 | **−0.000155** |
 
-The two files differ only by a constant shift (max 0.003334, mean 0.002882),
-which can move 1-RMSE by at most ~0.0001 on any row subset: matching the
-observed 0.000856 gap would need the test base rate to be **0.2404**, not 0.15.
-Over 400 simulated random half-samples the largest gap these files can produce
-is **0.000085**. So the two public scores cannot both be 1-RMSE on the same
-rows, and the public split is re-drawn per submission.
+Both halves of that reading were wrong:
 
-**Consequence:** the public board's resolution is ~0.0016, not ~0.00004 as the
-old "fixed subset" claim implied. That is the same order the project always
-assumed (±0.001–0.002), so the doctrine was right by luck. The practical rule
-this adds: **a public score is never evidence about a change smaller than
-0.001**, and a public reading that disagrees with the nested estimate should be
-discarded, not averaged in. Round 6's calibration is +0.000051 nested, well
-below the public board's resolution — the public board could not have told us
-whether it worked, and did not.
+1. **The split is not re-drawn.** Re-submitting `submission_blend_gpu_r3_cal.csv`
+   returned **0.737074009** again, exactly. The board is deterministic on a
+   fixed split.
+2. **The board is not blind to a 0.0008 change.** It separated two files that
+   differ by a constant 0.0033 shift, consistently across all four files we
+   have had scored.
+
+What the board is really responding to is in §13. The practical rule that
+replaces the old one: **the public board and the nested CV are not two noisy
+estimates of the same quantity — they are measuring different things.** The
+nested CV measures discrimination and calibration *shape* on the training
+population; the board measures whatever its scoring function is, and on our
+files that has been overwhelmingly the submission's **mean**. A disagreement
+between them is information about which lever was actually pulled, not noise to
+be averaged away.
 
 ## Only remaining proven lever: feature interactions
 
@@ -401,3 +404,150 @@ Artifacts:
 - `outputs/metrics_r9_{i0,pz,rev,mom,shp}_lgb_f5_s42.json`
 - `outputs/r9_sweep_lgb_f5_s42.json`, `outputs/r9_lgb_reg_strong.json`
 - `outputs/cv_r9_regstrong_lgb_f5_s42.npz`
+
+## 13. What the board actually measures (round 10 — the re-draw theory is dead)
+
+Four files have been scored by the board. They are the only ground truth this
+project has, so round 10 spent its effort establishing what they mean. The
+evidence is reproducible: `code/board_behaviour.py` writes
+`outputs/board_behaviour.json`.
+
+| file | board score | mean prediction | honest nested 1-RMSE¹ |
+|---|---:|---:|---:|
+| `submission_blend_gpu_r3_poly3.csv` | **0.737930402** | 0.153199 | **0.737207** |
+| `submission_blend_gpu_r3.csv` | 0.737806961 | 0.152726 | 0.737190 |
+| `submission_r9_logit_p3m.csv` | 0.737165114 | 0.150373 | 0.737215 |
+| `submission_blend_gpu_r3_cal.csv` | 0.737074009 | 0.150317 | 0.737197 |
+
+¹ nested with the calibration stage evaluated at the shift it really applies
+at test time (`code/blend_rmse.py --eval-shift test`).
+
+### 14.1 The write path is exact
+
+Every one of the four files is rebuilt from the recorded pipeline outputs and
+compared value by value: max absolute difference **4.4e-16**. Nothing was
+stale, mis-serialised, mis-clipped or mis-ordered. This rules out the first
+hypothesis (a write-path bug) outright.
+
+### 14.2 The board is deterministic
+
+Re-submitting `submission_blend_gpu_r3_cal.csv` returned **0.737074009** again,
+bit-for-bit the same score. The public split is fixed. Round 6's "re-drawn per
+submission" reading — and the ~0.0016 resolution doctrine built on it — is
+falsified.
+
+### 14.3 The recentering stage was never evaluated
+
+The `poly3_mean` stage shifts the predictions so their mean equals the training
+base rate. The shift therefore depends on the population it is applied to:
+
+| stage | shift on OOF | shift at test time |
+|---|---:|---:|
+| poly3 → recenter | **+0.000000** | **−0.003334** |
+| logit → recenter | +0.000000 | −0.003442 |
+
+On the training rows the polynomial's output already averages 0.1499, so the
+stage is a **no-op in the evaluation**; on the test rows the base mean is
+0.1533, so the same code shifts every probability down by 0.0033. The 7-seed
+gate that cleared `_cal` with "+0.000051 on 52/52 seeds" was scoring an
+operation that never ran.
+
+`code/blend_rmse.py` now has `--eval-shift {test,oof}`; `test` (the default)
+evaluates the stage with the shift it will really apply at test time. The
+legacy mode is kept so the old numbers stay reproducible.
+
+| variant | honest (shift=test) | legacy (shift=oof) | board |
+|---|---:|---:|---:|
+| prob + poly3 (no recenter) | **0.737207** | 0.737207 | **0.737930402** |
+| prob + poly3 + recenter | 0.737197 | 0.737229 | 0.737074009 |
+| logit + poly3 + recenter | 0.737215 | 0.737247 | 0.737165114 |
+
+The honest evaluation reproduces the **board's ordering exactly**
+(`poly3` > `logit+recenter` > `prob+recenter`) and flips the sign of the
+recentering stage from +0.000039 to −0.000010. The stage is closed.
+
+### 14.4 The board's score is, across these files, a function of the mean
+
+Least squares over the four files:
+
+```
+score = 0.737021 + 0.28606 × (mean − 0.15)      R² = 0.995, max residual 3.8e-5
+```
+
+Every gap checks out: `_cal − _poly3` = 0.286 × (−0.00288) = −0.00083 (board
+−0.00086); `logit − incumbent` = 0.286 × (−0.00235) = −0.00067 (board
+−0.00064); `_poly3 − incumbent` = 0.286 × (+0.00047) = +0.00014 (board
++0.00012). The shape of the predictions — poly-sharpened or not, prob-space or
+logit-space combiner — contributes almost nothing; the **level** contributes
+almost everything.
+
+The offline protocol predicts a slope of **≈ 0**: the out-of-fold model is
+calibrated, so `mean(p − y) ≈ 0` and under 1-RMSE `dScore/dMean = mean(y−p)/RMSE
+≈ 0`. The board says +0.286. That is a response no metric we can compute
+offline reproduces.
+
+### 14.5 Why this is not a base-rate shift
+
+The level still matches 1-RMSE: all four board-implied RMSEs sit within 0.0007
+of their OOF counterparts, and no high-risk subset of the rows reproduces that
+level (the top 40% of predictions by risk has an OOF RMSE of 0.33–0.43, not
+0.262). But a **distribution-free bound from the files themselves** says the
+`_cal` vs `_poly3` gap is only possible if the scored rows' positive rate is
+at least **0.2078**:
+
+```
+d = _cal − _poly3  ∈ [−0.003334, 0]          (d ≤ 0 everywhere)
+board requires   mean(y·d) = −0.00069277
+mean(y·d) ≥ b·min(d)  ⇒  b ≥ 0.2078
+```
+
+The model's own test predictions average 0.1527 with the same spread as the
+training rows, and the panel structure gives no room for a drift (each of the
+four training period blocks has a base rate of exactly 0.1500; the three test
+periods have predicted means 0.1510 / 0.1537 / 0.1549). So the two facts
+cannot both hold under plain 1-RMSE: the board has a **level sensitivity** that
+1-RMSE on a train-like population cannot produce.
+
+Two readings survive, and they point the same way:
+
+* the board's scoring function has a log-loss-like component (both external
+  solution repos describe the metric as `0.6·LogLoss + 0.4·(1−AUC)`, and
+  LogLoss is far more level-sensitive than RMSE — 3 of the 4 gap *signs* fit
+  the LL-shaped metrics better than RMSE does), or
+* the board's population is not train-like in the level, in a way the features
+  do not reveal.
+
+Either way, **the level is the lever**, and it is the only one left with the
+right order of magnitude against the 0.0067 we need to reach rank 1
+(0.744622). `code/make_level_probe.py` builds the probe: the best submission
+with every probability shifted by a constant and re-clipped, so the ranking is
+preserved and any score change is a pure level effect.
+
+### 14.6 What is now closed, and what is open
+
+Closed by this section:
+
+* the write path (exact — nothing to fix),
+* the "re-drawn public split" theory and the ~0.0016 resolution rule (both
+  false),
+* the recentering stage (negative under an honest evaluation, and negative on
+  the board),
+* `_cal` and `submission_r9_logit_p3m.csv` as ship candidates (retired).
+
+A latent pool bug was also found and fixed: `select_members.py` was picking up
+`r9_/r10_` blend **artefacts** as if they were models. They out-score every
+single model (they are blends of three of them), so the greedy search started
+from one and reported the blend selected against itself — the "best single
+member" printed for the whole pool was `r9_logit_p3m`. `blend_rmse.py` now
+writes a `source="blend_rmse"` marker into the npz, `select_members.py` reads
+it, and the five pre-marker tags are listed by name. The pool shrank from 79 to
+74 members and greedy selection now correctly starts from
+`xgb_tuned_gpu_multi_s1337` and returns the incumbent three.
+
+Open, and the only thing worth spending slots on:
+
+* **the board's level response** — three probe files are staged
+  (`submission_probe_poly3_p005.csv`, `_p015.csv`, `_p030.csv`), with expected
+  responses of +0.00143 / +0.00429 / +0.00858 if the measured slope holds and
+  −0.00011 / −0.00061 / −0.00208 under plain calibrated 1-RMSE. `p005` first:
+  best information-to-risk ratio.

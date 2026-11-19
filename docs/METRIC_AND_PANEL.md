@@ -37,6 +37,28 @@ the same OOF predictions:
 over fold models, so their RMSE is slightly better than the single-model OOF
 predictions it is compared against.
 
+> **Correction (round 10).** The metric identification is still the best
+> explanation of the board's *level* — all four files the board has scored
+> have board-implied RMSEs within 0.0007 of their OOF counterparts, and no
+> high-risk subset of the rows reproduces that level. But it does **not**
+> explain the board's *response*. Across the four scored files the score is
+> almost a linear function of the submission's mean prediction
+> (`score = 0.737021 + 0.28606 × (mean − 0.15)`, R² = 0.995), while 1-RMSE on
+> a train-like population predicts a slope of ≈ 0 there. A distribution-free
+> bound derived from the files themselves says the observed gap requires the
+> scored rows' positive rate to be ≥ 0.2078, which the model's own test
+> predictions (mean 0.1527, same spread as training) contradict. So the board
+> has a level sensitivity that plain 1-RMSE cannot produce, and the metric
+> question is reopened in that narrow form. See `docs/CLOSED_LEADS.md` §13 and
+> `code/board_behaviour.py`.
+>
+> The identification above also rests on a **single** board point, and on
+> candidates that were all close to 1-RMSE in value. Both external solution
+> repos describe the competition metric as `0.6·LogLoss + 0.4·(1−ROC-AUC)`,
+> which is far more sensitive to the prediction *level* than RMSE is, and
+> whose gap signs fit three of our four observed board gaps better than
+> 1-RMSE does.
+
 Consequences, all of which change the modelling:
 
 * The right offline target is `P.lb_metric` (`1 - RMSE`), now reported by

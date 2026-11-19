@@ -280,15 +280,22 @@ The two new files differ only by a constant shift (max 0.003334, mean
 0.002882). That shift can move 1-RMSE by at most ~0.0001 on any row subset —
 matching the observed 0.000856 gap would need a test base rate of **0.2404**,
 not 0.15, and over 400 simulated random half-samples the largest gap the files
-can produce is **0.000085**. So the public split is **re-drawn per submission**
-(`docs/CLOSED_LEADS.md` §8), the public board's resolution is ~0.0016, and it
-cannot arbitrate a +0.000051 effect. The nested CV decides, as the doctrine
-always said.
+can produce is **0.000085**.
 
-**Private slots: `_cal` + `_poly3`** — indistinguishable on 1-RMSE
-(0.737239 vs 0.737223, both above the incumbent), and each better than the
-incumbent under the written metric (0.506197 / 0.506100 vs 0.506529), so the
-pair weakly dominates the incumbent under either scoring hypothesis.
+> **Corrected in round 10.** The conclusion drawn here — that the public split
+> is re-drawn per submission, so the board's resolution is ~0.0016 and it
+> cannot arbitrate a +0.000051 effect — is **false**. Re-submitting a file
+> reproduces its score exactly, so the split is fixed. The board did
+> arbitrate the +0.000051 effect, and it ruled against the recentering stage:
+> the stage's shift is +0.000000 on the training rows (a no-op, so the gate
+> never measured it) and −0.003334 on the test rows. The board's score across
+> all four scored files is almost a linear function of the submission's mean
+> prediction (R² = 0.995). See `docs/CLOSED_LEADS.md` §13.
+
+**Private slots (as decided in round 10): `_poly3` + the incumbent** — not
+`_cal` + `_poly3`. `_poly3` is the best-measured file on the board
+(0.737930402) and the only one of the four that beat the incumbent; `_cal`
+scored 0.737074009 and its stage is negative once it is actually evaluated.
 
 ### Why `v6blend` drops out
 
