@@ -71,6 +71,31 @@ handles every raw column generically. No unused-column gap.
 the problem, not their objective (see §9 for the reason). The miscalibration
 statement below was scope-limited and is now superseded.
 
+**Is it really not the objective?** §5 as originally written said the *members*
+are the problem, not their objective. That can be tested cleanly, because
+`lgb_v3` (log-loss) and `lgbreg_v3` (squared-error) are the same recipe — v3
+features, 5 folds, seed 42, identical default params, differing only in
+`objective` (see `lgb_reg_fp` in `code/models.py`):
+
+| LightGBM, paired | OOF 1-RMSE | OOF AUC |
+|---|---:|---:|
+| log-loss (`lgb_v3`) | **0.733814** | 0.91681 |
+| squared-error (`lgbreg_v3`) | 0.733670 | 0.91582 |
+| delta | **-0.000144** | -0.00098 |
+
+So the naive squared-error head is *also* worse as an objective, not merely
+under-tuned: minimising MSE on a 15%-positive target pulls the prediction toward
+the base rate and loses resolution, which costs more on the discriminative term
+than the calibration term gains. The remaining pairs (`hgbreg_v3` 0.732927 vs
+`hgb_v3_f10` 0.733607; `catreg_v3` 0.734074 vs the *tuned* `cat_tuned_f10`
+0.736445) point the same way but are confounded by fold count / tuning, so only
+the LightGBM pair should be read as a measurement.
+
+This is why the ship path fits the metric the way Round 7a does it: keep the
+log-loss model for ranking, then map its output with a squared-error-fitted
+post-hoc transform on the blend's own out-of-fold base (`prob`/`logit` +
+`poly3_mean`), rather than switching the member's loss.
+
 > **Superseded by round 6 (§7 of `docs/TFM_MEMBERS.md`).** The original note
 > here read "miscalibration is not the bottleneck; nested temperature scaling
 > changes score by +0.00005". That +0.00005 is the same size as the gain that
