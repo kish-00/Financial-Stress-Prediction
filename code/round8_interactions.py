@@ -18,6 +18,14 @@ each fold:
 4. the main model trains on those fold-local columns and scores the held-out
    rows
 
+Metric note (round 11)
+----------------------
+Round 8's conclusion was drawn on 1-RMSE, which the round-11 level probes
+falsify as the board metric.  The board is 0.6*LogLoss + 0.4*(1-ROC-AUC).
+This runner records BOTH per fold and for the pooled OOF (`score` is the board
+metric, `lb` is the legacy 1-RMSE), so the lead can be re-measured under the
+true objective without re-running anything.
+
 Usage
 -----
     python code/round8_interactions.py --families interact --model cat \

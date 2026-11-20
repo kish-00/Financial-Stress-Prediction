@@ -1,10 +1,16 @@
 """
-Blend models by directly minimising the leaderboard metric (1 - RMSE).
+Blend models by directly minimising the board metric.
 
-The public board is reproduced almost exactly by `1 - RMSE` on OOF
-predictions, so model combination should minimise squared error too.  The
-existing `blend.py` fits a *logistic* stack, which optimises logloss and is
-therefore mis-specified here.
+The board metric is the competition's multi-metric rule, Log Loss (60%) +
+ROC-AUC (40%) (`P.comp_metric`), consumed by the selection code as
+`P.board_score` = -comp_metric so that HIGHER is better everywhere.  Rounds
+4-10 selected on `1 - RMSE`, which the round-11 level probes falsify -- see
+`P.lb_metric` and `code/test_board_metric.py`.
+
+The combiners' *weights* are still fitted by least squares: this module only
+changes what it selects on.  A log-loss-fitted logistic stack on the member
+logits is the natural next candidate under the board metric and is added as
+`fit_logit_stack` (combiner name `stack`) once it has been gated.
 
 Three combiners are compared, each scored with an outer 5-fold split so the
 number reported is honest (the weights are never fitted on the row they are
@@ -51,8 +57,11 @@ import pipeline as P
 def safe_clip(p, eps=5e-4):
     """Keep every prediction strictly inside (0, 1).
 
-    Under 1-RMSE the clip is free, and it removes the one failure mode that
-    would be catastrophic if the board metric were log-like for any row.
+    Log loss is unbounded at 0 and 1, so a confident wrong prediction costs
+    -log(eps) nats; the clip bounds that worst case.  The default (5e-4) is
+    what rounds 4-10 shipped and is what makes the recorded artefacts
+    reproducible -- re-tuning it under the board metric is a separate,
+    gated change, not a silent edit here.
     """
     return np.clip(np.asarray(p, dtype=float), eps, 1.0 - eps)
 
@@ -69,7 +78,7 @@ def load_runs(tags, out_dir=None):
         z = np.load(out_dir / f"cv_{t}.npz")
         oofs.append(z["oof"])
         tests.append(z["test"])
-        print(f"  {t:18s} 1-rmse={P.lb_metric(_Y, z['oof']):.5f}")
+        print(f"  {t:18s} board_score={P.board_score(_Y, z['oof']):.5f}")
     return np.array(oofs), np.array(tests)
 
 
@@ -171,11 +180,11 @@ def fit_gbm(Z, y, seed: int = 42):
     return model
 
 
-def choose_combiner(results: dict, margin: float = 0.00015) -> str:
+def choose_combiner(results: dict, margin: float = 0.003) -> str:
     """Pick the combiner to ship, given its nested OOF scores.
 
-    The board metric is 1-RMSE, so *higher is better*.  The combiners are
-    ordered by how robust they are:
+    Scores are ``P.board_score`` = -comp_metric, so *higher is better*.  The
+    combiners are ordered by how robust they are:
 
         prob  simplex weights in probability space - non-negative, no bias,
               cannot invert a model or push a probability out of range
@@ -190,8 +199,14 @@ def choose_combiner(results: dict, margin: float = 0.00015) -> str:
     ``gbm`` (three steps from ``prob``) has to win by more than
     ``3 * margin``.
 
+    The default margin was rescaled when the objective was reversed: 0.00015
+    was the paired noise of the legacy 1-RMSE score, and board_score reacts
+    to the same pipeline differences roughly 20x more strongly (the shipped
+    poly3 stage moves 1-RMSE by 1.7e-5 and board_score by 3.7e-4), so 0.003
+    is the same *intent* on the new scale.
+
     The comparison must be a *maximum* of ``score - penalty``: minimising it
-    would reward the worst-scoring combiner, because the metric is one where
+    would reward the worst-scoring combiner, because the score is one where
     higher is better.
     """
     order = ["prob", "logit", "lin", "gbm"]
@@ -206,7 +221,7 @@ def choose_combiner_for_pipeline(calibrate: str, selection_stage: str,
                                  raw_scores: dict[str, float],
                                  calibrated_scores: dict[str, float] | None = None,
                                  combiner: str = "auto",
-                                 margin: float = 0.00015) -> str:
+                                 margin: float = 0.003) -> str:
     """Choose the combiner that should ship for a whole pipeline, not just the base.
 
     The shipped artefact is *not* the raw blend when a calibration stage is
@@ -434,9 +449,9 @@ def main():
             else:
                 m = fit_gbm(Zm[tr], y[tr])
                 oof[va] = safe_clip(m.predict(Zm[va]))
-        results[name] = P.lb_metric(y, oof)
+        results[name] = P.board_score(y, oof)
         oof_by[name] = oof
-        print(f"  {name:6s} nested 1-rmse={results[name]:.5f}")
+        print(f"  {name:6s} nested board_score={results[name]:.5f}")
 
     # ---------------------------------------------------------------- choice
     # If a calibration stage will ship, choose the combiner on the calibrated
@@ -453,8 +468,8 @@ def main():
             oof = nested_calibrated_oof(Pm, Pt, y, 7, folds=args.folds,
                                         recenter=recenter, combiner=name,
                                         shift_mode=args.eval_shift)
-            calibrated_scores[name] = P.lb_metric(y, oof)
-            print(f"  {name:6s} nested 1-rmse={calibrated_scores[name]:.5f}")
+            calibrated_scores[name] = P.board_score(y, oof)
+            print(f"  {name:6s} nested board_score={calibrated_scores[name]:.5f}")
 
     best = choose_combiner_for_pipeline(
         args.calibrate, args.selection_stage, results, calibrated_scores,
@@ -463,7 +478,7 @@ def main():
         print(f"\nbest combiner: {best} "
               f"(raw {results[best]:.5f}, calibrated {calibrated_scores[best]:.5f})")
     else:
-        print(f"\nbest combiner: {best} (1-rmse={results[best]:.5f})")
+        print(f"\nbest combiner: {best} (board_score={results[best]:.5f})")
 
     # refit the winner on all rows for the test prediction
     if best == "prob":
@@ -520,22 +535,32 @@ def main():
                                                recenter=recenter,
                                                combiner=best,
                                                shift_mode="oof")
+        sc, ll, auc = P.comp_metric(y, ship_oof)
+        legacy_sc, legacy_ll, legacy_auc = (None, None, None) if legacy_oof is None \
+            else P.comp_metric(y, legacy_oof)
         cal_info.update({
             "poly": [float(c) for c in coef],
             "recenter": recenter,
             "eval_shift": args.eval_shift,
+            # primary: the board metric (comp = 0.6*LogLoss + 0.4*(1-AUC), lower is better)
+            "board_comp": float(sc),
+            "board_logloss": float(ll),
+            "board_auc": float(auc),
+            "board_score_uncalibrated": results[best],
+            # legacy diagnostics from rounds 4-10, kept so the recorded
+            # artefacts stay comparable across the objective reversal
             "oof_one_minus_rmse": float(P.lb_metric(y, ship_oof)),
             "legacy_oof_one_minus_rmse": (None if legacy_oof is None
                                           else float(P.lb_metric(y, legacy_oof))),
-            "uncalibrated_one_minus_rmse": results[best],
+            "uncalibrated_one_minus_rmse": float(P.lb_metric(y, oof_by[best])),
         })
         print(f"  calibrated ({args.calibrate}): recenter={recenter} "
               f"poly={np.round(coef, 6).tolist()}")
-        print(f"  nested calibrated OOF 1-rmse={P.lb_metric(y, ship_oof):.6f} "
+        print(f"  nested calibrated OOF comp={sc:.6f} logloss={ll:.6f} auc={auc:.6f} "
               f"(combiner alone {results[best]:.6f}, shift={args.eval_shift})")
         if legacy_oof is not None:
-            print(f"  legacy (shift=oof, no-op shift) 1-rmse="
-                  f"{P.lb_metric(y, legacy_oof):.6f}")
+            print(f"  legacy (shift=oof, no-op shift) comp={legacy_sc:.6f} "
+                  f"logloss={legacy_ll:.6f} auc={legacy_auc:.6f}")
         print(f"  calibrated test mean={test_pred.mean():.4f}")
 
     # save the OOF of the combiner we actually ship - not the last one
@@ -551,7 +576,7 @@ def main():
                          test=test_pred, source=np.array("blend_rmse"))
     (P.OUT_DIR / f"metrics_{args.tag}.json").write_text(json.dumps(
         {"tag": args.tag, "combiner": best, "runs": args.runs,
-         "one_minus_rmse": results[best], "all": results,
+         "board_score": results[best], "all": results,
          "selection_stage": args.selection_stage,
          "calibrated_candidate_scores": calibrated_scores,
          "calibrate": cal_info,

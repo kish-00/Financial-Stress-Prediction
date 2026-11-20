@@ -37,7 +37,12 @@ def main():
     ap.add_argument("--subsample", type=float, default=0.6)
     ap.add_argument("--folds", type=int, default=3)
     ap.add_argument("--level", type=int, default=3)
-    ap.add_argument("--metric", default="rmse", choices=["rmse", "comp"])
+    ap.add_argument("--metric", default="comp", choices=["rmse", "comp"],
+                    help="selection objective: 'comp' = the board metric "
+                         "0.6*LogLoss + 0.4*(1-AUC) (default, lower is "
+                         "better); 'rmse' = the legacy 1-RMSE objective "
+                         "rounds 4-10 tuned on, kept only to reproduce those "
+                         "runs")
     ap.add_argument("--gpu", action="store_true",
                     help="use GPU model variants (XGBoost device=cuda, CatBoost GPU)")
     ap.add_argument("--space", choices=["baseline", "refine"], default="baseline",
@@ -176,7 +181,9 @@ def main():
                 fp = M.cat_fp(params, cat_cols=cat_cols, seed=P.SEED)
             p_va, _, _ = fp(Xs.iloc[tr], ys[tr], Xs.iloc[va], ys[va], X_dummy, 0)
             if args.metric == "rmse":
-                sc = 1.0 - P.lb_metric(ys[va], p_va)   # minimise RMSE
+                # legacy objective, kept for reproducing the round-4/5 tuning
+                # runs; the board metric is the default
+                sc = 1.0 - P.lb_metric(ys[va], p_va)
             else:
                 sc, _, _ = P.comp_metric(ys[va], p_va)
             scores.append(sc)

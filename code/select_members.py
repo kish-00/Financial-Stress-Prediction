@@ -1,5 +1,11 @@
 """
-Choose which saved models to blend, under the leaderboard metric.
+Choose which saved models to blend, under the board metric.
+
+The score is `P.board_score` = -(0.6*LogLoss + 0.4*(1-ROC-AUC)), so HIGHER is
+better.  Rounds 4-10 selected on 1-RMSE, which the round-11 level probes
+falsified; the scale is also different (a real pipeline change that moves
+1-RMSE by 1.7e-5 moves board_score by ~3.7e-4), so the thresholds and the
+`--min-gain` / `--min-solo` defaults were re-derived for the new metric.
 
 The members are highly correlated (pairwise residual correlation 0.986-0.995),
 so *which* members go into the blend matters more than how they are weighted.
@@ -20,13 +26,17 @@ Protocol
    on top; that ranking is what decides the ship, because it is what ships
 4. check the fixed per-seed bar (`GATE_SEEDS` / `GATE_THRESHOLDS`) on the
    winner and exit non-zero if any seed fails: one failing seed means no ship
-5. print the recommendation; the actual blend is then run with
+5. report the per-period breakdown of the winner: a gain that only holds on
+   the pooled rows does not necessarily transfer to the three *future* test
+   periods, and the per-period spread of the shipped pipeline (~0.0071) is
+   larger than the whole gap to the leaderboard leader
+6. print the recommendation; the actual blend is then run with
    `code/blend_rmse.py --runs <selected> --write`
 
 Usage
 -----
     python code/select_members.py
-    python code/select_members.py --max-members 8 --min-gain 0.00005
+    python code/select_members.py --max-members 8 --min-gain 0.00002
     python code/select_members.py --calibrate poly3_mean \
         --validate-seeds 13 21 101 202 303 404 505 \
         --incumbent "member_a;member_b"
@@ -81,11 +91,23 @@ def is_artifact(tag: str, source: str | None = None) -> bool:
 
 
 # The fixed, per-seed bar a shipped blend has to clear.  These are the
-# incumbent's own nested scores rounded *up*, so the incumbent fails 3 of the
-# 7 - the gate demands a beat, not a tie, and one failing seed means no ship.
+# incumbent's own nested board_score values (3 members, --calibrate poly3,
+# --eval-shift test) rounded *up* to 5 decimals, so the incumbent fails every
+# seed - the gate demands a beat, not a tie, and one failing seed means no
+# ship.
+#
+# Re-derive with:
+#   nested_prob_score(Pm, y, seed, calibrate="poly3", Pt=Pt, shift_mode="test")
+# for seed in GATE_SEEDS on the incumbent member set, then
+# ceil(score * 1e5) / 1e5.  Units changed with the objective reversal
+# (round 11): these are board_score = -comp_metric, not 1-RMSE.
+#
+# Scale note: one board_score unit is roughly one unit of OOF log loss on the
+# board (the level probes give dScore/dLogLoss ~ -1), so a threshold rounded
+# to 5 decimals is ~0.00001 of log loss -- a tight bar, which is the point.
 GATE_SEEDS = [13, 21, 101, 202, 303, 404, 505]
-GATE_THRESHOLDS = {13: 0.73718, 21: 0.73718, 101: 0.73718, 202: 0.73719,
-                   303: 0.73720, 404: 0.73719, 505: 0.73719}
+GATE_THRESHOLDS = {13: -0.16964, 21: -0.16974, 101: -0.16967, 202: -0.16966,
+                   303: -0.16965, 404: -0.16968, 505: -0.16969}
 
 
 def nested_prob_score(Pm: np.ndarray, y: np.ndarray, seed: int,
@@ -93,7 +115,7 @@ def nested_prob_score(Pm: np.ndarray, y: np.ndarray, seed: int,
                       Pt: np.ndarray | None = None,
                       shift_mode: str = "test") -> float:
     """Nested CV score of the simplex blend: weights are never fitted on the
-    rows they are scored on.  Higher is better (the metric is 1 - RMSE).
+    rows they are scored on.  Higher is better (`P.board_score`).
 
     ``calibrate`` adds the degree-3 recalibration on top of the simplex blend,
     judged with exactly the leak-free procedure the shipped artefact uses
@@ -115,12 +137,25 @@ def nested_prob_score(Pm: np.ndarray, y: np.ndarray, seed: int,
         for tr, va in skf.split(Pm, y):
             w = BR.fit_prob(Pm[tr], y[tr])
             oof[va] = BR.safe_clip(Pm[va] @ w)
-        return P.lb_metric(y, oof)
+        return P.board_score(y, oof)
     if Pt is None:
         shift_mode = "oof"
-    return float(P.lb_metric(y, BR.nested_calibrated_oof(
+    return float(P.board_score(y, BR.nested_calibrated_oof(
         Pm, Pm if Pt is None else Pt, y, seed, folds=folds,
         recenter=(calibrate == "poly3_mean"), shift_mode=shift_mode)))
+
+
+def nested_blend_oof(Pm: np.ndarray, y: np.ndarray, seed: int,
+                     folds: int = 5) -> np.ndarray:
+    """The plain nested simplex blend's OOF - the OOF twin of
+    `nested_prob_score(calibrate="none")`, so a per-period report scores
+    exactly what the gate scores."""
+    oof = np.zeros(len(y))
+    skf = StratifiedKFold(n_splits=folds, shuffle=True, random_state=seed)
+    for tr, va in skf.split(Pm, y):
+        w = BR.fit_prob(Pm[tr], y[tr])
+        oof[va] = BR.safe_clip(Pm[va] @ w)
+    return oof
 
 
 def load_pool(tags: list[str], exclude_artifacts: bool = True,
@@ -168,18 +203,26 @@ def load_pool(tags: list[str], exclude_artifacts: bool = True,
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--max-members", type=int, default=7)
-    ap.add_argument("--min-gain", type=float, default=0.00005,
-                    help="stop when the best addition gains less than this")
+    ap.add_argument("--min-gain", type=float, default=0.00002,
+                    help="stop when the best addition gains less than this "
+                         "(board_score units).  Kept deliberately small: the "
+                         "greedy path is cheap compared with the per-seed "
+                         "gate, and an early stop can drop a member the "
+                         "incumbent has - under the board metric the third "
+                         "member is worth +0.00004, well under the old "
+                         "0.0002 default, and stopping there lost ~0.0001 "
+                         "against the incumbent")
     ap.add_argument("--select-seed", type=int, default=7)
     ap.add_argument("--validate-seeds", type=int, nargs="+", default=[13, 21, 101])
     ap.add_argument("--pool", nargs="*", default=None,
                     help="explicit member list; default is every saved run")
     ap.add_argument("--extra-dir", nargs="*", default=None,
                     help="extra directories to pull members from (e.g. outputs_gpu)")
-    ap.add_argument("--min-solo", type=float, default=0.005,
+    ap.add_argument("--min-solo", type=float, default=0.01,
                     help="drop members whose solo score is more than this far "
                          "below the pool's best (widen it for decorrelated "
-                         "members that are weaker on their own)")
+                         "members that are weaker on their own). board_score "
+                         "units; was 0.005 in the legacy 1-RMSE units")
     ap.add_argument("--incumbent", nargs="*", default=None,
                     help="member sets to compare against (semicolon separated)")
     ap.add_argument("--out", default=None, help="write the recommendation as JSON")
@@ -212,7 +255,7 @@ def main() -> int:
     # can still earn its place if it is *decorrelated*, which is the case for
     # the new model families.  Widen the margin with --min-solo when a
     # different-bias member is in the pool.
-    solos = {t: P.lb_metric(y, o) for t, (o, _) in pool.items()}
+    solos = {t: P.board_score(y, o) for t, (o, _) in pool.items()}
     best_solo = max(solos.values())
     pool = {t: v for t, v in pool.items() if solos[t] >= best_solo - args.min_solo}
 
@@ -309,7 +352,7 @@ def main() -> int:
     best_mean, best_name, best_members, best_scores = rows[0]
     print(f"\nrecommendation: {best_name}")
     print(f"  members: {' '.join(best_members)}")
-    print(f"  mean nested 1-rmse over {args.validate_seeds}: {best_mean:.5f}")
+    print(f"  mean nested board_score over {args.validate_seeds}: {best_mean:.5f}")
 
     # the shipped weights, fitted on every row
     Pm = matrix(best_members)
@@ -340,12 +383,39 @@ def main() -> int:
                 "thresholds": [GATE_THRESHOLDS[s] for s in GATE_SEEDS],
                 "cleared": gate_ok}
 
+    # ------------------------------------------------- per-period breakdown
+    # A pooled gain can hide a period that got worse.  The three test periods
+    # are *future* rows, so a candidate that loses a training period is a
+    # candidate that can lose on the board.
+    Pm_best, Pt_best = matrix(best_members), test_matrix(best_members)
+    oofs = []
+    for s in GATE_SEEDS:
+        if args.calibrate and args.calibrate != "none":
+            oofs.append(BR.nested_calibrated_oof(
+                Pm_best, Pt_best, y, s,
+                recenter=(args.calibrate == "poly3_mean"),
+                shift_mode=args.eval_shift))
+        else:
+            oofs.append(nested_blend_oof(Pm_best, y, s))
+    oof_avg = np.mean(oofs, axis=0)
+    periods = P.period_metrics(y, oof_avg)
+    print(f"\nper-period breakdown of the winner "
+          f"(OOF averaged over {GATE_SEEDS}):")
+    for row in periods:
+        print(f"  period {row['period']}: comp={row['comp']:.6f} "
+              f"logloss={row['logloss']:.6f} auc={row['auc']:.6f} "
+              f"(n={row['n']})")
+    worst = max(periods, key=lambda r: r["comp"])
+    print(f"  worst period {worst['period']}: comp={worst['comp']:.6f} "
+          f"(pooled {P.comp_metric(y, oof_avg)[0]:.6f})")
+
     if args.out:
         Path(args.out).write_text(json.dumps(
             {"members": best_members, "weights": w.tolist(),
              "validation_scores": best_scores, "mean_score": best_mean,
              "calibrate": args.calibrate,
              "ship_gate": gate,
+             "periods": periods,
              "contenders": {n: {"members": m, "scores": s, "mean": float(np.mean(s))}
                             for _, n, m, s in rows}}, indent=2))
         print(f"  -> {args.out}")

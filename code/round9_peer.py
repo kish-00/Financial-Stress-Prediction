@@ -20,6 +20,14 @@ pre-allocates the peer columns once and refills them inside each fold:
 
 so the OOF score never lets a validation row contribute to its own
 normalisation.  `fev4.fam_segment` uses train+test concatenated statistics;
+
+Metric note (round 11)
+----------------------
+Round 9's conclusion was drawn on 1-RMSE, which the round-11 level probes
+falsify as the board metric.  The board is 0.6*LogLoss + 0.4*(1-ROC-AUC).
+This runner records BOTH per fold and for the pooled OOF (`score` is the board
+metric, `lb` is the legacy 1-RMSE), so the external-feature lead can be
+re-measured under the true objective without re-running anything.
 that is a different (and slightly optimistic) protocol, which is why peer
 statistics do not reuse it.
 

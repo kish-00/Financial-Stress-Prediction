@@ -578,7 +578,14 @@ xgb_params = dict(n_estimators=XGB_ITERS, early_stopping_rounds=100, **xgb_param
 
 
 def record(tag: str, score: float, seconds: float, extra: dict | None = None):
-    done[tag] = {"one_minus_rmse": round(score, 5), "seconds": round(seconds),
+    """Record a job's score in the manifest.
+
+    `score` is the board metric comp = 0.6*LogLoss + 0.4*(1-ROC-AUC), LOWER
+    is better (round 11 reversed the objective: the board is not 1-RMSE, see
+    `P.lb_metric`).  The legacy 1-RMSE is kept alongside it so the artefacts
+    of rounds 4-10 stay comparable.
+    """
+    done[tag] = {"board_comp": round(score, 6), "seconds": round(seconds),
                  **(extra or {})}
     MANIFEST.write_text(json.dumps(done, indent=2))
 
@@ -623,9 +630,13 @@ def train(tag: str, make_fp, folds: int, seed: int, prepare=None):
     msrc = Path(f"{WORK_DIR}/outputs/metrics_{tag}.json")
     if msrc.exists():
         shutil.copy(msrc, OUT / f"metrics_{tag}.json")
-    record(tag, res["lb"], time.time() - t0, {"folds": folds, "seed": seed})
-    print(f"[saved]   {tag:22s} 1-rmse={res['lb']:.5f} "
-          f"auc={res['auc']:.5f} ({time.time() - t0:.0f}s) -> {dest.name}")
+    record(tag, res["score"], time.time() - t0,
+           {"folds": folds, "seed": seed,
+            "legacy_1rmse": round(res["lb"], 6),
+            "logloss": round(res["logloss"], 6), "auc": round(res["auc"], 6)})
+    print(f"[saved]   {tag:22s} comp={res['score']:.5f} "
+          f"logloss={res['logloss']:.5f} auc={res['auc']:.5f} "
+          f"({time.time() - t0:.0f}s) -> {dest.name}")
 
 
 def as_cat(Xf, Xtf):
@@ -960,7 +971,7 @@ for f in runs:
     oofs.append(z["oof"])
     tests.append(z["test"])
     names.append(f.stem[3:])
-    print(f"  {f.stem[3:]:22s} 1-rmse={P.lb_metric(y_full, z['oof']):.5f}")
+    print(f"  {f.stem[3:]:22s} board_score={P.board_score(y_full, z['oof']):.5f}")
 
 # seed-averaged members: strictly stronger solos at zero training cost
 import re
@@ -982,7 +993,7 @@ for prefix in sorted(seed_groups):
     oofs.append(avg_oof)
     tests.append(avg_test)
     print(f"  {avg_name:22s} (seed avg of {', '.join(members)}) "
-          f"1-rmse={P.lb_metric(y_full, avg_oof):.5f}")
+          f"board_score={P.board_score(y_full, avg_oof):.5f}")
 
 blend_score, best_name, test_pred = None, None, None
 if oofs:
@@ -1002,7 +1013,7 @@ if oofs:
                 w, b = BR.fit_lin(Pm[tr], y_full[tr]); oof[va] = BR.safe_clip(Pm[va] @ w + b)
             else:
                 m = BR.fit_gbm(Zm[tr], y_full[tr]); oof[va] = BR.safe_clip(m.predict(Zm[va]))
-        scores[name] = P.lb_metric(y_full, oof)
+        scores[name] = P.board_score(y_full, oof)
         blended[name] = oof
     # the same rule the local pipeline uses: prefer the robust combiner
     # (simplex weights) unless a more flexible one wins by more than the
@@ -1012,7 +1023,7 @@ if oofs:
     blend_score = scores[best_name]
     print()
     print("  combiner scores: " + "  ".join(f"{k}={v:.5f}" for k, v in scores.items()))
-    print(f"  -> best={best_name}  1-rmse={blend_score:.5f}")
+    print(f"  -> best={best_name}  board_score={blend_score:.5f}")
 
     if best_name == "prob":
         w = BR.fit_prob(Pm, y_full); test_pred = BR.safe_clip(Pt @ w)
@@ -1031,17 +1042,18 @@ if oofs:
     print(f"  -> submission_gpu_blend.csv  (mean={test_pred.mean():.4f})")
 
     # the strongest single model is a useful candidate too (deck of submissions)
-    singles = sorted(zip(names, [P.lb_metric(y_full, o) for o in oofs]),
+    singles = sorted(zip(names, [P.board_score(y_full, o) for o in oofs]),
                      key=lambda t: -t[1])
     best_single = singles[0][0]
     i = names.index(best_single)
     best_test = BR.safe_clip(tests[i])
     pd.DataFrame({"ID": sample["ID"].to_numpy(), "Target": best_test}).to_csv(
         OUT / "submission_gpu_single.csv", index=False)
-    print(f"  -> submission_gpu_single.csv ({best_single}, 1-rmse={singles[0][1]:.5f})")
+    print(f"  -> submission_gpu_single.csv ({best_single}, "
+          f"board_score={singles[0][1]:.5f})")
 
 summary = {"manifest": done, "blend": {"combiner": best_name,
-          "one_minus_rmse": blend_score, "runs": names}}
+          "board_score": blend_score, "runs": names}}
 (OUT / "summary.json").write_text(json.dumps(summary, indent=2))
 print()
 print(f"results written to {OUT}")
@@ -1056,7 +1068,7 @@ The folder `MyDrive/zindi-financial-stress/out/` now holds:
 | `cv_<tag>.npz` | OOF + test predictions for each trained model |
 | `submission_gpu_blend.csv` | the blend, ready to upload to Zindi |
 | `submission_gpu_single.csv` | the strongest single model, a useful second candidate |
-| `run_manifest.json` / `summary.json` | 1-RMSE and runtime per job |
+| `run_manifest.json` / `summary.json` | board metric (0.6*LogLoss + 0.4*(1-ROC-AUC)) and runtime per job |
 
 Download that folder into the repository as `outputs_gpu/`.  The final blend
 then combines it with the 10-fold models already trained locally
@@ -1076,7 +1088,7 @@ The folder `/kaggle/working/out/` now holds:
 | `cv_<tag>.npz` | OOF + test predictions for each trained model |
 | `submission_gpu_blend.csv` | the blend, ready to upload to Zindi |
 | `submission_gpu_single.csv` | the strongest single model, a useful second candidate |
-| `run_manifest.json` / `summary.json` | 1-RMSE and runtime per job |
+| `run_manifest.json` / `summary.json` | board metric (0.6*LogLoss + 0.4*(1-ROC-AUC)) and runtime per job |
 
 Download `out/` (or run `kaggle kernels output <slug> -p out/`) into the
 repository as `outputs_gpu/`.  The final blend then combines it with the

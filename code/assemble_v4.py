@@ -87,10 +87,10 @@ def main():
             res = P.run_cv(tag, fp, Xf, y, Xtf, n_splits=args.folds, seed=seed)
             seed_oofs.append(res["oof"])
             seed_tests.append(res["test"])
-            print(f"  [{tag}] 1-rmse={res['lb']:.5f} ({time.time() - t0:.0f}s)", flush=True)
+            print(f"  [{tag}] legacy-1rmse={res['lb']:.5f} ({time.time() - t0:.0f}s)", flush=True)
         oof = expit(np.mean([BR.to_logit(o) for o in seed_oofs], axis=0))
         test = expit(np.mean([BR.to_logit(t) for t in seed_tests], axis=0))
-        print(f"[family {model}] seed-avg 1-rmse={P.lb_metric(y, oof):.5f}", flush=True)
+        print(f"[family {model}] seed-avg board_score={P.board_score(y, oof):.5f}", flush=True)
         np.savez_compressed(P.OUT_DIR / f"cv_{model}_v4.npz", oof=oof, test=test)
         fam_oofs.append(oof)
         fam_tests.append(test)
@@ -115,7 +115,7 @@ def main():
                 w, b = BR.fit_lin(Pm[tr], y[tr]); oof[va] = np.clip(Pm[va] @ w + b, 0, 1)
             else:
                 m = BR.fit_gbm(Zm[tr], y[tr]); oof[va] = np.clip(m.predict(Zm[va]), 0, 1)
-        scores[name] = P.lb_metric(y, oof)
+        scores[name] = P.board_score(y, oof)
         oofs_by[name] = oof
     best = max(scores, key=scores.get)
     print(f"\ncombiner scores: " + "  ".join(f"{k}={v:.5f}" for k, v in scores.items())
@@ -134,7 +134,7 @@ def main():
     (P.OUT_DIR / f"metrics_{args.tag}.json").write_text(json.dumps(
         {"tag": args.tag, "families": args.families, "models": args.models,
          "seeds": args.seeds, "folds": args.folds, "combiner": best,
-         "one_minus_rmse": scores[best], "combiner_scores": scores,
+         "board_score": scores[best], "combiner_scores": scores,
          "test_mean": float(test.mean())}, indent=2))
 
     if args.write:

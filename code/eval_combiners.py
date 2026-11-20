@@ -14,6 +14,11 @@ This script keeps the comparison honest and cheap:
   are meaningful
 * the robust-combiner margin is reported, not silently discarded
 
+The score is `P.board_score` = -(0.6*LogLoss + 0.4*(1-ROC-AUC)), so HIGHER
+is better.  Rounds 4-10 ran this on 1-RMSE, which the round-11 level probes
+falsify; the scale is also ~20x more sensitive, so the paired deltas below
+are much larger than the ones recorded in rounds 7-10.
+
 Usage
 -----
     python code/eval_combiners.py --tag gpu_r3_cal \
@@ -140,7 +145,7 @@ def main() -> int:
                 oof = BR.nested_calibrated_oof(
                     Pm, Pt, y, seed, folds=args.folds, inner_folds=args.inner_folds,
                     recenter=recenter, combiner=name, shift_mode=args.eval_shift)
-            row["scores"][name] = P.lb_metric(y, oof)
+            row["scores"][name] = P.board_score(y, oof)
             _, ll, auc = P.comp_metric(y, oof)
             row["written"][name] = {"score": 0.6 * ll + 0.4 * (1.0 - auc),
                                     "logloss": ll, "auc": auc}
@@ -163,14 +168,14 @@ def main() -> int:
                                        for r in rows]))) for name in combiners
                   if name != "prob"}
 
-    print("\nper-seed nested 1-RMSE:")
+    print("\nper-seed nested board_score (higher is better):")
     for name in combiners:
         print("  " + f"{name:6s} " + " ".join(f"{r['scores'][name]:.6f}"
                                              for r in rows))
     print("\nmeans:")
     for name in combiners:
-        print(f"  {name:6s} 1-rmse={means[name]:.9f} "
-              f"written={written_means[name]:.9f}")
+        print(f"  {name:6s} board_score={means[name]:.9f} "
+              f"comp={written_means[name]:.9f}")
     for name in combiners:
         if name == "prob":
             continue
@@ -195,7 +200,7 @@ def main() -> int:
         "seeds": seeds,
         "rows": rows,
         "summary": {
-            "mean_one_minus_rmse": means,
+            "mean_board_score": means,
             "mean_written_score": written_means,
             "prob_wins": prob_wins,
             "prob_deltas": best_delta,

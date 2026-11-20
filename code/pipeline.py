@@ -49,7 +49,18 @@ CAT_COMBOS = [
 # metric
 # --------------------------------------------------------------------------- #
 def comp_metric(y, p) -> tuple[float, float, float]:
-    """Return (competition_score, logloss, auc). Lower competition_score is better."""
+    """The board metric: (score, logloss, auc). LOWER score is better.
+
+    The competition is multi-metric -- Log Loss (60%) + ROC-AUC (40%), each
+    normalised by the platform before the weighted average.  This is the
+    un-normalised written form of it.  The platform's normalisation constants
+    are not published, so model *selection* runs on this and a selection gain
+    is converted into an expected board delta with the sensitivities measured
+    in round 11 (docs/CLOSED_LEADS.md section on the board metric).
+
+    Rounds 4-10 optimised `lb_metric` (1 - RMSE) instead.  That is falsified:
+    see `lb_metric` below and `code/test_board_metric.py`.
+    """
     p = np.clip(np.asarray(p, dtype=float), 1e-7, 1 - 1e-7)
     y = np.asarray(y)
     ll = log_loss(y, p, labels=[0, 1])
@@ -57,17 +68,104 @@ def comp_metric(y, p) -> tuple[float, float, float]:
     return 0.6 * ll + 0.4 * (1.0 - auc), ll, auc
 
 
-def lb_metric(y, p) -> float:
-    """Leaderboard metric: 1 - RMSE (higher is better).
+def board_metric(y, p) -> tuple[float, float, float]:
+    """Alias of `comp_metric` - the board metric, lower is better."""
+    return comp_metric(y, p)
 
-    Reverse-engineered from the public board: an OOF RMSE of 0.26382 on the
-    final stack showed 0.7362, matching the observed public score 0.7373 to
-    within sampling noise, while every logloss/AUC combination was off by
-    >= 0.015.  Optimise this, not `comp_metric`.
+
+def board_score(y, p) -> float:
+    """The board metric expressed HIGHER IS BETTER: -comp_metric.
+
+    -(0.6*LogLoss + 0.4*(1 - ROC-AUC)).  All the selection machinery
+    (`select_members`, `blend_rmse`, the greedy search and the per-seed gate)
+    was written for a higher-is-better score, so it consumes this and keeps
+    its comparison signs.  Use this in selection code; use `comp_metric` when
+    a human-readable (score, logloss, auc) triple is wanted.
+
+    Note the scale change from the legacy `lb_metric`: the whole range of the
+    member pool is about 0.170-0.175 here, and the difference between the
+    shipped pipeline and the raw blend is ~0.0004 -- roughly 20x the same
+    difference expressed in 1-RMSE, because log loss reacts to calibration
+    changes that RMSE barely sees.
+    """
+    return -comp_metric(y, p)[0]
+
+
+def lb_metric(y, p) -> float:
+    """LEGACY diagnostic: 1 - RMSE (higher is better).  DO NOT optimise this.
+
+    Rounds 4-10 selected every model, blend weight and calibration stage on
+    this.  It is not the board metric.  The board is the competition's
+    multi-metric rule -- Log Loss (60%) + ROC-AUC (40%), each normalised by
+    the platform -- and round 11's level-shift probes show why:
+
+    * under the literal 1-RMSE reading the four shift-family files imply
+      mutually impossible positive rates on the scored rows (0.2296 for the
+      recentred file, 0.1254 / 0.0841 / 0.0633 for the three upward
+      shifts) -- a spread of 0.166, where a 6,000-row split carries a
+      sampling error of about +-0.006;
+    * the board's response to a pure level shift is the *log loss* response:
+      dScore/dLogLoss is -0.97 / -1.07 / -1.03 for the three probes, the
+      AUC part of the metric does not move at all (a shift is monotone), and
+      RMSE moves 5-12x less than the board score does;
+    * fitted to the five board scores of the family, the written rule leaves
+      an rms residual of 0.00014 where any affine function of RMSE leaves
+      0.00044 -- 2.5x worse.
+
+    The written rule was always Log Loss (60%) + ROC-AUC (40%).  The round-4
+    "metric re-identification" compared an un-normalised `comp_metric` against
+    the board's normalised score, saw a >= 0.015 mismatch and concluded RMSE.
+    Kept only so the recorded numbers of rounds 4-10 stay reproducible; the
+    falsification test lives in `code/test_board_metric.py`.
     """
     p = np.clip(np.asarray(p, dtype=float), 0.0, 1.0)
     y = np.asarray(y, dtype=float)
     return 1.0 - float(np.sqrt(np.mean((p - y) ** 2)))
+
+
+# --------------------------------------------------------------------------- #
+# temporal structure
+# --------------------------------------------------------------------------- #
+N_PERIODS = 4
+
+
+def period_index(n_rows: int) -> np.ndarray:
+    """Which training period each train row belongs to (0-based).
+
+    Train.csv is customer-major: 10,000 customers x 4 consecutive rows, one
+    row per period.  `arpu` is constant inside each customer's block, which
+    pins the layout, so period = row index mod 4.  Every period holds exactly
+    10,000 rows and exactly 1,500 positives (base rate 0.150000).  Test.csv is
+    the same 10,000 customers x 3 future rows, so the three test periods are
+    the three periods *after* these four -- a leave-one-period-out fold that
+    trains on 3 periods and predicts the 4th is structurally the same task as
+    the test, which random StratifiedKFold is not.
+    """
+    return np.arange(int(n_rows)) % N_PERIODS
+
+
+def period_metrics(y, p, period=None) -> list[dict]:
+    """Board metric per period, separately.
+
+    Never reduce this to a pooled number when making a ship decision: the
+    per-period spread of the shipped pipeline is ~0.0071 in comp_metric,
+    which is larger than the whole gap to the leaderboard leader.
+    """
+    y = np.asarray(y)
+    p = np.asarray(p)
+    if period is None:
+        period = period_index(len(y))
+    period = np.asarray(period)
+    out = []
+    for k in range(N_PERIODS):
+        m = period == k
+        if not m.any():
+            continue
+        sc, ll, auc = comp_metric(y[m], p[m])
+        out.append({"period": int(k) + 1, "n": int(m.sum()),
+                    "comp": float(sc), "logloss": float(ll),
+                    "auc": float(auc)})
+    return out
 
 
 # --------------------------------------------------------------------------- #
@@ -525,18 +623,25 @@ def run_cv(
         sc, ll, auc = comp_metric(y[va], p_va)
         lb = lb_metric(y[va], p_va)
         fold_metrics.append({"fold": fold, "score": sc, "logloss": ll, "auc": auc,
+                             # "lb" is the legacy 1-RMSE diagnostic, kept so the
+                             # recorded artefacts of rounds 4-10 stay comparable.
+                             # It is NOT the board metric; see `lb_metric`.
                              "lb": lb, **info})
         infos.append(info)
         print(
             f"  fold {fold + 1}/{n_splits}: score={sc:.5f} logloss={ll:.5f} auc={auc:.5f} "
-            f"1-rmse={lb:.5f} ({time.time() - t0:.0f}s)",
+            f"legacy-1rmse={lb:.5f} ({time.time() - t0:.0f}s)",
             flush=True,
         )
 
     sc, ll, auc = comp_metric(y, oof)
     lb = lb_metric(y, oof)
-    print(f"[{name}] OOF score={sc:.5f} logloss={ll:.5f} auc={auc:.5f} 1-rmse={lb:.5f} "
-          f"({time.time() - t0:.0f}s)", flush=True)
+    print(f"[{name}] OOF score={sc:.5f} logloss={ll:.5f} auc={auc:.5f} "
+          f"legacy-1rmse={lb:.5f} ({time.time() - t0:.0f}s)", flush=True)
+    for row in period_metrics(y, oof):
+        print(f"    period {row['period']}: score={row['comp']:.5f} "
+              f"logloss={row['logloss']:.5f} auc={row['auc']:.5f} (n={row['n']})",
+              flush=True)
 
     res = {
         "name": name,

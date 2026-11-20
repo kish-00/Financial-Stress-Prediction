@@ -1,10 +1,17 @@
 """
 Tests for the combiner-selection rule in `blend_rmse.choose_combiner`.
 
-The board metric is 1-RMSE, so *higher is better*.  The rule must therefore
-prefer the robust combiner unless a more flexible one wins by more than the
-noise floor - and a change of sign in that comparison silently ships the
-wrong model, so it is pinned down here rather than left to inspection.
+The score is `P.board_score` = -(0.6*LogLoss + 0.4*(1-ROC-AUC)), so *higher
+is better* (round 11 reversed the objective: the board is not 1-RMSE).  The
+rule must therefore prefer the robust combiner unless a more flexible one
+wins by more than the noise floor - and a change of sign in that comparison
+silently ships the wrong model, so it is pinned down here rather than left to
+inspection.
+
+The margin below is the *legacy* 1-RMSE margin (0.00015) so the recorded
+expectations of rounds 4-10 stay reproducible; the production default was
+rescaled to 0.003 in board_score units (the same score differences are ~20x
+larger there), and `choose_combiner` is exercised with both.
 
 Run:
     python code/test_blend_selection.py
@@ -19,6 +26,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from blend_rmse import choose_combiner, choose_combiner_for_pipeline
 
 MARGIN = 0.00015
+# the production margin after the round-11 objective reversal
+BOARD_MARGIN = 0.003
 
 
 def check(name: str, got: str, want: str) -> None:
@@ -76,6 +85,16 @@ def main() -> int:
           choose_combiner({"prob": 0.7368292, "logit": 0.7368277,
                            "lin": 0.7368669, "gbm": 0.7362138}, MARGIN),
           "prob")
+
+    # 7b. the same rule on the post-reversal scale: the production default
+    #     margin is 0.003 in board_score units, and a combiner that wins by
+    #     less than its penalty still does not displace the robust one
+    board = {"prob": -0.169687, "logit": -0.169500, "lin": -0.169480,
+             "gbm": -0.169200}
+    check("the board-scale margin keeps prob when the gain is inside it",
+          choose_combiner(board, BOARD_MARGIN), "prob")
+    check("the board-scale margin keeps prob by default",
+          choose_combiner(board), "prob")
 
     # ------------------------------------------------------- pipeline selector
     # The shipped artefact is the *calibrated* pipeline, so a combiner that

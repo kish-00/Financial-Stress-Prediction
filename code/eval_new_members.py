@@ -107,8 +107,8 @@ def main() -> int:
     blend = BR.safe_clip(Pm_inc @ w)
     rb = blend - y
     sb = float(np.sqrt(np.mean(rb ** 2)))
-    base1 = P.lb_metric(y, blend)
-    print(f"incumbent blend ({' '.join(inc)}): 1-rmse={base1:.6f} "
+    base1 = P.board_score(y, blend)
+    print(f"incumbent blend ({' '.join(inc)}): board_score={base1:.6f} "
           f"RMSE={sb:.6f}\n")
 
     # ------------------------------------------------------- value map
@@ -120,11 +120,11 @@ def main() -> int:
         rm = om - y
         sm = float(np.sqrt(np.mean(rm ** 2)))
         rho = float(np.mean(rb * rm) / (sb * sm))
-        solo = P.lb_metric(y, om)
+        solo = P.board_score(y, om)
         pred = rho < sb / sm
         M = np.column_stack([Pm_inc, om])
         w4 = BR.fit_prob(M, y)
-        gain = P.lb_metric(y, BR.safe_clip(M @ w4)) - base1
+        gain = P.board_score(y, BR.safe_clip(M @ w4)) - base1
         earns = w4[-1] > 1e-6
         # nearest measured threshold on the rho grid
         near = min(MIN_SOLO_FOR_GAIN, key=lambda r: abs(r - rho))

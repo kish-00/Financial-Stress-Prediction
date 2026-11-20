@@ -51,7 +51,7 @@ def main():
         oofs.append(z["oof"])
         tests.append(z["test"])
         names.append(r)
-        print(f"  {r:20s} 1-rmse={P.lb_metric(y, z['oof']):.5f}")
+        print(f"  {r:20s} board_score={P.board_score(y, z['oof']):.5f}")
 
     Pm, Pt = np.array(oofs).T, np.array(tests).T
     Zm, Zt = BR.to_logit(Pm), BR.to_logit(Pt)
@@ -74,8 +74,8 @@ def main():
         return BR.safe_clip(m.predict(Zm[va]))
 
     oof = nested_cv_score(fit, Zm, y)
-    score = P.lb_metric(y, oof)
-    print(f"\nblend({args.combiner}) nested 1-rmse={score:.5f}")
+    score = P.board_score(y, oof)
+    print(f"\nblend({args.combiner}) nested board_score={score:.5f}")
 
     # final fit on all rows -> test predictions
     if args.combiner == "prob":
