@@ -180,6 +180,26 @@ def fit_gbm(Z, y, seed: int = 42):
     return model
 
 
+def fit_logit_stack(Z, y, C: float = 1.0):
+    """Log-loss-fitted logistic stack on the member logits.
+
+    The board metric is 60% log loss, so the meta-learner has to be fitted by
+    log loss.  The `logit` combiner has the same functional form
+    (sigmoid(sum w_i logit(p_i) + b)) but is fitted by *least squares* on the
+    probability scale, which is the objective of the falsified legacy metric.
+    This one is the correctly specified version of the same model.
+
+    L2-regularised (the members are correlated at 0.99, so an unregularised
+    fit is unstable) and fitted on the member logits, which keeps every
+    member's contribution monotone in its own prediction.
+    """
+    from sklearn.linear_model import LogisticRegression
+
+    model = LogisticRegression(C=C, max_iter=2000, solver="lbfgs")
+    model.fit(Z, np.asarray(y).astype(int))
+    return model
+
+
 def choose_combiner(results: dict, margin: float = 0.003) -> str:
     """Pick the combiner to ship, given its nested OOF scores.
 
@@ -188,7 +208,11 @@ def choose_combiner(results: dict, margin: float = 0.003) -> str:
 
         prob  simplex weights in probability space - non-negative, no bias,
               cannot invert a model or push a probability out of range
-        logit geometric mean of the members plus a bias
+        stack logistic stack on the member logits, fitted by LOG LOSS - the
+              same functional form as `logit`, fitted by the objective the
+              board actually uses (added in round 11)
+        logit geometric mean of the members plus a bias, fitted by least
+              squares (the legacy, mis-specified objective)
         lin   unconstrained weights plus a bias
         gbm   a second-level HistGB on the member logits - the most flexible,
               and the one most able to fit the meta-level noise
@@ -209,7 +233,7 @@ def choose_combiner(results: dict, margin: float = 0.003) -> str:
     would reward the worst-scoring combiner, because the score is one where
     higher is better.
     """
-    order = ["prob", "logit", "lin", "gbm"]
+    order = ["prob", "stack", "logit", "lin", "gbm"]
     available = [name for name in order if name in results]
     if not available:
         raise ValueError("no combiner scores to compare")
@@ -240,7 +264,8 @@ def choose_combiner_for_pipeline(calibrate: str, selection_stage: str,
         if calibrated_scores is None:
             raise ValueError("calibrated selection asked for without scores")
         calibrated_scores = {k: calibrated_scores[k] for k in
-                             ["prob", "logit", "lin", "gbm"] if k in calibrated_scores}
+                             ["prob", "stack", "logit", "lin", "gbm"]
+                             if k in calibrated_scores}
         return choose_combiner(calibrated_scores, margin)
     return choose_combiner(raw_scores, margin)
 
@@ -300,6 +325,10 @@ def _combiner_base(Pm: np.ndarray, Zm: np.ndarray, y: np.ndarray, rows,
         w, b = fit_logit(Zm[rows], y[rows])
         val = expit(Zm @ w + b)
         tst = None if Pt is None else expit(Zt @ w + b)
+    elif combiner == "stack":
+        m = fit_logit_stack(Zm[rows], y[rows])
+        val = m.predict_proba(Zm)[:, 1]
+        tst = None if Pt is None else m.predict_proba(Zt)[:, 1]
     elif combiner == "gbm":
         m = fit_gbm(Zm[rows], y[rows])
         val = m.predict(Zm)
@@ -397,10 +426,12 @@ def main():
     ap.add_argument("--tag", default="blend_rmse")
     ap.add_argument("--folds", type=int, default=5)
     ap.add_argument("--write", action="store_true")
-    ap.add_argument("--margin", type=float, default=0.00015,
-                    help="prefer a more robust combiner when it is this close")
+    ap.add_argument("--margin", type=float, default=0.003,
+                    help="prefer a more robust combiner when it is this close "
+                         "(board_score units; the legacy 1-RMSE value was "
+                         "0.00015)")
     ap.add_argument("--combiner", default="auto",
-                    choices=["auto", "prob", "logit", "lin", "gbm"])
+                    choices=["auto", "prob", "stack", "logit", "lin", "gbm"])
     ap.add_argument("--dir", default=str(P.OUT_DIR),
                     help="directory to read cv_<tag>.npz from (e.g. outputs_gpu)")
     ap.add_argument("--calibrate", default="none",
@@ -434,12 +465,15 @@ def main():
     results = {}
     oof_by = {}
 
-    for name in ["prob", "logit", "lin", "gbm"]:
+    for name in ["prob", "stack", "logit", "lin", "gbm"]:
         oof = np.zeros(len(y))
         for tr, va in skf.split(Pm, y):
             if name == "prob":
                 w = fit_prob(Pm[tr], y[tr])
                 oof[va] = safe_clip(Pm[va] @ w)
+            elif name == "stack":
+                m = fit_logit_stack(Zm[tr], y[tr])
+                oof[va] = safe_clip(m.predict_proba(Zm[va])[:, 1])
             elif name == "logit":
                 w, b = fit_logit(Zm[tr], y[tr])
                 oof[va] = expit(Zm[va] @ w + b)
@@ -464,7 +498,7 @@ def main():
         calibrated_scores = {}
         recenter = args.calibrate == "poly3_mean"
         print("\ncalibrated candidate combiners (nested, what ships):")
-        for name in ["prob", "logit", "lin", "gbm"]:
+        for name in ["prob", "stack", "logit", "lin", "gbm"]:
             oof = nested_calibrated_oof(Pm, Pt, y, 7, folds=args.folds,
                                         recenter=recenter, combiner=name,
                                         shift_mode=args.eval_shift)
@@ -485,6 +519,11 @@ def main():
         w = fit_prob(Pm, y)
         test_pred = safe_clip(Pt @ w)
         params = {"weights": w.tolist()}
+    elif best == "stack":
+        m = fit_logit_stack(Zm, y)
+        test_pred = safe_clip(m.predict_proba(Zt)[:, 1])
+        params = {"stack": "logistic-on-logits",
+                  "coef": m.coef_[0].tolist(), "intercept": float(m.intercept_[0])}
     elif best == "logit":
         w, b = fit_logit(Zm, y)
         test_pred = expit(Zt @ w + b)
@@ -514,6 +553,9 @@ def main():
         recenter = args.calibrate == "poly3_mean"
         if best == "logit":
             base_oof, base_test = expit(Zm @ w + b), expit(Zt @ w + b)
+        elif best == "stack":
+            base_oof = m.predict_proba(Zm)[:, 1]
+            base_test = m.predict_proba(Zt)[:, 1]
         elif best == "gbm":
             base_oof, base_test = m.predict(Zm), m.predict(Zt)
         elif best == "lin":

@@ -1,0 +1,46 @@
+{
+  "tag": "r11_avg5",
+  "combiner": "prob",
+  "runs": [
+    "xgb_avg3",
+    "cat_avg3",
+    "xgb_tuned_gpu_multi_s1337",
+    "cat_tuned_f10",
+    "cat_tuned_gpu_r3_c6000_s42"
+  ],
+  "board_score": -0.1700307917815711,
+  "all": {
+    "prob": -0.1700307917815711,
+    "stack": -0.16990112371398616,
+    "logit": -0.17000806035054322,
+    "lin": -0.16970609884924226,
+    "gbm": -0.17152225625002304
+  },
+  "selection_stage": "calibrated",
+  "calibrated_candidate_scores": {
+    "prob": -0.16965582586316533,
+    "stack": -0.1696302430905796,
+    "logit": -0.16962456218820546,
+    "lin": -0.16962314684084845,
+    "gbm": -0.17125967086902022
+  },
+  "calibrate": {
+    "mode": "poly3",
+    "poly": [
+      0.27854957903224997,
+      -0.36741243741221674,
+      1.126811832012255,
+      -0.005459525319692613
+    ],
+    "recenter": false,
+    "eval_shift": "test",
+    "board_comp": 0.16965582586316533,
+    "board_logloss": 0.22979907088305335,
+    "board_auc": 0.9205590416666667,
+    "board_score_uncalibrated": -0.1700307917815711,
+    "oof_one_minus_rmse": 0.7372112864371765,
+    "legacy_oof_one_minus_rmse": 0.7372112864371765,
+    "uncalibrated_one_minus_rmse": 0.7371948955270893
+  },
+  "test_mean": 0.15317552637844586
+}

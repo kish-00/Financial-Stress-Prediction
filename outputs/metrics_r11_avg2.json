@@ -1,0 +1,43 @@
+{
+  "tag": "r11_avg2",
+  "combiner": "prob",
+  "runs": [
+    "xgb_avg3",
+    "cat_avg3"
+  ],
+  "board_score": -0.17017171444217613,
+  "all": {
+    "prob": -0.17017171444217613,
+    "stack": -0.17005670047820298,
+    "logit": -0.1702339041287042,
+    "lin": -0.16988202291758234,
+    "gbm": -0.17152006055138558
+  },
+  "selection_stage": "calibrated",
+  "calibrated_candidate_scores": {
+    "prob": -0.16974292222743864,
+    "stack": -0.16971059921140427,
+    "logit": -0.16974066021687662,
+    "lin": -0.16974015320626012,
+    "gbm": -0.17132269946072073
+  },
+  "calibrate": {
+    "mode": "poly3",
+    "poly": [
+      0.34451967175303383,
+      -0.4540136389966721,
+      1.1502108153957993,
+      -0.005965419598217428
+    ],
+    "recenter": false,
+    "eval_shift": "test",
+    "board_comp": 0.16974292222743864,
+    "board_logloss": 0.2298757004444239,
+    "board_auc": 0.9204562450980392,
+    "board_score_uncalibrated": -0.17017171444217613,
+    "oof_one_minus_rmse": 0.7371467207447784,
+    "legacy_oof_one_minus_rmse": 0.7371467207447784,
+    "uncalibrated_one_minus_rmse": 0.737122534617476
+  },
+  "test_mean": 0.15317320302558562
+}

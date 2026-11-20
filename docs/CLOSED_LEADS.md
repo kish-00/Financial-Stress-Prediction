@@ -71,6 +71,34 @@ handles every raw column generically. No unused-column gap.
 the problem, not their objective (see §9 for the reason). The miscalibration
 statement below was scope-limited and is now superseded.
 
+> **Re-measured under the real board metric (round 11).** This section was
+> decided under `1 - RMSE`. Re-scoring every recorded member under the board
+> metric (`code/rescore_members.py` → `outputs/member_scores_r11.json`) gives
+> the same verdict, with a bigger margin than the legacy metric showed:
+>
+> | member | board comp (lower is better) | logloss | AUC |
+> |---|---:|---:|---:|
+> | `lgb_v3` (log loss) | **0.17497** | 0.23615 | 0.91681 |
+> | `lgbreg_v3` (squared error) | 0.17767 | 0.24001 | 0.91582 |
+> | `hgbreg_v3` (squared error) | 0.17885 | 0.24116 | 0.91463 |
+> | `catreg_v3` (squared error) | 0.18025 | 0.24550 | 0.91762 |
+> | `hgb_v3` (log loss) | 0.17650 | 0.23782 | 0.91547 |
+> | `cat_tuned_f10` (log loss) | **0.17104** | 0.23158 | 0.91978 |
+>
+> So the paired comparison in the table below survives the metric correction:
+> the log-loss member wins under the board metric too, by 0.0027 instead of
+> 0.00014. The squared-error objective is worse on *both* components
+> (logloss and AUC), not merely miscalibrated.
+>
+> One correction to the *reason* the old section gave: the round-4 claim that
+> the tuned LightGBM params (`lgb_tuned`, comp 0.20498) were "catastrophic"
+> was an artefact of the feature level, not of the parameters. A controlled
+> comparison at one feature level (`code/lgb_params_probe.py`, same rows, same
+> split, same early-stopping rule) puts the RMSE-tuned params *ahead* of the
+> hand-set defaults on the board metric (0.213166 vs 0.216222). The 0.03 gap
+> between `lgb_tuned` and `lgb_v3` is the v2/v3 window features, not the
+> parameters.
+
 **Is it really not the objective?** §5 as originally written said the *members*
 are the problem, not their objective. That can be tested cleanly, because
 `lgb_v3` (log-loss) and `lgbreg_v3` (squared-error) are the same recipe — v3
@@ -468,6 +496,14 @@ recentering stage from +0.000039 to −0.000010. The stage is closed.
 
 ### 14.4 The board's score is, across these files, a function of the mean
 
+> **Round 11: this section's conclusion was wrong, and so was the metric
+> identification it rests on.** The "level response" below is an artefact of
+> comparing an un-normalised composite against the board's normalised score.
+> The board is Log Loss (60%) + ROC-AUC (40%), normalised by the platform.
+> The three level probes settled it (§14.7). The material below is kept for
+> the record because the *measurements* in it are sound; only the reading is
+> wrong.
+
 Least squares over the four files:
 
 ```
@@ -551,3 +587,61 @@ Open, and the only thing worth spending slots on:
   responses of +0.00143 / +0.00429 / +0.00858 if the measured slope holds and
   −0.00011 / −0.00061 / −0.00208 under plain calibrated 1-RMSE. `p005` first:
   best information-to-risk ratio.
+
+### 14.7 The probes kill the level lever *and* identify the metric (round 11)
+
+The three staged probes were submitted and scored:
+
+| file | mean prediction | board score | Δ vs `poly3` |
+|---|---:|---:|---:|
+| `submission_blend_gpu_r3_poly3.csv` | 0.153199 | **0.737930402** | — |
+| `submission_probe_poly3_p005.csv` | 0.158133 | 0.737361044 | −0.000569 |
+| `submission_probe_poly3_p015.csv` | 0.167974 | 0.733649667 | −0.004281 |
+| `submission_probe_poly3_p030.csv` | 0.182687 | 0.726385180 | −0.011545 |
+
+The response is **peaked, not monotone**: the maximum gain from any pure level
+shift is about **+0.00005**, against the +0.0086 the level hypothesis
+predicted. A shift that makes the submission more pessimistic loses, and a
+shift that makes it less pessimistic also loses. The board is not reading the
+submission's mean at all.
+
+The same three data points identify the metric, three ways:
+
+1. **The literal RMSE algebra is impossible.** Under a literal `1 - RMSE`
+   reading each shifted file implies a positive rate on the scored rows;
+   the implied rates are 0.2296 / 0.1254 / 0.0841 / 0.0633 — a spread of
+   0.166, where a 6,000-row split carries a sampling error of about ±0.006.
+2. **The response is the log-loss response.** `dScore/dLogLoss` is
+   −0.97 / −1.07 / −1.03 for the three probes, the AUC term does not move at
+   all (|ΔAUC| < 1e-5, a shift is monotone), and RMSE moves 5–12× less than
+   the board score does. One unit of OOF log loss ≈ one unit of board score.
+3. **The written rule fits better.** Fitted to the five board scores of the
+   family, the LogLoss+AUC rule leaves an rms residual of 0.000140; any affine
+   function of RMSE leaves 0.000437 — 3.1× worse.
+
+The regression test is `code/test_board_metric.py`; the full write-up is
+`docs/METRIC_AND_PANEL.md` §1.
+
+**Closed by round 11:**
+
+* the level lever (the probes' response is peaked at +0.00005),
+* the `1 - RMSE` metric identification — the objective is now the board
+  metric everywhere (`P.board_score`),
+* the blend-side levers: refit weights (−0.000015), greedy member selection
+  (−0.000020), best calibration variant (−0.000044), LL-fitted blend weights
+  (0.000000), board-objective blend weights (0.000000), rank averaging
+  (−0.0069), clip-bound sweep (the shipped 5e-4 is already the optimum).
+
+**Open, and now the only thing worth spending slots on:**
+
+* **better models.** The gap to rank 1 (0.006692) is ≈ 0.0067 of OOF log
+  loss, and no post-hoc operation on the existing members can produce it.
+  The feature-level curve says where to look: v1 0.2162 → v2 0.1890 → v3
+  0.1767 → v3+interact 0.1760 → v3+interact+interact3 0.1752 (LightGBM
+  proxy, board metric). `code/fev5.py` extends that systematic per-series
+  window pattern; `code/v5_ablation.py` gates the parts.
+* **the temporal protocol.** Train is customer-major with four periods and
+  the test is the same customers' three future periods, so the shipped
+  random-CV protocol is not the board's task. `P.run_lopo_cv` and
+  `code/lopo.py` implement leave-one-period-out; the per-period spread
+  (0.00705) is larger than the whole gap to rank 1.

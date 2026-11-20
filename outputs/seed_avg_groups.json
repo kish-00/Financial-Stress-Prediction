@@ -1,0 +1,59 @@
+{
+  "xgb_avg3": {
+    "members": [
+      "xgb_tuned_gpu_multi_s1337",
+      "xgb_tuned_gpu_multi_s2024",
+      "xgb_tuned_gpu_multi_s42"
+    ],
+    "comp": 0.1705753646487254,
+    "logloss": 0.23103616330343138,
+    "auc": 0.9201158333333335,
+    "legacy_1rmse": 0.736834471706676
+  },
+  "cat_avg3": {
+    "members": [
+      "cat_tuned_f10",
+      "cat_tuned_gpu_s42",
+      "cat_tuned_gpu_r3_c6000_s42"
+    ],
+    "comp": 0.17054174902919858,
+    "logloss": 0.23105509805520033,
+    "auc": 0.920228274509804,
+    "legacy_1rmse": 0.7368803519418258
+  },
+  "cat_gpu_avg2": {
+    "members": [
+      "cat_tuned_gpu_multi_s1337",
+      "cat_tuned_gpu_multi_s2024"
+    ],
+    "comp": 0.17151903263377333,
+    "logloss": 0.23221721452034116,
+    "auc": 0.9195282401960784,
+    "legacy_1rmse": 0.7363809400718732
+  },
+  "xgb_all": {
+    "members": [
+      "xgb_tuned_gpu_multi_s1337",
+      "xgb_tuned_gpu_multi_s2024",
+      "xgb_tuned_gpu_multi_s42",
+      "xgb_tuned_gpu_s42"
+    ],
+    "comp": 0.17059801014573497,
+    "logloss": 0.23107500383766297,
+    "auc": 0.920117480392157,
+    "legacy_1rmse": 0.7367994029949884
+  },
+  "cat_all": {
+    "members": [
+      "cat_tuned_f10",
+      "cat_tuned_gpu_s42",
+      "cat_tuned_gpu_r3_c6000_s42",
+      "cat_tuned_gpu_multi_s1337",
+      "cat_tuned_gpu_multi_s2024"
+    ],
+    "comp": 0.17062932327310862,
+    "logloss": 0.23117894728524638,
+    "auc": 0.920195112745098,
+    "legacy_1rmse": 0.7368898190373407
+  }
+}

@@ -50,7 +50,7 @@ DEFAULT_MEMBERS = [
     "cat_tuned_gpu_r3_c6000_s42",
 ]
 GATE_SEEDS = [13, 21, 101, 202, 303, 404, 505]
-COMBINERS = ["prob", "logit", "lin"]
+COMBINERS = ["prob", "stack", "logit", "lin"]
 
 
 def parse_args():

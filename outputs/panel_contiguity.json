@@ -1,0 +1,174 @@
+{
+  "details": {
+    "bal": {
+      "train boundary 0->1": {
+        "within_median": 0.2692812797522687,
+        "across_median": 0.2698795624005127,
+        "random_median": 0.2739519336753298,
+        "share_across_le_within": 0.5052
+      },
+      "train boundary 1->2": {
+        "within_median": 0.2706851616653032,
+        "across_median": 0.26618444211811143,
+        "random_median": 0.26903372237154594,
+        "share_across_le_within": 0.5022
+      },
+      "train boundary 2->3": {
+        "within_median": 0.26932024025244655,
+        "across_median": 0.2705041770852525,
+        "random_median": 0.26435978621623846,
+        "share_across_le_within": 0.5003
+      },
+      "test boundary 0->1": {
+        "within_median": 0.2695538562625591,
+        "across_median": 0.2767865215054044,
+        "random_median": 0.27419197589090893,
+        "share_across_le_within": 0.4916
+      },
+      "test boundary 1->2": {
+        "within_median": 0.2710747811903851,
+        "across_median": 0.2720442807443666,
+        "random_median": 0.2683327868541404,
+        "share_across_le_within": 0.4996
+      },
+      "train->test boundary": {
+        "within_median": 0.26931147414735446,
+        "across_median": 0.271747176089795,
+        "random_median": 0.27046350056369284,
+        "share_across_le_within": 0.4933
+      }
+    },
+    "paybill_volume": {
+      "train boundary 0->1": {
+        "within_median": 0.3076923076923077,
+        "across_median": 0.3125,
+        "random_median": 0.3125,
+        "share_across_le_within": 0.4121
+      },
+      "train boundary 1->2": {
+        "within_median": 0.33295454545454545,
+        "across_median": 0.3157894736842105,
+        "random_median": 0.35294117647058826,
+        "share_across_le_within": 0.4167
+      },
+      "train boundary 2->3": {
+        "within_median": 0.3125,
+        "across_median": 0.35714285714285715,
+        "random_median": 0.35714285714285715,
+        "share_across_le_within": 0.4076
+      },
+      "test boundary 0->1": {
+        "within_median": 0.32,
+        "across_median": 0.3076923076923077,
+        "random_median": 0.3,
+        "share_across_le_within": 0.4226
+      },
+      "test boundary 1->2": {
+        "within_median": 0.3157894736842105,
+        "across_median": 0.3076923076923077,
+        "random_median": 0.3076923076923077,
+        "share_across_le_within": 0.4195
+      },
+      "train->test boundary": {
+        "within_median": 0.3125,
+        "across_median": 0.35714285714285715,
+        "random_median": 0.3442887931034483,
+        "share_across_le_within": 0.4139
+      }
+    },
+    "withdraw_volume": {
+      "train boundary 0->1": {
+        "within_median": 0.375,
+        "across_median": 0.375,
+        "random_median": 0.36363636363636365,
+        "share_across_le_within": 0.4698
+      },
+      "train boundary 1->2": {
+        "within_median": 0.4,
+        "across_median": 0.38095238095238093,
+        "random_median": 0.3888888888888889,
+        "share_across_le_within": 0.4727
+      },
+      "train boundary 2->3": {
+        "within_median": 0.4,
+        "across_median": 0.375,
+        "random_median": 0.375,
+        "share_across_le_within": 0.466
+      },
+      "test boundary 0->1": {
+        "within_median": 0.375,
+        "across_median": 0.375,
+        "random_median": 0.375,
+        "share_across_le_within": 0.4658
+      },
+      "test boundary 1->2": {
+        "within_median": 0.36363636363636365,
+        "across_median": 0.36363636363636365,
+        "random_median": 0.36363636363636365,
+        "share_across_le_within": 0.4611
+      },
+      "train->test boundary": {
+        "within_median": 0.3888888888888889,
+        "across_median": 0.4,
+        "random_median": 0.4,
+        "share_across_le_within": 0.4634
+      }
+    },
+    "paybill_value": {
+      "train boundary 0->1": {
+        "within_median": 0.5788397182592533,
+        "across_median": 0.5710164708976918,
+        "random_median": 0.608726209542249,
+        "share_across_le_within": 0.4435
+      },
+      "train boundary 1->2": {
+        "within_median": 0.6019547825480454,
+        "across_median": 0.5943182850995052,
+        "random_median": 0.6106608875547317,
+        "share_across_le_within": 0.4439
+      },
+      "train boundary 2->3": {
+        "within_median": 0.5648326319399619,
+        "across_median": 0.6137163163219022,
+        "random_median": 0.618567009881793,
+        "share_across_le_within": 0.4368
+      },
+      "test boundary 0->1": {
+        "within_median": 0.5774427244444897,
+        "across_median": 0.5686351611114764,
+        "random_median": 0.5646945272083866,
+        "share_across_le_within": 0.4499
+      },
+      "test boundary 1->2": {
+        "within_median": 0.578149616238874,
+        "across_median": 0.5667903758503596,
+        "random_median": 0.5555792459409188,
+        "share_across_le_within": 0.4479
+      },
+      "train->test boundary": {
+        "within_median": 0.584367073608755,
+        "across_median": 0.6035715287039611,
+        "random_median": 0.5896476839218117,
+        "share_across_le_within": 0.4417
+      }
+    }
+  },
+  "verdict": {
+    "bal": {
+      "across_over_random_median": 1.0094625147437857,
+      "contiguous": false
+    },
+    "paybill_volume": {
+      "across_over_random_median": 1.0,
+      "contiguous": false
+    },
+    "withdraw_volume": {
+      "across_over_random_median": 1.0,
+      "contiguous": false
+    },
+    "paybill_value": {
+      "across_over_random_median": 0.9921581761031552,
+      "contiguous": false
+    }
+  }
+}

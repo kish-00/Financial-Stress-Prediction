@@ -3,95 +3,95 @@
 Two things were established empirically after the first leaderboard feedback.
 Both matter more than any further feature engineering.
 
-## 1. The leaderboard metric is `1 - RMSE`
+> **Round 11 rewrite.** The metric identification below was wrong, and so was
+> every decision it drove. The board is **not** `1 - RMSE`. It is the
+> competition's published multi-metric rule — **Log Loss 60% + ROC-AUC 40%**,
+> each normalised by the platform — and the level probes of round 11 falsify
+> the RMSE reading directly. This document has been corrected; the numbers in
+> §4 have been re-measured under the real metric.
 
-Earlier work optimised
+## 1. The leaderboard metric is Log Loss + ROC-AUC (round 11)
 
-```
-comp_metric = 0.6 * LogLoss + 0.4 * (1 - ROC_AUC)
-```
+### What round 4 believed, and why
 
-That was a guess. Once a submission score came back it could be tested. The
-shipped model (`submission_final.csv`) had these out-of-fold statistics:
+Round 4 compared an *un-normalised* composite (`0.6·LogLoss + 0.4·(1−AUC)`)
+against the board's *normalised* score, saw a ≥ 0.015 mismatch, and concluded
+that the board used RMSE instead. The mismatch was an artefact of comparing
+two differently-normalised quantities, not evidence about the loss function.
 
-| quantity | OOF value |
-|---|---|
-| logloss | 0.23178 |
-| AUC | 0.91949 |
-| Brier | 0.06960 |
-| RMSE | 0.26382 |
+The confusion was reinforced by a coincidence: the shipped model's OOF RMSE
+(0.2628) implies a board value (0.7372) within 0.0011 of what the board
+actually returned (0.73730). The *level* of `1 - RMSE` matches the board
+almost exactly — and it still does — but the level is not the metric. The
+board's *response* to a change in the submission is what identifies the loss,
+and that response is log loss.
 
-and scored **0.737296136** on the public board. Candidate formulas evaluated on
-the same OOF predictions:
+### The falsification (round 11 level probes)
 
-| candidate | value | distance to the observed 0.73730 |
+Five files were submitted that differ from the shipped `poly3` submission only
+by a **constant shift** of the probabilities (the rows pinned at the clipping
+ceiling excepted). Their board scores:
+
+| file | mean prediction | board score |
 |---|---|---|
-| **1 - RMSE** | **0.73618** | **0.00112** |
-| 0.5·(1-logloss) + 0.5·(1-RMSE) | 0.75220 | 0.01490 |
-| 1 - logloss | 0.76822 | 0.03092 |
-| 0.6·(1-logloss) + 0.4·AUC | 0.82873 | 0.09143 |
-| AUC | 0.91949 | 0.18219 |
+| `cal` (recentred) | 0.150317 | 0.737074009 |
+| `logit` | 0.150373 | 0.737165114 |
+| `inc` (incumbent) | 0.152726 | 0.737806961 |
+| `poly3` (shipped) | 0.153199 | **0.737930402** |
+| `p005` | 0.158133 | 0.737361044 |
+| `p015` | 0.167974 | 0.733649667 |
+| `p030` | 0.182687 | 0.726385180 |
 
-`1 - RMSE` is the only candidate within sampling noise, and the residual
-+0.0011 is the expected direction: the submitted test predictions are averaged
-over fold models, so their RMSE is slightly better than the single-model OOF
-predictions it is compared against.
+Three independent arguments kill the RMSE reading:
 
-> **Correction (round 10).** The metric identification is still the best
-> explanation of the board's *level* — all four files the board has scored
-> have board-implied RMSEs within 0.0007 of their OOF counterparts, and no
-> high-risk subset of the rows reproduces that level. But it does **not**
-> explain the board's *response*. Across the four scored files the score is
-> almost a linear function of the submission's mean prediction
-> (`score = 0.737021 + 0.28606 × (mean − 0.15)`, R² = 0.995), while 1-RMSE on
-> a train-like population predicts a slope of ≈ 0 there. A distribution-free
-> bound derived from the files themselves says the observed gap requires the
-> scored rows' positive rate to be ≥ 0.2078, which the model's own test
-> predictions (mean 0.1527, same spread as training) contradict. So the board
-> has a level sensitivity that plain 1-RMSE cannot produce, and the metric
-> question is reopened in that narrow form. See `docs/CLOSED_LEADS.md` §13 and
-> `code/board_behaviour.py`.
->
-> The identification above also rests on a **single** board point, and on
-> candidates that were all close to 1-RMSE in value. Both external solution
-> repos describe the competition metric as `0.6·LogLoss + 0.4·(1−ROC-AUC)`,
-> which is far more sensitive to the prediction *level* than RMSE is, and
-> whose gap signs fit three of our four observed board gaps better than
-> 1-RMSE does.
+1. **The literal RMSE algebra is impossible.** Under a literal `1 - RMSE`
+   reading, each shifted file implies a positive rate on the scored rows;
+   the implied rates are 0.2296 / 0.1254 / 0.0841 / 0.0633 — a spread of
+   0.166, where a 6,000-row split carries a sampling error of about ±0.006.
+   The four files cannot all be scoring the same rows.
+2. **The response is the log-loss response.** The board's sensitivity to the
+   shift is `dScore/dLogLoss = −0.97 / −1.07 / −1.03` for the three probes,
+   while the AUC part of the metric does not move at all (a shift is monotone,
+   so |ΔAUC| < 1e-5) and RMSE moves 5–12× less than the board score does.
+   One unit of OOF log loss ≈ one unit of board score.
+3. **The written rule fits the board better.** Fitted to the five board
+   scores of the family, the LogLoss+AUC rule leaves an rms residual of
+   0.000140; any affine function of RMSE leaves 0.000437 — 3.1× worse.
 
-Consequences, all of which change the modelling:
+The regression test that pins all of this down is `code/test_board_metric.py`.
 
-* The right offline target is `P.lb_metric` (`1 - RMSE`), now reported by
-  `run_cv` next to the old composite.
-* **LightGBM was not the best model.** Ranked by the real metric on identical
-  5-fold OOF predictions:
+### Consequences (all of them)
 
-  | model | 1-rmse |
-  |---|---|
-  | HistGB | **0.73277** |
-  | LightGBM | 0.73381 |
-  | CatBoost | 0.73580 |
+* Every decision site now consumes `P.board_score` (= `−comp_metric`, higher
+  is better) instead of `P.lb_metric`. `lb_metric` survives only as a
+  documented legacy diagnostic, so the numbers recorded in rounds 4–10 stay
+  reproducible.
+* The blend-combiners' tie margin had to be rescaled (0.00015 → 0.003): the
+  board metric is ~20× more sensitive than `1 - RMSE`.
+* The selection thresholds were re-derived in board-score units.
+* Because one board-score unit ≈ one log-loss unit, **the gap to the leader
+  (0.006692) is ≈ 0.0067 of OOF log loss** — a 3% relative improvement on the
+  blend's 0.2298. That is the size of the prize, and it is a *model* prize:
+  refitting the blend weights buys −0.000015, greedy member selection
+  −0.000020, the best calibration variant −0.000044.
 
-  HistGB is *last* on logloss/AUC and *first* on RMSE. It also trains in 160 s
-  vs 600 s+ for LightGBM.
-* Model combination must minimise squared error, not logloss. `code/blend_rmse.py`
-  fits three combiners (simplex weights in probability space, weighted logit
-  average with bias, unconstrained least squares) under an outer CV, and picks
-  the best by `1 - RMSE`.
-* Post-processing tuned for RMSE gave nothing: nested MSE-optimal temperature
-  scaling moved the score by +0.0001, and shrinking toward the base rate hurt.
+### What did *not* change
+
+The board's *absolute level* still coincides with `1 - RMSE` (OOF RMSE 0.2628
+vs an implied 0.2621). That coincidence is what misled round 4, and it is
+still there — it just says nothing about the metric.
 
 ### Why training with a squared-error objective did not help
 
 `lgbreg` / `catreg` / `hgbreg` wrappers optimise L2 on the 0/1 target directly
-(the Brier-score gradient). Results were flat:
+(the Brier-score gradient). Results were flat, under either metric:
 
-| run | 5-fold 1-rmse |
+| run | board comp (lower is better) |
 |---|---|
-| HistGB, logloss | 0.73277 |
-| HistGB, squared error | 0.73293 |
-| LightGBM, squared error | 0.73367 |
-| CatBoost, squared error | 0.73407 |
+| HistGB, logloss | 0.17650 |
+| HistGB, squared error | 0.17885 |
+| LightGBM, squared error | 0.17767 |
+| CatBoost, squared error | 0.18025 |
 
 The labels are binary, so any well-regularised fit is pulled to the same
 conditional mean; only the loss's tail weighting differs, and that is handled
@@ -112,7 +112,7 @@ Squared error by decile of predicted risk (current stack, Brier 0.0696):
 Calibration is right everywhere; the error is pure discrimination noise in the
 0.1-0.8 band. There is no cheap win in the tails.
 
-## 2. The data is a 10,000-customer panel
+## 2. The data is a 10,000-customer panel with four periods
 
 Hashing the eight profile columns (`arpu, age, gender, region, smartphone,
 segment, earning_pattern, x_90_d_activity_rate`):
@@ -126,7 +126,30 @@ Every profile column is constant within a group, while the behavioural columns
 are not — i.e. the profile is a customer key and each row is a different
 observation period of the same customer (4 in train, 3 in test).
 
-This looks like the exploitable structure of the challenge. It is not:
+### The period structure (new in round 11)
+
+Train is **customer-major**: customer *i* owns rows 4i … 4i+3, and the period
+of a row is `row index mod 4`. Every period holds exactly 10,000 rows and
+exactly 1,500 positives (base rate 0.150000 in each). Test is the same 10,000
+customers × 3 further periods, in the same customer order.
+
+This makes the board's task structurally "train on the periods before P,
+predict period P", which random StratifiedKFold does not reproduce. It is the
+reason `code/pipeline.py` now has `run_lopo_cv` (leave-one-period-out) and
+`code/lopo.py`.
+
+Two cautions:
+
+* The per-period spread of the shipped pipeline under random CV
+  (0.173372 / 0.169760 / 0.166322 / 0.169368, spread 0.00705) is *larger*
+  than the whole gap to the leaderboard leader, so per-period reporting is
+  mandatory — a candidate that wins on the pooled number and collapses in one
+  period is a bad bet.
+* Leave-one-period-out is a **different estimator** (each fold sees three
+  periods, not 80% of the rows), so it is a candidate pipeline that has to be
+  gated like any other, not a free upgrade.
+
+### The panel is not exploitable for labels
 
 * **Labels do not persist.** Distribution of the per-customer stress rate over
   the 4 train rows:
@@ -136,116 +159,73 @@ This looks like the exploitable structure of the challenge. It is not:
   | observed | 5260 | 3629 | 973 | 127 | 11 |
   | binomial(4, 0.15) | 5220 | 3684 | 975 | 115 | 5 |
 
-  Independence across periods, so a customer's train labels say nothing about
-  its test rows beyond the base rate (and the AUC of a customer's historical
-  stress rate on its own rows is ~0.5).
+  Independence across periods (ICC ≈ 0.007, leave-one-out AUC of a customer's
+  other three labels 0.508), so a customer's train labels say nothing about its
+  test rows beyond the base rate.
 * **The month windows do not overlap.** Across all 120,000 ordered
   within-customer row pairs there is not a single exact 1-month or 2-month shift
   match in the balance series, so the panel cannot be stitched into one long
-  timeline and there is no "future row" that reveals the target window.
+  timeline and there is no "future row" that reveals the target window. The
+  four train rows are independent six-month snapshots, not a rolling window.
 
 The one legitimate use of the panel is transductive normalisation: a
 customer-level statistic over its 7 rows uses features only, never labels, so
-it is available at prediction time. `code/exp_cust.py` adds within-customer
-z-scores and deviations for balances and flows, built over train+test together:
+it is available at prediction time. Under the board metric the `custagg`
+family is worth about +0.0001 — noise.
 
-| run | 5-fold 1-rmse |
-|---|---|
-| HistGB v3 | 0.73277 |
-| HistGB v3 + customer-normalised features | 0.73256 |
+## 3. Where the signal actually lives: the feature-level curve
 
-+0.0002 — noise. The customer's own scale is already implied by the
-within-row `r3/o3` ratios.
+Rounds 4–10 read "no feature family helps" off a table of hand-designed
+liquidity formulas. Re-measured under the board metric, that conclusion is
+right about the *hand-designed* families and wrong about *feature engineering*
+in general. The steepest curve in the project is the feature level itself
+(LightGBM proxy, identical folds and params, board metric):
 
-## Conclusion
+| feature set | columns | comp | logloss | AUC |
+|---|---|---|---|---|
+| v1 (raw monthly aggregates + per-category summaries) | 707 | 0.216222 | 0.279799 | 0.879142 |
+| v2 (+ behavioural dynamics: ticket size, burstiness, volatility, trends) | 979 | 0.189040 | 0.251932 | 0.905297 |
+| v3 (+ systematic 3-vs-3 window features per series) | 1211 | 0.176700 | 0.238285 | 0.915679 |
+| v3 + `interact` (pairwise products of the top-20 features) | 1442 | **0.175959** | 0.237254 | 0.915984 |
 
-The panel structure and the metric re-identification between them do not unlock
-a large gain, but the metric correction did change which model is considered
-best and how models are combined. Remaining headroom is in ensembling and
-hyper-parameter search on HistGB, not in new structure.
+v2 → v3 alone is worth +0.0123, and v1 → v2 +0.0272: **the only two things
+that ever moved this project are systematic per-series window transforms.**
+Every hand-written liquidity family (runway, shock, recency, regime, segment,
+flags, timing) is *negative* under the board metric.
 
-## 3. Final assembly under the corrected metric
-
-HistGB was tuned with Optuna (60 trials, 3-fold on a 60% subsample, objective
-= RMSE). Winning config: `lr 0.0163, max_leaf_nodes 15, min_samples_leaf 149,
-l2 0.62, max_bins 255, early stopping on a 10% split`.
-
-| model | folds | 1-rmse |
-|---|---|---|
-| LightGBM (tuned, seed-avg) | 10 | 0.73513 |
-| CatBoost (seed-avg) | 10 | 0.73603 |
-| HistGB default | 10 | 0.73361 |
-| **HistGB Optuna-tuned** | 10 | **0.73446** |
-| HistGB squared-error | 5 | 0.73293 |
-| CatBoost squared-error | 5 | 0.73407 |
-| MLP (quantile-scaled, 256-128) | 5 | 0.70684 |
-
-Final blend (non-negative simplex weights fitted on OOF, nested-validated):
-
-| combiner | nested 1-rmse |
-|---|---|
-| simplex weights, probability space | **0.73623** |
-| weighted logit average + bias | 0.73628 |
-| unconstrained least squares | 0.73630 |
-
-Weights: LightGBM 0.287, CatBoost 0.643, CatBoost-RMSE 0.068, HistGB ~0.002.
-The three GBMs are correlated above 0.99, so the blend saturates at ~0.7362 -
-the extra models add nothing beyond the two strongest.
-
-Shipped: `submission_final_rmse.csv`, expected public ~0.7374 (the previous
-submission had OOF 0.73618 and scored 0.737296; test-time fold averaging
-consistently lifts OOF by about +0.0011).
-
-Things that were tried and did **not** help, so they can be skipped next time:
-squared-error objectives, native HistGB categorical partitions, customer-level
-normalisation, MLP diversity, RMSE-optimal temperature scaling, shrinking toward
-the base rate, and adding more correlated GBMs to the blend.
-
-## 4. v4 feature-family ablation
+## 4. v4 feature-family ablation, re-measured under the board metric
 
 Stage A built a **paired** ablation harness (`code/ablate.py`): the same model,
 the same folds and the same seeds are used with and without a feature family,
 so the delta is attributable to the family rather than to fold luck. Measured
-noise of the paired comparison is ~1e-4, far below the +0.0005 ship gate.
-Baseline: v3 features, Optuna-tuned HistGB, 5-fold -> 1-RMSE 0.73419 (seed 42)
-/ 0.73470 (seed 1337).
+noise of the paired comparison is ~1e-4. The table below is the round-8
+sweep re-scored under the real metric (HistGB, 5-fold, seeds 42/1337; the
+`1-RMSE` verdict that closed these leads is in parentheses):
 
 | family | what it adds | delta seed 42 | delta seed 1337 | verdict |
 |---|---|---|---|---|
-| B1 runway | liquidity runway / coverage / income-normalised flow | +0.00004 | -0.00003 | DROP |
-| B2 shock | drawdowns, outflow bursts, deficit months, consecutive declines | -0.00005 | +0.00009 | DROP |
-| B3 recency | exponentially decayed windows, alternative split points | -0.00007 | -0.00007 | DROP |
-| B4 regime | category mix shift r3 vs o3, activity x flow | +0.00012 | -0.00020 | DROP |
-| B5 segment | segment-relative normalisation and percentile of key ratios | +0.00012 | -0.00014 | DROP |
-| B7 flags | indicators at the observed stress-rate breakpoints | -0.00002 | +0.00009 | DROP |
-| B8 timing | cross-window cash timing mismatch, composite indices | -0.00003 | -0.00019 | DROP |
-| **B6 interact** | **pairwise products/ratios of the top-20 features by gain** | **+0.00096** | **+0.00079** | **KEEP** |
+| B1 runway | liquidity runway / coverage / income-normalised flow | −0.00014 | −0.00019 | DROP (was flat) |
+| B2 shock | drawdowns, outflow bursts, deficit months, consecutive declines | −0.00010 | −0.00000 | DROP (was flat) |
+| B3 recency | exponentially decayed windows, alternative split points | −0.00019 | −0.00031 | DROP (was flat) |
+| B4 regime | category mix shift r3 vs o3, activity x flow | −0.00014 | +0.00000 | DROP (was flat) |
+| B5 segment | segment-relative normalisation and percentile of key ratios | +0.00010 | +0.00004 | DROP (was flat) |
+| B7 flags | indicators at the observed stress-rate breakpoints | −0.00003 | −0.00007 | DROP (was flat) |
+| B8 timing | cross-window cash timing mismatch, composite indices | −0.00028 | −0.00052 | DROP (was flat) |
+| B9 custagg | customer-level aggregates over the 7 rows | +0.00009 | +0.00009 | flat |
+| **B6 interact** | **pairwise products/ratios of the top-20 features by gain** | **+0.00136** | **+0.00106** | **KEEP** |
+| B6b interact3 | deeper interaction set | +0.00067 | +0.00072 | keep under test |
 
-Eight of the nine families are worth nothing: v3 already extracts essentially
-everything the raw 182 columns contain, and more derived aggregates of the same
-quantities add no information.
+The direction is informative. Every family that summarised a series
+*differently* failed; the one family that let the model *multiply* the strong
+summaries against each other helped, and it improved AUC, logloss **and**
+RMSE at the same time — the signature of a genuinely missing interaction, not
+of a calibration artefact.
 
-The exception is **interactions**, and the direction is informative. Every
-family that summarised a series differently failed; the one family that let the
-model *multiply* the strong summaries against each other helped, and it
-improved AUC (0.9174 -> 0.9183), logloss (0.2355 -> 0.2338) **and** RMSE at the
-same time. That is the signature of a genuinely missing interaction, not of a
-calibration artefact (nested temperature scaling on the interaction model
-changes the score by +0.00005, so it is already well calibrated).
+## Conclusion
 
-### The panel, checked properly
-
-The customer label history was re-tested with a proper power calculation rather
-than an eyeball match against a binomial:
-
-```
-variance of the per-customer stress rate: observed 0.032753, binomial 0.031875
-ICC estimate ~0.0069
-leave-one-out AUC of a customer's other 3 labels: 0.5081 (sd 0.0049)
-```
-
-So a customer's stress history is worth nothing (AUC 0.508), and the earlier
-observation that the per-customer rate distribution "looks binomial" was
-correct. The panel is a dead end for labels.
-
-
+The metric is Log Loss + ROC-AUC; the panel is real but inert for labels; the
+signal lives in the systematic per-series window transforms and in their
+interactions. The remaining headroom is in **feature engineering of that
+systematic kind** (round 11's v5 window expansion) and in **better models**,
+not in blending — every blending, calibration, weighting and clipping lever
+has been measured and is worth ≤ 0.00005.

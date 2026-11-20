@@ -250,19 +250,51 @@ Code: `code/pipeline.py` (features + metric + CV), `code/models.py` (wrappers),
 
 ---
 
-# Metric correction (see `docs/METRIC_AND_PANEL.md`)
+# Metric correction — **falsified in round 11** (see `docs/METRIC_AND_PANEL.md`)
 
-Leaderboard feedback let the scoring rule be identified: it is **1 - RMSE**
+This section is kept for the record. What it says was **wrong**.
+
+Leaderboard feedback appeared to identify the scoring rule as **1 - RMSE**
 (OOF 1-RMSE 0.73618 matched the observed public 0.737296 to 0.0011, while every
-logloss/AUC formula was off by at least 0.015). Consequences:
+logloss/AUC formula was off by at least 0.015). The comparison was invalid: it
+compared an *un-normalised* composite (`0.6·LogLoss + 0.4·(1−AUC)`) against the
+board's *normalised* score, and the ≥0.015 "mismatch" was that artefact, not
+evidence about the loss function. Round 4's conclusions were built on it:
 
-* HistGB, not LightGBM, is the strongest single model (0.73446 tuned) even
-  though it is *last* on logloss/AUC.
-* Blending minimises squared error (`code/blend_rmse.py`) instead of fitting a
-  logistic stack.
-* `pipeline.lb_metric()` is the metric to optimise; `run_cv` reports it.
+* HistGB, not LightGBM, was declared the strongest single model.
+* Blending was switched to minimise squared error (`code/blend_rmse.py`).
+* `pipeline.lb_metric()` became the metric to optimise.
 
-Final: `submission_final_rmse.csv`, OOF 1-RMSE 0.73623.
+**The board is the competition's published multi-metric rule: Log Loss 60% +
+ROC-AUC 40%, normalised by the platform.** Round 11's level-shift probes
+falsify the RMSE reading three ways (details and the regression test in
+`code/test_board_metric.py`, full write-up in `docs/METRIC_AND_PANEL.md`):
+
+1. Under a literal 1-RMSE reading the four shifted files imply mutually
+   impossible positive rates (0.2296 / 0.1254 / 0.0841 / 0.0633 — a spread of
+   0.166, where a 6,000-row split carries ±0.006 of sampling error).
+2. The board's response to a pure level shift **is** the log-loss response:
+   `dScore/dLogLoss = −0.97 / −1.07 / −1.03`; the AUC term does not move at
+   all (|ΔAUC| < 1e-5) and RMSE moves 5–12× less.
+3. Fitted to the five board scores of the family, the LogLoss+AUC rule leaves
+   an rms residual of 0.000140 where any affine function of RMSE leaves
+   0.000437 — 3.1× worse.
+
+Consequences now in force:
+
+* Every decision site consumes `P.board_score` (= `−comp_metric`, higher is
+  better). `lb_metric` survives only as a documented legacy diagnostic.
+* The blend-combiners' tie margin was rescaled (0.00015 → 0.003) and the
+  selection thresholds re-derived in board-score units.
+* Because one board-score unit ≈ one log-loss unit, the **0.006692** gap to
+  rank 1 is ≈ 0.0067 of OOF log loss on the blend's 0.2298 — a 3% relative
+  improvement. That is a model prize, not a blending prize: refitting the
+  blend weights buys −0.000015, greedy member selection −0.000020, the best
+  calibration variant −0.000044.
+
+The board's *absolute level* still coincides with 1-RMSE (OOF RMSE 0.2628 vs
+an implied 0.2621). That coincidence is what misled round 4, and it is still
+there — it just says nothing about the metric.
 
 The data also turned out to be a 10,000-customer panel (4 train + 3 test rows
 per customer). Labels are independent within customer and the month windows do
@@ -940,7 +972,9 @@ code shifts by **−0.003334**. The board charged us for that.
 `submission_r9_logit_p3m.csv` was the highest-*mean* candidate in the offline
 protocol and it lost on the board by 0.00077 — the same lesson, same cause.
 
-# Level-response probe (the one untested lever)
+# Level-response probe — **result: the level lever is dead** (round 11)
+
+This section is kept for the record. What it says was **wrong**.
 
 The board's score across the four scored files is almost a linear function of
 the submission's mean prediction:
@@ -953,8 +987,8 @@ Every gap checks out: `_cal − _poly3` = 0.286 × (−0.00288) = −0.00083 (bo
 −0.00086); `logit − incumbent` = 0.286 × (−0.00235) = −0.00067 (board
 −0.00064); `_poly3 − incumbent` = 0.286 × (+0.00047) = +0.00014 (board
 +0.00012). The offline protocol predicts a slope of **≈ 0**, because the
-out-of-fold model is calibrated — so this is a level response the CV cannot
-see, and it is the only lever left with the right order of magnitude against
+out-of-fold model is calibrated — so this looked like a level response the CV
+cannot see, and the only lever left with the right order of magnitude against
 the **0.0067** we need to reach rank 1 (0.744622).
 
 `code/make_level_probe.py` builds the probe: the best submission with every
@@ -967,12 +1001,53 @@ any score change is a pure level effect.
 | `submission_probe_poly3_p015.csv` | +0.015 | 0.1680 | **+0.00429** | −0.00061 |
 | `submission_probe_poly3_p030.csv` | +0.030 | 0.1827 | **+0.00858** | −0.00208 |
 
-Upload `submission_probe_poly3_p005.csv` first: it has the best
-information-to-risk ratio. If it gains, `p015` maps the curvature and
-`p030` may be worth holding. If it does not, the level lever is dead and
-`_poly3` stays the pick. All three are valid submissions (IDs match
-`SampleSubmission` exactly, probabilities finite and inside (0,1), ranking
-preserved). `p030` has a mean of 0.1827, which is outside the ±0.03 band
-`code/check_submission.py` enforces around the 0.15 train base rate — that
-rule is a heuristic about *our* predictions, not a platform requirement, and
-the probe deliberately measures what happens when it is violated.
+### What the board actually said
+
+The three probes were submitted and scored:
+
+| file | mean | board score | Δ vs poly3 |
+|---|---:|---:|---:|
+| `poly3` | 0.153199 | 0.737930402 | — |
+| `p005` | 0.158133 | 0.737361044 | −0.000569 |
+| `p015` | 0.167974 | 0.733649667 | −0.004281 |
+| `p030` | 0.182687 | 0.726385180 | −0.011545 |
+
+The response is **peaked, not monotone**: the maximum gain from any pure
+level shift is about **+0.00005**, against the +0.0086 the level hypothesis
+predicted. A shift that makes the submission *more* pessimistic loses, and a
+shift that makes it less pessimistic also loses. The board is not reading the
+submission's mean at all — it is reading its log loss (and its AUC), and the
+shift's effect on log loss is itself peaked around the calibrated level.
+
+This is also what exposed the metric error: under the literal 1-RMSE reading
+the five board scores imply the impossible positive rates listed in
+`docs/METRIC_AND_PANEL.md` §1, whereas the log-loss reading explains the whole
+family (rms residual 0.000140) *and* the peak.
+
+**Level lever: closed.** The probe files stay in the repo as evidence.
+
+# Round 11 — the objective reversal
+
+Round 11 reversed the optimisation objective from `1 - RMSE` to the real board
+metric and re-measured everything that had been decided under the wrong one:
+
+* `code/rescore_members.py` re-scores all 101 recorded members under the board
+  metric (per-period breakdown included) → `outputs/member_scores_r11.json`.
+  The shipped blend is the best artefact on the board metric; the best single
+  member is `xgb_tuned_gpu_multi_s1337` (0.17096).
+* The round-8 feature families were re-opened: `interact` (+0.0012) and
+  `interact3` (+0.0007) are **positive** under the board metric, while every
+  hand-designed liquidity family is negative. The shipped pipeline was
+  carrying `interact` only.
+* The feature-level curve (`code/feature_level_curve.py`) is the steepest
+  curve in the project: v1 0.2162 → v2 0.1890 → v3 0.1767 → v3+interact
+  0.1760 → v3+interact+interact3 **0.1752** (LightGBM proxy, board metric).
+* The period structure is now explicit (`P.period_index`, `P.period_metrics`,
+  `P.run_lopo_cv`): train is customer-major, the period is `row index mod 4`,
+  every period holds exactly 10,000 rows and 1,500 positives, and the shipped
+  pipeline's per-period spread (0.00705) is larger than the whole gap to
+  rank 1.
+* `code/fev5.py` + `code/v5_ablation.py` extend the *systematic per-series
+  window* pattern that produced every real gain so far (months, window
+  splits, month-over-month differences, dispersion) and ablate the parts
+  against the v3 baseline under the board metric.

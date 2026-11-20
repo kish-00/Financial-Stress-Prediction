@@ -666,6 +666,107 @@ def run_cv(
     return res
 
 
+def run_lopo_cv(
+    name: str,
+    fit_predict,
+    X: pd.DataFrame,
+    y: np.ndarray,
+    X_test: pd.DataFrame,
+    seed: int = SEED,
+    save: bool = True,
+    out_dir: Path | str = OUT_DIR,
+):
+    """Leave-one-period-out CV - the structurally correct protocol.
+
+    Train.csv is customer-major: 10,000 customers x 4 consecutive rows, one
+    row per period, and Test.csv is the same 10,000 customers x 3 *future*
+    rows.  So the test task is "train on the periods before P, predict period
+    P".  `run_cv`'s random StratifiedKFold is not that task: it trains on a
+    mix of all four periods and predicts held-out rows of the same periods,
+    so a model that latches onto period-specific structure scores well there
+    and fails on the board.
+
+    This runner holds out one whole period at a time (4 folds), trains on the
+    other three, and reports the board metric *per period* - never only the
+    pooled number, because the per-period spread of the shipped pipeline
+    (~0.0071) is larger than the whole gap to the leaderboard leader.
+
+    The test prediction is the average of the four folds' test predictions.
+    That is a different estimator from the random-CV one (each fold sees 3
+    periods instead of 80% of the rows), so it is a *candidate* pipeline, not
+    a drop-in replacement - it has to be gated like any other candidate.
+
+    `fit_predict` must have signature:
+        fit_predict(X_tr, y_tr, X_va, y_va, X_te, fold) -> (p_va, p_te, info)
+
+    Returns dict with oof, test prediction, per-period metrics and the
+    pooled board metric.
+    """
+    out_dir = Path(out_dir)
+    out_dir.mkdir(parents=True, exist_ok=True)
+    y = np.asarray(y)
+    per = period_index(len(y))
+    oof = np.zeros(len(y), dtype=float)
+    test_pred = np.zeros(len(X_test), dtype=float)
+    fold_metrics = []
+    t0 = time.time()
+
+    for k in range(N_PERIODS):
+        va = np.where(per == k)[0]
+        tr = np.where(per != k)[0]
+        p_va, p_te, info = fit_predict(
+            X.iloc[tr], y[tr], X.iloc[va], y[va], X_test, k
+        )
+        oof[va] = p_va
+        test_pred += p_te / N_PERIODS
+        sc, ll, auc = comp_metric(y[va], p_va)
+        lb = lb_metric(y[va], p_va)
+        fold_metrics.append({"period": k + 1, "score": sc, "logloss": ll,
+                             "auc": auc, "lb": lb, "n": int(len(va)), **info})
+        print(f"  period {k + 1}/{N_PERIODS} held out: score={sc:.5f} "
+              f"logloss={ll:.5f} auc={auc:.5f} legacy-1rmse={lb:.5f} "
+              f"({time.time() - t0:.0f}s)", flush=True)
+
+    sc, ll, auc = comp_metric(y, oof)
+    lb = lb_metric(y, oof)
+    periods = period_metrics(y, oof)
+    spread = max(r["comp"] for r in periods) - min(r["comp"] for r in periods)
+    print(f"[{name}] LOPO score={sc:.5f} logloss={ll:.5f} auc={auc:.5f} "
+          f"legacy-1rmse={lb:.5f} ({time.time() - t0:.0f}s)", flush=True)
+    for row in periods:
+        print(f"    period {row['period']}: score={row['comp']:.5f} "
+              f"logloss={row['logloss']:.5f} auc={row['auc']:.5f} (n={row['n']})",
+              flush=True)
+    print(f"    per-period spread: {spread:.6f}", flush=True)
+
+    res = {
+        "name": name,
+        "oof": oof,
+        "test": test_pred,
+        "score": sc,
+        "logloss": ll,
+        "auc": auc,
+        "lb": lb,
+        "periods": periods,
+        "period_spread": float(spread),
+        "folds": fold_metrics,
+        "n_splits": N_PERIODS,
+        "seed": seed,
+        "cv": "lopo",
+    }
+    if save:
+        np.savez_compressed(out_dir / f"cv_{name}.npz", oof=oof, test=test_pred)
+        with open(out_dir / f"metrics_{name}.json", "w") as fh:
+            json.dump(
+                {"name": name, "score": sc, "logloss": ll, "auc": auc,
+                 "periods": periods, "period_spread": float(spread),
+                 "folds": fold_metrics, "n_splits": N_PERIODS, "seed": seed,
+                 "cv": "lopo"},
+                fh, indent=2,
+            )
+    return res
+
+
 def logit(p, eps=1e-6):
     p = np.clip(np.asarray(p, dtype=float), eps, 1 - eps)
     return np.log(p / (1 - p))

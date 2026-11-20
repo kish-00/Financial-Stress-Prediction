@@ -1,0 +1,43 @@
+{
+  "tag": "r11_avgall",
+  "combiner": "prob",
+  "runs": [
+    "xgb_all",
+    "cat_all"
+  ],
+  "board_score": -0.1703085207576355,
+  "all": {
+    "prob": -0.1703085207576355,
+    "stack": -0.17019875981057828,
+    "logit": -0.1704020693289331,
+    "lin": -0.17004005553469514,
+    "gbm": -0.1712416930081329
+  },
+  "selection_stage": "calibrated",
+  "calibrated_candidate_scores": {
+    "prob": -0.16980068154777603,
+    "stack": -0.16978891613745922,
+    "logit": -0.1698022181750211,
+    "lin": -0.16980019844706387,
+    "gbm": -0.17101378362653974
+  },
+  "calibrate": {
+    "mode": "poly3",
+    "poly": [
+      0.40166157860200785,
+      -0.5250102254157097,
+      1.167931885858171,
+      -0.006270373766086273
+    ],
+    "recenter": false,
+    "eval_shift": "test",
+    "board_comp": 0.16980068154777603,
+    "board_logloss": 0.22991675356001884,
+    "board_auc": 0.9203734264705882,
+    "board_score_uncalibrated": -0.1703085207576355,
+    "oof_one_minus_rmse": 0.7370889568397713,
+    "legacy_oof_one_minus_rmse": 0.7370889568397713,
+    "uncalibrated_one_minus_rmse": 0.7370534068372091
+  },
+  "test_mean": 0.15317761987110462
+}
