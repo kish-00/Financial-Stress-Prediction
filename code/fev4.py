@@ -549,26 +549,18 @@ def fam_interact3(df: pd.DataFrame, top_cols: list[str] | None = None,
 # --------------------------------------------------------------------------- #
 # build
 # --------------------------------------------------------------------------- #
-def build_features_v4(families: list[str] | None = None, level: int = 3,
-                      top_cols: list[str] | None = None):
-    """Build v3 features plus the selected v4 families.
+def apply_families(both: pd.DataFrame, families: list[str],
+                   top_cols: list[str] | None = None) -> pd.DataFrame:
+    """Apply the selected v4 families to a *concatenated* train+test frame.
 
-    Train and test are concatenated during construction (feature-only
-    statistics such as segment medians must be identical for both splits) and
-    split again at the end.  Returns the same tuple as `pipeline.build_features`.
+    Extracted from `build_features_v4` so that other builders (e.g.
+    `fev6.build_features_v6`) can compose the v4 families with their own
+    feature families in one pass, in the same order, on the same frame.
+
+    The order is `FAMILIES` order, not the caller's order, so the feature
+    matrix is identical no matter who builds it (e.g. `interact` before
+    `interact3`, which reads the interaction columns).
     """
-    families = [f for f in (families or []) if f in FAMILIES]
-    train, test, sample = P.load_raw()
-    y = train[P.TARGET].astype(int).to_numpy()
-    train_ids = train["ID"].to_numpy()
-    test_ids = test["ID"].to_numpy()
-    train = train.drop(columns=[P.TARGET])
-
-    both = pd.concat([train, test], axis=0, ignore_index=True)
-    fn = {1: P.add_features_v1, 2: P.add_features_v2, 3: P.add_features_v3}[level]
-    both = fn(both)
-
-    order = []
     for fam in FAMILIES:
         if fam not in families:
             continue
@@ -593,10 +585,30 @@ def build_features_v4(families: list[str] | None = None, level: int = 3,
         elif fam == "interact3":
             both = fam_interact3(both)
         elif fam == "interact":
-            before = set(both.columns)
             both = fam_interact(both, top_cols)
-            order += [c for c in both.columns if c not in before]
-        order.append(fam)
+    return both
+
+
+def build_features_v4(families: list[str] | None = None, level: int = 3,
+                      top_cols: list[str] | None = None):
+    """Build v3 features plus the selected v4 families.
+
+    Train and test are concatenated during construction (feature-only
+    statistics such as segment medians must be identical for both splits) and
+    split again at the end.  Returns the same tuple as `pipeline.build_features`.
+    """
+    families = [f for f in (families or []) if f in FAMILIES]
+    train, test, sample = P.load_raw()
+    y = train[P.TARGET].astype(int).to_numpy()
+    train_ids = train["ID"].to_numpy()
+    test_ids = test["ID"].to_numpy()
+    train = train.drop(columns=[P.TARGET])
+
+    both = pd.concat([train, test], axis=0, ignore_index=True)
+    fn = {1: P.add_features_v1, 2: P.add_features_v2, 3: P.add_features_v3}[level]
+    both = fn(both)
+
+    both = apply_families(both, families, top_cols)
 
     n_tr = len(train)
     X = both.iloc[:n_tr].reset_index(drop=True)

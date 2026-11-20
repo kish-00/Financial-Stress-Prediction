@@ -1,14 +1,17 @@
 """
-board_behaviour.py - why the four board-scored submissions scored as they did.
+board_behaviour.py - why the board-scored submissions scored as they did.
 
-The board scored four of our files (all with the same metric, same split):
+The board scored seven of our files (same metric, same split):
 
-    submission_blend_gpu_r3.csv        0.737806961   mean 0.152726
-    submission_blend_gpu_r3_poly3.csv  0.737930402   mean 0.153199
-    submission_blend_gpu_r3_cal.csv    0.737074009   mean 0.150317
-    submission_r9_logit_p3m.csv        0.737165114   mean 0.150373
+    submission_blend_gpu_r3_poly3.csv  0.737930402   mean 0.153199   slot 1
+    submission_blend_gpu_r3.csv        0.737806961   mean 0.152726   slot 2
+    submission_probe_poly3_p005.csv    0.737361044   mean 0.158133   probe
+    submission_probe_poly3_p015.csv    0.733649667   mean 0.167974   probe
+    submission_probe_poly3_p030.csv    0.726385180   mean 0.182687   probe
+    submission_r9_logit_p3m.csv        0.737165114   mean 0.150373   retired
+    submission_blend_gpu_r3_cal.csv    0.737074009   mean 0.150317   retired
 
-This script reproduces the analysis behind three findings:
+This script reproduces the analysis behind four findings:
 
 1.  The write path is exact.  Every file is rebuilt from the recorded
     pipeline outputs and compared value by value.  Nothing was stale,
@@ -23,17 +26,21 @@ This script reproduces the analysis behind three findings:
     scoring a stage that never ran - and the board punished the stage that
     did.
 
-3.  The board's score is, across these four files, almost a linear function
-    of the submission's *mean* prediction (R^2 = 0.995), a level response
-    the offline protocol cannot see because the OOF model is calibrated and
-    therefore has a mean-sensitivity of about zero.  The board's absolute
-    level still matches 1-RMSE on a train-like population, and a
-    distribution-free bound derived from the files themselves says the
-    cal-vs-poly3 gap is only possible if the scored rows' positive rate is
-    at least 0.208 - which the model's own test predictions (mean 0.1527,
-    same spread as training) contradict.  The two facts cannot both hold
-    under plain 1-RMSE, so the board's scoring function has a level
-    sensitivity that none of the metrics we can compute offline reproduces.
+3.  The board's response is the **log-loss** response.  The round-10 "score
+    is linear in the submission mean" model was a symptom of the wrong metric
+    identification, and the level probes of round 11 falsified it: the
+    response to a level shift is *peaked*, not monotone.  What survives is the
+    log-loss reading, and this script now measures what it implies.
+
+4.  The platform's Log Loss normalisation denominator is **not published**,
+    but the board scores constrain it.  Under the official rule
+
+        board = 0.6 * (1 - LogLoss / D) + 0.4 * ROC-AUC
+
+    a pure level shift leaves the AUC term untouched, so each scored file
+    implies a value of D.  The estimates below cluster in the same range as
+    the two published hints (0.569260... and 0.595), which is why the ship
+    gate is run under both.
 
 Usage
 -----
@@ -62,17 +69,33 @@ BOARD = {
     "cal":   ("submission_blend_gpu_r3_cal.csv",    0.737074009),
     "logit": ("submission_r9_logit_p3m.csv",        0.737165114),
 }
+PROBES = {
+    "p005": ("submission_probe_poly3_p005.csv", 0.737361044),
+    "p015": ("submission_probe_poly3_p015.csv", 0.733649667),
+    "p030": ("submission_probe_poly3_p030.csv", 0.726385180),
+}
+
+# the two published hints for the Log Loss normalisation constant
+DENOMINATORS = [0.5692600484645235, 0.595]
+
 RUNS = ["xgb_tuned_gpu_multi_s1337", "cat_tuned_f10",
         "cat_tuned_gpu_r3_c6000_s42"]
 POLY_PROB = np.array([0.27800658281255614, -0.36903963336722767,
                       1.1286135339780479, -0.0055234571157883805])
-POLY_LOGIT = np.array([0.2937150354677443, -0.3726306755063309,
+POLY_LOGIT = np.array([0.2937150354677443, -0.3726306755067309,
                        1.1143020866375084, -0.005785025009079093])
 
 
 def load_submission(name):
-    df = pd.read_csv(P.ROOT / name)
-    return df["Target"].to_numpy(), df["ID"].to_numpy()
+    path = P.ROOT / name
+    df = pd.read_csv(path)
+    return P.read_submission_targets(path), df["ID"].to_numpy()
+
+
+def normalized_board_score(logloss: float, auc: float,
+                           denominator: float) -> float:
+    """Zindi's normalised 60% Log Loss + 40% ROC-AUC score (higher is better)."""
+    return 0.6 * (1.0 - float(logloss) / float(denominator)) + 0.4 * float(auc)
 
 
 def main():
@@ -138,36 +161,102 @@ def main():
     # ---------------------------------------------------------------- 3
     print()
     print("=" * 72)
-    print("3. the board's score vs the submission's mean prediction")
+    print("3. the board's response to a level shift is the log-loss response")
+    print("   (the round-10 'linear in the mean' model is falsified: the")
+    print("    response is peaked, not monotone)")
     print("=" * 72)
+    scored = dict(BOARD)
+    scored.update(PROBES)
     means, scores, names = [], [], []
-    for key, (fname, score) in BOARD.items():
+    for key, (fname, score) in scored.items():
         vals, _ = load_submission(fname)
         means.append(float(vals.mean()))
         scores.append(score)
         names.append(key)
     means, scores = np.array(means), np.array(scores)
+
+    # The historical round-10 fit, kept as a diagnostic and clearly labelled:
+    # it is not a model of the board any more.
     A = np.column_stack([np.ones(len(means)), means - 0.15])
     coef, *_ = np.linalg.lstsq(A, scores, rcond=None)
     fit = A @ coef
     r2 = 1 - ((scores - fit) ** 2).sum() / ((scores - scores.mean()) ** 2).sum()
-    for n, m, s, f in zip(names, means, scores, fit):
-        print(f"  {n:6s} mean={m:.6f}  board={s:.9f}  fitted={f:.9f}  "
-              f"resid={s - f:+.7f}")
-    print(f"  score = {coef[0]:.9f} + {coef[1]:.6f} * (mean - 0.15)   "
-          f"R^2 = {r2:.6f}")
-    slope = float(coef[1])
-    print(f"  dScore/dMean = {slope:+.4f}   (the offline protocol predicts "
-          f"~0: the OOF model is calibrated)")
-    report["mean_response"] = {"intercept": float(coef[0]),
-                               "slope": slope, "r2": float(r2),
-                               "residuals": {n: float(s - f) for n, s, f
-                                             in zip(names, scores, fit)}}
+    print(f"  [historical, falsified] score = {coef[0]:.9f} + "
+          f"{coef[1]:.6f} * (mean - 0.15),  R^2 = {r2:.6f}")
+    print("  the round-11 probes break this fit: the response is peaked.")
+    report["mean_response_historical"] = {
+        "intercept": float(coef[0]), "slope": float(coef[1]),
+        "r2": float(r2), "falsified_in_round_11": True,
+        "residuals": {n: float(s - f) for n, s, f in zip(names, scores, fit)},
+    }
+
+    # The surviving model: a level shift changes the log loss and leaves the
+    # AUC alone.  The probe family is the clean instrument: each probe file
+    # is the reference submission plus a KNOWN constant, so its out-of-fold
+    # analogue is exactly the shipped pipeline's OOF shifted by that same
+    # constant.  (The other board files - the uncalibrated blend and the two
+    # recentred ones - contain pipeline stages that are NO-OPS on the
+    # training rows, so they have no faithful OOF analogue and cannot
+    # estimate the denominator; attributing their board movement to a level
+    # shift is exactly the round-10 mistake.)
+    OOF_TWIN = P.OUT_DIR / "cv_r10_prob_p3.npz"   # nested calibrated poly3 OOF
+    oof_twin = np.load(OOF_TWIN)["oof"]
+    ref_ll, ref_auc = P.comp_metric(y, oof_twin)[1:]
+    ref_score = scored["poly3"][1]
+    nominal_shift = {"p005": 0.005, "p015": 0.015, "p030": 0.030}
+
+    print()
+    print(f"  reference: {scored['poly3'][0]}  board={ref_score:.9f}  "
+          f"mean={means[names.index('poly3')]:.6f}")
+    print(f"  OOF twin : {OOF_TWIN.name}  logloss={ref_ll:.6f}  "
+          f"auc={ref_auc:.6f}")
+    print()
+    print("  probe    shift      OOF logloss   dLL       board dScore"
+          "    implied D")
+    implied = {}
+    for key, shift in nominal_shift.items():
+        fname, score = scored[key]
+        vals, _ = load_submission(fname)
+        analogue = np.clip(oof_twin + shift, 5e-4, 1 - 5e-4)
+        ll, auc = P.comp_metric(y, analogue)[1:]
+        d_score = float(score - ref_score)
+        d_ll = float(ll - ref_ll)  # positive = worse log loss than the ref
+        # board = 0.6*(1 - LL/D) + 0.4*AUC, and a shift leaves AUC unchanged:
+        #   dScore = -0.6 * dLL / D   =>   D = -0.6 * dLL / dScore
+        denom = (-0.6 * d_ll / d_score) if abs(d_score) > 1e-9 else float("nan")
+        implied[key] = {"file": fname, "mean": float(vals.mean()),
+                        "nominal_shift": shift,
+                        "oof_logloss": float(ll), "oof_auc": float(auc),
+                        "d_logloss": d_ll, "board_delta": d_score,
+                        "implied_denominator": denom}
+        print(f"  {key:6s} {shift:+.3f}     {ll:.6f}   {d_ll:+.6f}  "
+              f"{d_score:+.9f}   {denom:.4f}")
+    report["level_response"] = implied
+
+    estimates = [v["implied_denominator"] for v in implied.values()
+                 if np.isfinite(v["implied_denominator"])
+                 and v["implied_denominator"] > 0]
+    if estimates:
+        print()
+        print(f"  implied Log Loss normalisation denominator: "
+              f"median={np.median(estimates):.4f}  "
+              f"range=[{min(estimates):.4f}, {max(estimates):.4f}]")
+        print(f"  published hints: {DENOMINATORS}")
+        print("  -> the board's own scores constrain the unpublished constant")
+        print("     to the same range as the published hints.  A SMALLER")
+        print("     denominator only increases the normalised gain of a")
+        print("     candidate that improves log loss, so the ship gate treats")
+        print("     the larger hint (0.595) as its conservative case and")
+        print("     checks both.")
+    report["implied_denominator_estimates"] = {
+        k: v["implied_denominator"] for k, v in implied.items()
+    }
 
     # ---------------------------------------------------------------- 4
     print()
     print("=" * 72)
     print("4. the distribution-free bound on the scored rows' positive rate")
+    print("   (this is what falsifies the literal 1-RMSE reading)")
     print("=" * 72)
     cal, _ = load_submission(BOARD["cal"][0])
     poly3, _ = load_submission(BOARD["poly3"][0])
@@ -185,11 +274,38 @@ def main():
     print(f"  the model's own test predictions average "
           f"{means[names.index('inc')]:.4f} with the same spread as training "
           f"(train base rate 0.1500)")
-    print("  -> the two cannot both hold under plain 1-RMSE; the board has a "
-          "level sensitivity no offline metric reproduces.")
+    print("  -> the two cannot both hold under plain 1-RMSE; the board is the")
+    print("     published 60/40 LogLoss + ROC-AUC rule, normalised by the")
+    print("     platform.")
     report["positive_rate_bound"] = {"required_mean_y_d": need,
                                       "min_d": float(d.min()),
                                       "positive_rate_at_least": float(b_min)}
+
+    # ---------------------------------------------------------------- 5
+    print()
+    print("=" * 72)
+    print("5. the official normalised score under both denominator hints")
+    print("=" * 72)
+    normalised = {}
+    for denominator in DENOMINATORS:
+        predicted_ref = normalized_board_score(ref_ll, ref_auc, denominator)
+        print(f"  D = {denominator}")
+        print(f"    reference OOF -> normalised board score {predicted_ref:.6f}")
+        for key, row in implied.items():
+            predicted = normalized_board_score(row["oof_logloss"],
+                                               row["oof_auc"], denominator)
+            delta = predicted - predicted_ref
+            observed = row["board_delta"]
+            err = delta - observed
+            normalised.setdefault(str(denominator), {})[key] = {
+                "predicted_delta": float(delta),
+                "observed_delta": float(observed),
+                "error": float(err),
+            }
+            print(f"    {key:6s} predicted d={delta:+.6f}  observed "
+                  f"d={observed:+.6f}  error={err:+.6f}")
+    report["normalised_score"] = normalised
+    report["normalisation_denominators"] = DENOMINATORS
 
     out = Path(args.out)
     out.write_text(json.dumps(report, indent=2))

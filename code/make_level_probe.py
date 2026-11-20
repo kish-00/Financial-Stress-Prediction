@@ -60,13 +60,11 @@ def main():
 
     base_path = P.ROOT / args.base
     df = pd.read_csv(base_path)
-    if list(df.columns) != ["ID", "Target"]:
-        sys.exit(f"{args.base}: expected columns ID, Target - got {list(df.columns)}")
     sample = pd.read_csv(P.ROOT / "Data" / "SampleSubmission.csv")
     if not (df["ID"].to_numpy() == sample["ID"].to_numpy()).all():
         sys.exit(f"{args.base}: ID order does not match SampleSubmission")
 
-    p = df["Target"].to_numpy().astype(float)
+    p = P.read_submission_targets(base_path)
     if not np.isfinite(p).all() or p.min() <= 0 or p.max() >= 1:
         sys.exit(f"{args.base}: probabilities must be finite and inside (0, 1)")
 
@@ -74,8 +72,10 @@ def main():
     changed = int((np.abs(shifted - p) > 1e-15).sum())
 
     out = P.ROOT / args.out
-    pd.DataFrame({"ID": df["ID"].to_numpy(), "Target": shifted}).to_csv(
-        out, index=False)
+    P.write_submission(
+        df["ID"].to_numpy(), shifted, out,
+        sample_ids=sample["ID"].to_numpy(),
+    )
 
     # the ranking must survive: an additive shift is monotone and the clip
     # can only create ties, so sorting by the base prediction must leave the

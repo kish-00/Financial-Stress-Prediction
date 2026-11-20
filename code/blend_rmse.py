@@ -47,6 +47,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 import numpy as np
+import pandas as pd
 from scipy.optimize import minimize
 from scipy.special import expit
 from sklearn.model_selection import StratifiedKFold
@@ -453,7 +454,7 @@ def main():
                          "shift was +0.000000 and the stage was a no-op.")
     args = ap.parse_args()
 
-    _, _, y, _, _, _ = P.build_features(level=1)
+    y = pd.read_csv(P.DATA_DIR / "Train.csv")[P.TARGET].astype(int).to_numpy()
     _Y = y
     print(f"loaded {len(args.runs)} runs:")
     oofs, tests = load_runs(args.runs, args.dir)

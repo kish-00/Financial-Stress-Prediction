@@ -49,12 +49,14 @@ import sys
 from pathlib import Path
 
 import numpy as np
+import pandas as pd
 from sklearn.model_selection import StratifiedKFold
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 import blend_rmse as BR
 import pipeline as P
+import ship_gate as SG
 
 # artefacts that are themselves blends (or smoke tests) - excluded by default.
 # Most are caught by the "blend"-in-tag rule below; the rest are the round 6-10
@@ -167,14 +169,21 @@ def load_pool(tags: list[str], exclude_artifacts: bool = True,
     Members whose OOF length doesn't match `expected_oof_rows` (when given)
     are skipped: smoke tests, partial runs and anything else that would
     silently poison a blend are excluded instead of crashing downstream.
+
+    When `tags` is non-empty only those members are loaded; the empty list
+    means "every member found".  A requested tag that is missing is an error
+    rather than a silently smaller pool.
     """
     pool = {}
+    wanted = set(tags or [])
     for d in [str(P.OUT_DIR)] + list(extra_dirs or []):
         d = Path(d)
         if not d.is_dir():
             continue
         found = sorted(p.stem[3:] for p in d.glob("cv_*.npz"))
         for t in found:
+            if wanted and t not in wanted:
+                continue
             if exclude_artifacts and is_artifact(t):
                 # the tag alone says it is a blend or a smoke test - skip
                 # without paying the cost of loading the file
@@ -197,6 +206,9 @@ def load_pool(tags: list[str], exclude_artifacts: bool = True,
                       f"{expected_oof_rows}; skipping)")
                 continue
             pool[t] = (oof, z["test"])
+    missing = sorted(wanted - set(pool))
+    if missing:
+        raise FileNotFoundError(f"requested member(s) not found: {missing}")
     return pool
 
 
@@ -225,6 +237,14 @@ def main() -> int:
                          "units; was 0.005 in the legacy 1-RMSE units")
     ap.add_argument("--incumbent", nargs="*", default=None,
                     help="member sets to compare against (semicolon separated)")
+    ap.add_argument("--exact-gate-incumbent", nargs="+", default=None,
+                    help="member tags of the calibrated incumbent for the exact "
+                         "round-11 ship gate")
+    ap.add_argument("--exact-gate-candidate", nargs="+", default=None,
+                    help="member tags to test with the exact ship gate; defaults "
+                         "to the selected set")
+    ap.add_argument("--exact-gate-fresh-seeds", type=int, default=30,
+                    help="number of fresh seeds in the exact gate (>= 20)")
     ap.add_argument("--out", default=None, help="write the recommendation as JSON")
     ap.add_argument("--calibrate", default="none",
                     choices=["none", "poly3", "poly3_mean"],
@@ -240,7 +260,10 @@ def main() -> int:
                          "shift was +0.000000 and the stage was a no-op.")
     args = ap.parse_args()
 
-    _, _, y, _, _, _ = P.build_features(level=1)
+    # The target is all this needs from the data; building the level-1
+    # feature matrix here was pure overhead (and it printed a wall of pandas
+    # fragmentation warnings on every run).
+    y = pd.read_csv(P.DATA_DIR / "Train.csv")[P.TARGET].astype(int).to_numpy()
 
     if args.pool:
         pool = load_pool(args.pool, extra_dirs=args.extra_dir,
@@ -248,6 +271,16 @@ def main() -> int:
     else:
         pool = load_pool([], extra_dirs=args.extra_dir,
                          expected_oof_rows=len(y))
+
+    if args.exact_gate_incumbent:
+        required = list(args.exact_gate_incumbent)
+        if args.exact_gate_candidate:
+            required += list(args.exact_gate_candidate)
+        missing = [t for t in dict.fromkeys(required) if t not in pool]
+        if missing:
+            raise ValueError(f"exact-gate member(s) not found in pool: {missing}")
+    if args.exact_gate_candidate and not args.exact_gate_incumbent:
+        raise ValueError("--exact-gate-candidate requires --exact-gate-incumbent")
 
     # Keep the pool to members that are not hopeless on their own.  The
     # default margin (0.005) was tuned when every member was a GBDT and the
@@ -257,7 +290,16 @@ def main() -> int:
     # different-bias member is in the pool.
     solos = {t: P.board_score(y, o) for t, (o, _) in pool.items()}
     best_solo = max(solos.values())
-    pool = {t: v for t, v in pool.items() if solos[t] >= best_solo - args.min_solo}
+    keep = {t for t, v in pool.items() if solos[t] >= best_solo - args.min_solo}
+    if args.exact_gate_incumbent:
+        # The exact-gate members are never filtered out by the solo-score
+        # margin: the gate is the decision, so its participants must survive
+        # to the gate.
+        required = list(args.exact_gate_incumbent)
+        if args.exact_gate_candidate:
+            required += list(args.exact_gate_candidate)
+        keep |= {t for t in dict.fromkeys(required) if t in pool}
+    pool = {t: v for t, v in pool.items() if t in keep}
 
     print(f"pool: {len(pool)} members (best solo {best_solo:.5f})")
     for t, s in sorted(solos.items(), key=lambda kv: -kv[1]):
@@ -383,6 +425,54 @@ def main() -> int:
                 "thresholds": [GATE_THRESHOLDS[s] for s in GATE_SEEDS],
                 "cleared": gate_ok}
 
+    # ------------------------------------------------- exact round-11 gate
+    # The legacy per-seed thresholds above are diagnostics only: they were
+    # rounded incumbent values, not a material +0.001 ship margin.  The exact
+    # gate compares a calibrated candidate with the calibrated incumbent on
+    # seven fixed seeds and at least twenty fresh seeds, under both plausible
+    # platform Log Loss normalisation constants.
+    exact_gate = None
+    if args.exact_gate_incumbent:
+        if args.calibrate != "poly3":
+            raise ValueError(
+                "the exact ship gate is defined for --calibrate poly3 only "
+                f"(got {args.calibrate!r})"
+            )
+        candidate_tags = list(args.exact_gate_candidate or best_members)
+        n_fresh = int(args.exact_gate_fresh_seeds)
+        if n_fresh < 20:
+            raise ValueError("the exact ship gate requires at least 20 fresh seeds")
+        fresh_seeds = list(SG.DEFAULT_FRESH_SEEDS[:n_fresh])
+        if n_fresh > len(fresh_seeds):
+            fresh_seeds.extend(
+                4000 + i for i in range(n_fresh - len(fresh_seeds))
+            )
+
+        print(f"\nexact ship gate: {candidate_tags} vs "
+              f"{args.exact_gate_incumbent}")
+        exact_gate = SG.evaluate_gate(
+            matrix(args.exact_gate_incumbent),
+            test_matrix(args.exact_gate_incumbent),
+            matrix(candidate_tags),
+            test_matrix(candidate_tags),
+            y,
+            list(args.exact_gate_incumbent),
+            candidate_tags,
+            gate_seeds=SG.DEFAULT_GATE_SEEDS,
+            fresh_seeds=fresh_seeds,
+            calibrate=args.calibrate,
+            min_gain=0.001,
+            normalization_denominators=SG.DEFAULT_NORMALIZATION_DENOMINATORS,
+        )
+        print(f"  result: {'PASSED' if exact_gate['passed'] else 'NOT PASSED'}")
+        print(f"  new-member weight: {exact_gate['new_member_weight']:.6f}")
+        print(f"  normalized gain: gate mean={exact_gate['mean_gate_gain']:+.6f}, "
+              f"min={exact_gate['minimum_gate_gain']:+.6f}")
+        print(f"  normalized gain: fresh mean={exact_gate['mean_fresh_gain']:+.6f}, "
+              f"min={exact_gate['minimum_fresh_gain']:+.6f}")
+        print(f"  written metrics non-regression: "
+              f"{exact_gate['written_metrics_non_regression']}")
+
     # ------------------------------------------------- per-period breakdown
     # A pooled gain can hide a period that got worse.  The three test periods
     # are *future* rows, so a candidate that loses a training period is a
@@ -414,12 +504,25 @@ def main() -> int:
             {"members": best_members, "weights": w.tolist(),
              "validation_scores": best_scores, "mean_score": best_mean,
              "calibrate": args.calibrate,
-             "ship_gate": gate,
+             "legacy_ship_gate": gate,
+             "exact_ship_gate": exact_gate,
              "periods": periods,
              "contenders": {n: {"members": m, "scores": s, "mean": float(np.mean(s))}
                             for _, n, m, s in rows}}, indent=2))
         print(f"  -> {args.out}")
-    return 0 if gate is None or gate["cleared"] else 1
+        if exact_gate is not None:
+            exact_path = Path(args.out).with_name(
+                Path(args.out).stem + "_exact_gate.json"
+            )
+            exact_path.write_text(json.dumps(exact_gate, indent=2))
+            print(f"  -> {exact_path}")
+    legacy_ok = gate is None or gate["cleared"]
+    exact_ok = exact_gate is None or exact_gate["passed"]
+    # When the exact gate runs it is the authoritative decision; the legacy
+    # per-seed gate is a diagnostic built from rounded incumbent values.
+    if exact_gate is not None:
+        return 0 if exact_ok else 1
+    return 0 if legacy_ok else 1
 
 
 if __name__ == "__main__":

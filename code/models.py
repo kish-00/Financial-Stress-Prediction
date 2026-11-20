@@ -236,9 +236,11 @@ def mlp_gpu_fp(params: dict | None = None, cat_cols: list[str] | None = None,
                seed: int = 42, device: str | None = None):
     """PyTorch MLP with categorical embeddings.
 
-    Trained to minimise squared error on the predicted probability, which is the
-    leaderboard metric (1 - RMSE), rather than logloss -- the usual BCE loss
-    optimises a different scoring rule than the one being scored.
+    Legacy member family: it was trained to minimise squared error on the
+    predicted probability because rounds 4-10 believed the leaderboard metric
+    was ``1 - RMSE``.  Round 11 showed the board is Log Loss 60% + ROC-AUC
+    40%, so this objective no longer matches the competition and the family
+    is not part of the current search.
     """
     import torch
     import torch.nn as nn

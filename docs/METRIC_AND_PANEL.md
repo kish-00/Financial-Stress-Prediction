@@ -10,6 +10,18 @@ Both matter more than any further feature engineering.
 > the RMSE reading directly. This document has been corrected; the numbers in
 > §4 have been re-measured under the real metric.
 
+> **The canonical statement.** The official October metric is 60% Log Loss and
+> 40% ROC-AUC. Zindi normalises the Log Loss component with an
+> **edition-specific denominator that is not published for October**. The
+> offline quantity `comp_metric = 0.6*LogLoss + 0.4*(1-AUC)` (and its sign
+> flip `P.board_score`) is therefore an **unnormalised selection proxy**, not
+> the platform score. Every ship decision is made with the normalised score
+> `0.6*(1 - LogLoss/D) + 0.4*AUC` and must hold for **every** denominator
+> assumption tested, so no conclusion depends on silently picking one. The two
+> denominators carried by the code (`0.5692600484645235`, from the official
+> discussion, and `0.595`, from the September edition's published solution)
+> are assumptions, not measurements.
+
 ## 1. The leaderboard metric is Log Loss + ROC-AUC (round 11)
 
 ### What round 4 believed, and why
@@ -63,23 +75,66 @@ The regression test that pins all of this down is `code/test_board_metric.py`.
 ### Consequences (all of them)
 
 * Every decision site now consumes `P.board_score` (= `−comp_metric`, higher
-  is better) instead of `P.lb_metric`. `lb_metric` survives only as a
-  documented legacy diagnostic, so the numbers recorded in rounds 4–10 stay
-  reproducible.
+  is better) instead of `P.lb_metric`. Both are **unnormalised proxies**: they
+  are monotone in the official score but not equal to it, because the platform
+  normalises the Log Loss component by an unpublished constant. `lb_metric`
+  survives only as a documented legacy diagnostic, so the numbers recorded in
+  rounds 4–10 stay reproducible.
 * The blend-combiners' tie margin had to be rescaled (0.00015 → 0.003): the
   board metric is ~20× more sensitive than `1 - RMSE`.
 * The selection thresholds were re-derived in board-score units.
 * Because one board-score unit ≈ one log-loss unit, **the gap to the leader
-  (0.006692) is ≈ 0.0067 of OOF log loss** — a 3% relative improvement on the
-  blend's 0.2298. That is the size of the prize, and it is a *model* prize:
-  refitting the blend weights buys −0.000015, greedy member selection
-  −0.000020, the best calibration variant −0.000044.
+  (0.006692) is of the order of 0.0067 of OOF log loss** — a 3% relative
+  improvement on the blend's 0.2298. The exact conversion depends on the
+  unpublished denominator and on how much of the gap comes from the AUC half,
+  so it is an order-of-magnitude statement, not an exact budget. That is the
+  size of the prize, and it is a *model* prize: refitting the blend weights
+  buys −0.000015, greedy member selection −0.000020, the best calibration
+  variant −0.000044.
 
 ### What did *not* change
 
 The board's *absolute level* still coincides with `1 - RMSE` (OOF RMSE 0.2628
 vs an implied 0.2621). That coincidence is what misled round 4, and it is
 still there — it just says nothing about the metric.
+
+### The normalisation denominator is measurable, and it matches the hints
+
+The Log Loss normalisation constant is not published for October, but the
+three probe files constrain it. A probe is the reference submission plus a
+*known* constant, so its out-of-fold analogue is exact: the shipped pipeline's
+nested OOF shifted by the same constant. The AUC term does not move (a shift
+is monotone), so under the official rule
+
+```
+board = 0.6 * (1 - LogLoss / D) + 0.4 * ROC-AUC
+dBoard = -0.6 * dLogLoss / D      =>      D = -0.6 * dLogLoss / dBoard
+```
+
+each probe yields one estimate of `D`:
+
+| probe | shift | OOF ΔLogLoss | board ΔScore | implied D |
+|---|---:|---:|---:|---:|
+| `p005` | +0.005 | +0.000605 | −0.000569 | 0.6379 |
+| `p015` | +0.015 | +0.004109 | −0.004281 | 0.5760 |
+| `p030` | +0.030 | +0.011454 | −0.011545 | 0.5953 |
+
+Median **0.5953**, range 0.576–0.638 — the same range as the two published
+hints (0.569260... and 0.595). Under `D = 0.595` the predicted board deltas
+match the observed ones to within 0.00014.
+
+Two consequences:
+
+* the ship gate's conservative choice is right. A **smaller** denominator only
+  *increases* the normalised gain of a candidate that improves log loss, so
+  testing the larger hint (0.595) is the conservative case, and the gate also
+  checks the smaller one.
+* the `1 - RMSE` reading is now doubly dead: it cannot explain the board's
+  response, and the response fits the published 60/40 rule with the platform's
+  own constant to within a rounding error.
+
+Evidence: `code/board_behaviour.py` → `outputs/board_behaviour.json`; the
+regression test is `code/test_board_metric.py`.
 
 ### Why training with a squared-error objective did not help
 
@@ -221,11 +276,68 @@ summaries against each other helped, and it improved AUC, logloss **and**
 RMSE at the same time — the signature of a genuinely missing interaction, not
 of a calibration artefact.
 
+## 5. Round 11 part 3: the structural correction
+
+Everything above is about *what to optimise*. The part-3 work asks whether a
+different *shape* of model can carry the signal, and the answer turned out to
+be yes.
+
+The September edition's second-place solution was re-derived from its public
+description and re-implemented independently in `code/structural.py`: seven
+capped liquidity ratios, weighted `[5,3,3,2,4,2,1]/20`, z-scored inside each
+snapshot period, combined through a probit whose per-snapshot mean is 15%.
+The prior is **label-free**, so it can be computed for the test rows without
+leakage.
+
+`code/structural_lgb.py` then uses it as an *initial score* for the existing
+LightGBM family:
+
+```
+P0 = calibrated probit(structural risk factors)
+p  = sigmoid(logit(P0) + LightGBM residual)
+```
+
+This is a correction inside the existing GBDT family, not a new standalone
+model family. The probit coefficients are fitted fold-locally, and the outer
+validation is leave-one-period-out.
+
+| member | OOF comp | logloss | AUC |
+|---|---|---|---|
+| structural prior alone (fixed coefficients) | 0.166939 | 0.226702 | 0.922704 |
+| `struct_lgb_lopo_s42` (LOPO) | 0.166960 | 0.226745 | 0.922717 |
+
+That is better than every member recorded before it (the best previous blend
+sat at comp ≈ 0.16965 under the same proxy).
+
+### The exact ship gate
+
+Because the platform normalisation constant is unpublished, the ship decision
+is made with `code/ship_gate.py`, which evaluates the **normalised** score
+under both denominator assumptions, on seven fixed seeds and 30 fresh seeds,
+with the blend weights, the calibrator and the calibration shift all fitted
+out of fold:
+
+| requirement | result |
+|---|---|
+| normalised board gain ≥ +0.001 on all 7 fixed seeds | min **+0.003792** |
+| normalised board gain ≥ +0.001 on all 30 fresh seeds | min **+0.003826** |
+| positive simplex weight for the new member | **0.823620** |
+| no Log Loss regression on any seed | pass |
+| no ROC-AUC regression on any seed | pass |
+
+Evidence: `outputs/ship_gate_r11_structural.json`.
+
+The structural candidate is therefore the current leading local candidate. The
+two retained private slots (`submission_blend_gpu_r3_poly3.csv`,
+`submission_blend_gpu_r3.csv`) are unchanged until the board confirms it.
+
 ## Conclusion
 
-The metric is Log Loss + ROC-AUC; the panel is real but inert for labels; the
-signal lives in the systematic per-series window transforms and in their
-interactions. The remaining headroom is in **feature engineering of that
-systematic kind** (round 11's v5 window expansion) and in **better models**,
-not in blending — every blending, calibration, weighting and clipping lever
-has been measured and is worth ≤ 0.00005.
+The metric is Log Loss 60% + ROC-AUC 40%, normalised by the platform with an
+unpublished denominator; the panel is real but inert for labels; the signal
+lives in the systematic per-series window transforms and in their
+interactions. Blending, calibration, weighting and clipping are exhausted
+(every such lever is worth ≤ 0.00005), but the **structural prior fed to the
+LightGBM family as an initial score** is not: it clears the exact gate by
++0.0038 normalised board score on every seed tested, against a required
++0.001.

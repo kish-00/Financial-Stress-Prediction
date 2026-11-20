@@ -28,6 +28,13 @@ OUT_DIR = ROOT / "outputs"
 TARGET = "liquidity_stress_next_30d"
 SEED = 42
 
+# The current competition page requires one probability in each of two
+# metric-specific target columns, and explicitly requires the two values to
+# be identical.  The bundled SampleSubmission.csv is from an older two-column
+# template, so it is used only as the source of the canonical ID order.
+SUBMISSION_COLUMNS = ["ID", "TargetLogLoss", "Target RAUC"]
+LEGACY_SUBMISSION_COLUMNS = ["ID", "Target"]
+
 MONTHS = [f"m{i}" for i in range(1, 7)]
 CATEGORIES = [
     "paybill", "merchantpay", "transfer_from_bank", "mm_send",
@@ -777,13 +784,50 @@ def sigmoid(z):
 
 
 def write_submission(ids, pred, path: Path | str, sample_ids=None):
-    """Write a submission CSV, optionally reordering to match SampleSubmission order."""
+    """Write the official three-column submission.
+
+    The current competition requires ``ID,TargetLogLoss,Target RAUC``.  Both
+    target columns contain the *same* probability vector; they are separate
+    columns only because Zindi evaluates Log Loss and ROC-AUC separately.
+
+    ``sample_ids`` reorders the rows onto the canonical SampleSubmission ID
+    order.  The bundled sample file is an obsolete two-column template, but
+    its ID order is still the canonical one.
+    """
     path = Path(path)
-    sub = pd.DataFrame({"ID": ids, "Target": np.asarray(pred, dtype=float)})
+    pred = np.asarray(pred, dtype=float)
+    sub = pd.DataFrame({
+        "ID": np.asarray(ids),
+        "TargetLogLoss": pred,
+        "Target RAUC": pred.copy(),
+    })
     if sample_ids is not None:
         sample_ids = np.asarray(sample_ids)
         sub = sub.set_index("ID").reindex(sample_ids).reset_index()
-        assert sub["Target"].notna().all(), "ID mismatch with SampleSubmission"
+        assert sub["TargetLogLoss"].notna().all(), "ID mismatch with SampleSubmission"
+        assert sub["Target RAUC"].notna().all(), "ID mismatch with SampleSubmission"
     sub.to_csv(path, index=False)
-    print(f"  -> {path} ({len(sub)} rows, mean={sub['Target'].mean():.4f})")
+    print(f"  -> {path} ({len(sub)} rows, mean={sub['TargetLogLoss'].mean():.4f})")
     return path
+
+
+def read_submission_targets(path: Path | str) -> np.ndarray:
+    """Read the probability vector from a current or historical submission.
+
+    Current files use the official three-column format.  The legacy
+    ``ID,Target`` form is accepted only so the already-scored historical files
+    remain auditable; newly generated files always use the three-column form.
+    """
+    df = pd.read_csv(Path(path))
+    if list(df.columns) == SUBMISSION_COLUMNS:
+        ll = df["TargetLogLoss"].to_numpy(dtype=float)
+        rauc = df["Target RAUC"].to_numpy(dtype=float)
+        if not np.array_equal(ll, rauc):
+            raise ValueError(f"{path}: the two target columns are not identical")
+        return ll
+    if list(df.columns) == LEGACY_SUBMISSION_COLUMNS:
+        return df["Target"].to_numpy(dtype=float)
+    raise ValueError(
+        f"{path}: expected columns {SUBMISSION_COLUMNS} or "
+        f"{LEGACY_SUBMISSION_COLUMNS}, got {list(df.columns)}"
+    )

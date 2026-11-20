@@ -5,12 +5,16 @@ feature matrix says about them, and the resulting experimental plan. Supersedes
 the November-14 note this file used to contain; the operational record of closed
 levers lives in `docs/CLOSED_LEADS.md` and the shipped-state story in `README.md`.
 
-**Board metric:** `1 - RMSE` fits the board's *level* (see
-`docs/METRIC_AND_PANEL.md`), but round 10 showed it does not fit the board's
-*response*: across the four scored files the score is almost a linear function
-of the submission's mean prediction (R² = 0.995), a level sensitivity the
-offline protocol predicts to be ≈ 0. The old "public resolution ≈ 0.0016, so
-public deltas are noise" rule rested on a re-drawn-split theory that is now
+**Board metric:** the official October rule is **Log Loss 60% + ROC-AUC 40%**,
+with each component normalised by the platform. The Log Loss normalisation
+denominator is **edition-specific and unpublished**, so the offline
+`comp_metric = 0.6*LogLoss + 0.4*(1-AUC)` is an *unnormalised selection
+proxy*, not the platform score; every ship decision is re-checked with the
+normalised score under every denominator assumption tested. Round 11's level
+probes falsified the old `1 - RMSE` reading three ways, and the round-10
+"score is a linear function of the submission mean" model was itself a
+consequence of that wrong reading. The old "public resolution ≈ 0.0016, so
+public deltas are noise" rule rested on a re-drawn-split theory that is
 falsified — re-submitting a file reproduces its score exactly. See
 `docs/CLOSED_LEADS.md` §13 and `code/board_behaviour.py`.
 
@@ -18,13 +22,17 @@ falsified — re-submitting a file reproduces its score exactly. See
 
 ## 1. Where the gap to rank 1 actually is
 
+*(Pre-structural analysis. The structural correction of §7 has since closed
+most of this gap: the new member reaches AUC 0.922717 and LogLoss 0.226745
+under leave-one-period-out CV, against the 0.92058 / 0.22998 blend below.)*
+
 | | our blend | 12th place (`taiki34`) | rank 1 snapshot (`Sharruk`) |
 |---|---|---|---|
 | OOF AUC | 0.92058 | 0.922525 | 0.9224 |
 | LogLoss | 0.22998 (`_cal`) | — | 0.2277 |
 | public board | 0.737807 | 0.738486 | 0.7394 |
 
-The gap is **+0.002 AUC on a member**, not a blending artefact. Converting it
+The gap was **+0.002 AUC on a member**, not a blending artefact. Converting it
 through our own measured curve:
 
 | member | AUC | 1 - RMSE |
@@ -33,10 +41,13 @@ through our own measured curve:
 | `blend_gpu_r3` (incumbent) | 0.92058 | 0.737190 |
 
 → ≈ **0.88 board points per AUC point**, so +0.002 AUC ≈ +0.0018 on the board,
-which is what rank 1 has. Blending cannot supply it: over 100 pool members
-`corr(solo, blend-residual) = +0.9959` (quadratic R² = 0.9990) — stronger members
-move *along* the curve, not below it. Any real gain has to be new information
-reaching the trees.
+which is what rank 1 has. (That conversion is measured in board points of the
+legacy `1 - RMSE` diagnostic; under the official normalised metric the same
+improvement converts differently, and the exact factor depends on the
+unpublished Log Loss denominator.) Blending cannot supply it: over 100 pool
+members `corr(solo, blend-residual) = +0.9959` (quadratic R² = 0.9990) —
+stronger members move *along* the curve, not below it. Any real gain has to be
+new information reaching the trees.
 
 Two independent external solutions corroborate this. `Sharruk`'s 488-feature
 engine reached rank 1 with a better LogLoss *and* AUC; `taiki34` (12th, same
@@ -129,11 +140,27 @@ v3 + `interact` (the Colab notebook references the `interact` family) — on
 v3 + `interact` + the winning family, save `cv_<tag>.npz` members in the existing
 format, and run `select_members.py --calibrate` against the incumbent set.
 
-**Ship gate (unchanged).** Positive simplex weight, calibrated `1 - RMSE` gain
-≥ +0.001 on **all seven** gate seeds (13/21/101/202/303/404/505), plus ≥ 20 fresh
-seeds, and no regression on the written metric (AUC / LogLoss). Only then is a
-submission generated; otherwise the private-slot candidates stay as they are and
-the lead is recorded as closed.
+**Ship gate (round 9 wording; superseded).** Positive simplex weight,
+calibrated `1 - RMSE` gain ≥ +0.001 on **all seven** gate seeds
+(13/21/101/202/303/404/505), plus ≥ 20 fresh seeds, and no regression on the
+written metric (AUC / LogLoss). Only then is a submission generated; otherwise
+the private-slot candidates stay as they are and the lead is recorded as
+closed.
+
+> **Superseded in round 11.** The metric is no longer `1 - RMSE`, so the gate
+> now runs on the **normalised board score**:
+>
+> * normalised board gain ≥ +0.001 on all seven fixed seeds **and** ≥ 20
+>   fresh seeds (30 are used today);
+> * positive simplex weight for the new member;
+> * no regression in either written component (Log Loss, ROC-AUC);
+> * every measurement nested: blend weights, calibrator and calibration shift
+>   are fitted out of fold;
+> * because the official Log Loss normalisation denominator is unpublished, the
+>   gate must pass under **every** denominator assumption tested rather than
+>   silently picking one.
+>
+> Implementation: `code/ship_gate.py`.
 
 Deliberate deviations from the external recipe, documented in `code/fev5.py`:
 
@@ -184,9 +211,11 @@ just skipping them.
 **Reading.** `peerz` is the only positive arm and it is far below the bar: its
 +0.004 AUC in the competitor's project is worth +0.0003 here, because their
 model was much weaker and their feature set much thinner. `peerz` also improved
-LogLoss *and* AUC yet bought only +0.0001 of 1-RMSE — a reminder that on a
-1-RMSE board, better ranking is not better score. The three temporal-shape
-families are mildly negative, which is the same thing Round 8 and §8-§9 of
+LogLoss *and* AUC yet bought only +0.0001 of 1-RMSE — under the legacy
+diagnostic, better ranking was not better score. (Under the official metric the
+ranking *does* carry weight, at 40%; the round-9 tables above are kept as
+recorded, in their original units.) The three temporal-shape families are
+mildly negative, which is the same thing Round 8 and §8-§9 of
 `docs/CLOSED_LEADS.md` already found: our 1211 columns over 174 raw monthly
 values already express this information, and a denser hand-built block adds
 cost without adding signal.
@@ -213,3 +242,105 @@ candidates are unchanged and the decision on them is recorded in `README.md`.
 * **KMeans personas.** Absent from our matrix, but an unsupervised block that
   must be fitted fold-locally to stay honest; deferred to a later round because
   it is a larger implementation surface than the four families above.
+
+---
+
+## 7. Round 11 part 3: the structural prior (the lever that was still open)
+
+The external research above kept pointing at one thing: every published
+solution that beat us built a **structural model of liquidity stress** rather
+than another statistical learner. The September edition's second-place
+solution describes exactly that recipe, and its description is public. It was
+re-derived from first principles and re-implemented independently in
+`code/structural.py`:
+
+* seven capped liquidity ratios (balance runway, outflow/inflow ratios,
+  deficit months, …), weighted `[5,3,3,2,4,2,1]/20`;
+* z-scored **within each snapshot period**, so period-level scale drift cannot
+  leak into the score;
+* combined through a probit `P0 = Phi(c + S/0.35)` whose per-snapshot mean is
+  pinned to 15%.
+
+The prior uses **no labels**, so it is available for the test rows without
+leakage, and it is not a new model family: it is an initial score for the
+LightGBM family we already had.
+
+```
+P0 = calibrated probit(structural risk factors)
+p  = sigmoid(logit(P0) + LightGBM residual)
+```
+
+`code/structural_lgb.py` fits the probit coefficients fold-locally and
+validates the whole thing leave-one-period-out.
+
+| member | OOF comp (proxy) | logloss | AUC |
+|---|---|---|---|
+| structural prior alone | 0.166939 | 0.226702 | 0.922704 |
+| `struct_lgb_lopo_s42` (LOPO) | 0.166960 | 0.226745 | 0.922717 |
+
+For comparison the incumbent blend sat at comp ≈ 0.16965 / AUC 0.92058 under
+the same proxy. The structural member alone is better than the entire
+pre-structural blend.
+
+### Gate result
+
+`code/ship_gate.py`, nested calibrated blend (`prob` + `poly3`), seven fixed
+seeds and 30 fresh seeds, normalised score under both denominator
+assumptions:
+
+| requirement | result |
+|---|---|
+| normalised gain ≥ +0.001 on all 7 fixed seeds | min **+0.003792** |
+| normalised gain ≥ +0.001 on all 30 fresh seeds | min **+0.003826** |
+| positive simplex weight for the new member | **0.823620** |
+| Log Loss / ROC-AUC non-regression on every seed | pass |
+
+Evidence: `outputs/ship_gate_r11_structural.json`,
+`outputs/select_r11_structural_exact_gate.json`.
+
+### What this changes about the research record
+
+* §1's conclusion — "the gap is +0.002 AUC on a member, and blending cannot
+  supply it" — was right about *blending* and about *feature engineering*, but
+  it did not consider changing the **functional form** of the predictor. The
+  structural prior does exactly that, and it is worth several times the
+  required ship margin.
+* The round-9 "no feature family helps" result still stands for hand-designed
+  liquidity formulas. The structural factors are not another such family: they
+  are a *prior over the label*, estimated from the problem's definition rather
+  than from a fitted model.
+* The remaining headroom is now in the residual that the LightGBM correction
+  learns on top of the prior, and in whether the GPU members trained on the
+  validated v6 window features can add anything on top of it.
+
+---
+
+## 8. Round 11 part 3: the v6 window expansion (closed)
+
+The last feature lever was the systematic per-series window pattern — the only
+thing that ever moved this project. v6 adds four independently testable parts
+on top of v3 (`months`, `splits`, `mom`, `vol`), and the admission rule
+(`code/v6_decision.py`) requires a **measured** variant to improve the comp
+proxy on **every** seed in the final feature context (v3 + interact +
+interact3), with the union measured in its own right.
+
+| variant | parts | features | comp | paired Δ vs reference (seed 42, seed 1337) |
+|---|---|---:|---:|---|
+| `base+interact+interact3` | — | 1602 | 0.173588 | reference |
+| `target+vol` | vol | 1772 | 0.173604 | −0.000082 / **+0.000050** |
+| `target+months` | months | 1772 | 0.173703 | −0.000203 / −0.000026 |
+| `target+mom` | mom | 1772 | 0.173923 | −0.000196 / −0.000473 |
+| `target+splits` | splits | 1806 | 0.174141 | −0.000839 / −0.000267 |
+| `all+interact+interact3` | all four | 2316 | 0.174271 | −0.000671 / −0.000694 |
+
+Nothing clears the rule: the validated part list is **empty**, and the union of
+all four parts is worse on both seeds. The final feature context therefore
+stays v3 + interact + interact3.
+
+This is the same shape as the round-8 interaction result and the round-9
+liquidity-family result, but it is stronger evidence: the window pattern that
+built the feature-level curve stops paying once the systematic level/difference
+/ratio block of v3 is already in the matrix, and adding *more* window
+statistics on top of it actively costs signal. The feature lever is closed;
+the structural prior (§7) is what remains open, and it is open in the
+functional-form direction, not the feature-count direction.

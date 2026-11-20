@@ -14,7 +14,7 @@ mobile-money transaction history. Output is a probability per `ID`.
 | Train rows | 40,000 |
 | Test rows  | 30,000 |
 | Target rate | 15 % positive |
-| Metric (public) | `0.6 * LogLoss + 0.4 * (1 - ROC-AUC)` (written rule; live board reverse-engineered as `1 - RMSE` — see below) |
+| Metric (public) | **60% Log Loss + 40% ROC-AUC**, each component normalised by the platform. The Log Loss normalisation denominator is edition-specific and **not published** for October, so the offline `0.6*LogLoss + 0.4*(1-ROC-AUC)` is an *unnormalised selection proxy*, not the platform score (see below) |
 | Per-row features | 184 raw columns, expanded to 707 engineered features |
 | Key constraint | Probabilities only — **no thresholding / rounding**; open-source libs only; max 10 submissions/day, 200 total |
 
@@ -118,14 +118,27 @@ Per-fold LightGBM logloss ranged 0.265 – 0.275, indicating stable CV.
 
 ## 7. Submission format
 
-Both `submission_baseline.csv` and `submission_baseline_folds3.csv` match
-`SampleSubmission.csv` exactly:
-- shape = `(30000, 2)`, columns = `ID, Target`
-- IDs match `SampleSubmission.csv` exactly
-- probabilities are floats in `(0, 1)` — no rounding, no thresholding
+The current competition requires **three** columns:
 
-Predicted probability mean (≈ 0.14) is close to the train base rate (0.15),
-indicating reasonable calibration.
+```
+ID,TargetLogLoss,Target RAUC
+```
+
+Both target columns must contain the **same probability vector** on every row;
+they are separate columns only because Zindi evaluates Log Loss and ROC-AUC
+separately. The bundled `Data/SampleSubmission.csv` is an obsolete `ID,Target`
+template and is used only for the canonical ID order.
+
+Checks that every generated file must pass (`code/check_submission.py`):
+- exactly the three columns above, in that order;
+- the two target columns identical on every row;
+- 30,000 unique IDs matching `SampleSubmission.csv` **in order**;
+- finite probabilities strictly inside `(0, 1)` — no rounding, no thresholding;
+- prediction mean close to the train base rate (0.15);
+- a non-degenerate target column.
+
+Predicted probability mean (≈ 0.14–0.15) is close to the train base rate
+(0.15), indicating reasonable calibration.
 
 ---
 
@@ -233,7 +246,9 @@ variant) together with coverage and runway ratios.
 | CatBoost v3 | 1211 | 0.1720 | 0.2327 | 0.9190 |
 | stacked (v3) | 1211 | **0.1718** | 0.2323 | 0.9190 |
 
-`score = 0.6*LogLoss + 0.4*(1-ROC_AUC)` (lower is better). The v1 row
+`score = 0.6*LogLoss + 0.4*(1-ROC_AUC)` (lower is better) is the
+**unnormalised proxy** used for selection; the platform's own score applies its
+own Log Loss normalisation constant (unpublished for this edition). The v1 row
 reproduces the original baseline exactly, which validates the harness.
 
 ## Reproduce
@@ -283,14 +298,32 @@ falsify the RMSE reading three ways (details and the regression test in
 Consequences now in force:
 
 * Every decision site consumes `P.board_score` (= `−comp_metric`, higher is
-  better). `lb_metric` survives only as a documented legacy diagnostic.
+  better). Both are **unnormalised proxies**: they are monotone in the official
+  score but not equal to it, because Zindi normalises the Log Loss component
+  by an edition-specific constant that is not published for October. `lb_metric`
+  survives only as a documented legacy diagnostic.
+* Ship decisions are made on the **normalised** score
+  (`0.6*(1 − LogLoss/D) + 0.4*AUC`) under every denominator assumption
+  tested, so no conclusion depends on silently choosing one — see
+  `code/ship_gate.py`.
+* **The denominator is not just an assumption.** The three board-scored level
+  probes constrain it: each is the reference submission plus a *known*
+  constant, so its OOF analogue is exact and `D = −0.6·ΔLogLoss/ΔBoard` is
+  measurable. The three estimates are **0.638 / 0.576 / 0.595** (median
+  **0.5953**) — the same range as the published hints (0.569260... and
+  0.595), and under `D = 0.595` the predicted board deltas match the observed
+  ones to within 0.00014. A smaller denominator only *increases* the
+  normalised gain of a candidate that improves log loss, so the gate's
+  conservative case is the larger hint. Evidence:
+  `code/board_behaviour.py` → `outputs/board_behaviour.json`.
 * The blend-combiners' tie margin was rescaled (0.00015 → 0.003) and the
   selection thresholds re-derived in board-score units.
 * Because one board-score unit ≈ one log-loss unit, the **0.006692** gap to
-  rank 1 is ≈ 0.0067 of OOF log loss on the blend's 0.2298 — a 3% relative
-  improvement. That is a model prize, not a blending prize: refitting the
-  blend weights buys −0.000015, greedy member selection −0.000020, the best
-  calibration variant −0.000044.
+  rank 1 is of the order of 0.0067 of OOF log loss on the blend's 0.2298 — a
+  3% relative improvement (the exact conversion depends on the denominator and
+  on how much of the gap comes from the AUC half). That is a model prize, not
+  a blending prize: refitting the blend weights buys −0.000015, greedy member
+  selection −0.000020, the best calibration variant −0.000044.
 
 The board's *absolute level* still coincides with 1-RMSE (OOF RMSE 0.2628 vs
 an implied 0.2621). That coincidence is what misled round 4, and it is still
@@ -332,9 +365,11 @@ once — a missing interaction, not a calibration artefact.
   z-scores add ≈0.
 * **Squared-error objectives** (LGB/Cat/HGB regressors) are neutral: 0.73293 /
   0.73407 / 0.73367 vs 0.73277 for the logloss HistGB.
-* **Metric re-identification**: the leaderboard is `1 - RMSE` (OOF 0.73618 →
-  public 0.737296, while every logloss/AUC formula was off by ≥0.015). The old
-  `comp_metric` is retained only for reference; `P.lb_metric` is the target.
+* **Metric re-identification** (round 4 claim, **falsified in round 11**):
+  the leaderboard was believed to be `1 - RMSE` (OOF 0.73618 → public
+  0.737296, while every logloss/AUC formula was off by ≥0.015). The board is
+  the published 60/40 LogLoss + ROC-AUC rule; `P.lb_metric` survives only as a
+  legacy diagnostic and `P.comp_metric` is the unnormalised selection proxy.
 * IDs are random 40-bit hex, no train/test overlap (AUC 0.492).
 * MLP (0.70684) is too weak to add ensemble diversity.
 
@@ -366,7 +401,8 @@ can make things worse.
 ## The member search
 
 `code/select_members.py` picks the blend members under the leaderboard metric
-(`1 - RMSE`, **higher is better**):
+(then believed to be `1 - RMSE`, **higher is better**; round 11 replaced it
+with the board-objective proxy, and the exact normalised ship gate):
 
 1. greedy forward selection on one outer split (seed 7), starting from the
    best single member;
@@ -419,7 +455,9 @@ column. It exits non-zero on failure.
   and fast enough to run a member search.
 * **the combiner choice had no test** — `choose_combiner` is now a named
   function, with `code/test_blend_selection.py` pinning down the direction of
-  the comparison (the metric is 1-RMSE, so *higher* is better).
+  the comparison (the legacy objective was 1-RMSE, so *higher* was better;
+  round 11 replaced it with the board-objective proxy, where *lower* is
+  better).
 * **the blend scripts passed the sample IDs as the prediction IDs**, which
   would have hidden a mismatch between the test-prediction order and the
   submission order. They now pass the real test IDs, and `write_submission`
@@ -807,10 +845,14 @@ combiner rule correctly keeps `prob` on 27/27 seeds.
 
 ### Decision
 
-Keep `_cal` and `_poly3` as the private slots. The rich-combiner lever is
-closed for practical purposes: the selection-order bug is fixed and the winner
-is now evaluated as the pipeline that would actually ship, but no candidate
-reaches the material bar.
+The rich-combiner lever is closed for practical purposes: the selection-order
+bug is fixed and the winner is now evaluated as the pipeline that would
+actually ship, but no candidate reaches the material bar.
+
+> **Superseded in round 11.** The private slots are now
+> `submission_blend_gpu_r3_poly3.csv` (slot 1) and
+> `submission_blend_gpu_r3.csv` (slot 2); `_cal` and
+> `submission_r9_logit_p3m.csv` are retired as ship candidates.
 
 Artifacts:
 - `outputs/combiner_eval_round7a_gate.json`
@@ -850,8 +892,13 @@ top-40 fold-local columns and the same tuned CatBoost parameters:
 Against the calibrated incumbent blend, the best Round 8 member is still only
 **+0.000008** mean nested 1-RMSE — far below the +0.001 material bar — and the
 interaction members are neutral or worse. So the feature-interaction lever is
-closed for practical purposes, and the private-slot candidates remain
-`submission_blend_gpu_r3_cal.csv` and `submission_blend_gpu_r3_poly3.csv`.
+closed for practical purposes.
+
+> **Superseded in round 11.** The private slots are now
+> `submission_blend_gpu_r3_poly3.csv` (slot 1) and
+> `submission_blend_gpu_r3.csv` (slot 2); `_cal` and
+> `submission_r9_logit_p3m.csv` are retired as ship candidates.
+
 Full analysis and artifacts: `docs/CLOSED_LEADS.md` §11 and
 `outputs/round8_sweep_r8_s42.json`.
 
@@ -876,7 +923,7 @@ The dev box has 4 cores / 7 GB, so a tuned CatBoost 10-fold run takes three hour
 |---|---|---|
 | `cat_gpu` | CatBoost GPU, 3 seeds x 10-fold | best *ranking* model (AUC 0.91978), 3 h per 10-fold locally |
 | `xgb_gpu` | XGBoost GPU, 10-fold | first genuinely decorrelated stack member |
-| `mlp_gpu` | PyTorch MLP + embeddings, 3 seeds x 5-fold | squared-error loss, matching the RMSE metric |
+| `mlp_gpu` | PyTorch MLP + embeddings, 3 seeds x 5-fold | squared-error loss; a round-4 member built for the (then believed) RMSE metric, not part of the current search |
 | `tune_cat`, `tune_xgb` | Optuna on GPU, full data | both local searches used a 60% subsample and over-regularised |
 
 **Your side: three clicks.** Set the runtime to GPU, press *Run all*, then
@@ -1050,4 +1097,115 @@ metric and re-measured everything that had been decided under the wrong one:
 * `code/fev5.py` + `code/v5_ablation.py` extend the *systematic per-series
   window* pattern that produced every real gain so far (months, window
   splits, month-over-month differences, dispersion) and ablate the parts
-  against the v3 baseline under the board metric.
+  against the v3 baseline under the board objective.
+
+# Round 11 part 3 — the structural correction and the exact ship gate
+
+Part 3 changed the *shape* of the model rather than the objective or the
+blend.
+
+## The structural prior
+
+The September edition's second-place solution was re-derived from its public
+description and re-implemented independently in `code/structural.py`: seven
+capped liquidity ratios, weights `[5,3,3,2,4,2,1]/20`, z-scored inside each
+snapshot period, combined through a probit `P0 = Phi(c + S/0.35)` whose
+per-snapshot mean is 15%. It is **label-free**, so it can be computed for the
+test rows without leakage.
+
+`code/structural_lgb.py` then uses it as an *initial score* for the existing
+LightGBM family:
+
+```
+P0 = calibrated probit(structural risk factors)
+p  = sigmoid(logit(P0) + LightGBM residual)
+```
+
+This is a correction inside the existing GBDT family, not a new standalone
+model family. The probit coefficients are fitted fold-locally; the outer
+validation is leave-one-period-out.
+
+| member | OOF comp (proxy) | logloss | AUC |
+|---|---|---|---|
+| structural prior alone | 0.166939 | 0.226702 | 0.922704 |
+| `struct_lgb_lopo_s42` (LOPO) | 0.166960 | 0.226745 | 0.922717 |
+
+The pre-structural incumbent blend was comp ≈ 0.16965 / AUC 0.92058 on the
+same proxy: the structural member alone beats the whole blend.
+
+## The exact ship gate
+
+`code/ship_gate.py` is the decision procedure, because the platform's Log Loss
+normalisation denominator is unpublished:
+
+* nested calibrated blend (`prob` + `poly3`) — weights, calibrator and
+  calibration shift are all fitted out of fold;
+* seven fixed seeds (13/21/101/202/303/404/505) plus 30 fresh seeds;
+* **≥ +0.001 normalised board gain on every seed**, under **both** denominator
+  assumptions (`0.5692600484645235` and `0.595`);
+* positive simplex weight for the new member;
+* no regression in either written component (Log Loss, ROC-AUC).
+
+Result for the structural candidate:
+
+| requirement | result |
+|---|---|
+| normalised gain on the 7 fixed seeds | min **+0.003792** |
+| normalised gain on the 30 fresh seeds | min **+0.003826** |
+| new-member weight | **0.823620** |
+| Log Loss / ROC-AUC non-regression | pass |
+
+Evidence: `outputs/ship_gate_r11_structural.json`,
+`outputs/select_r11_structural_exact_gate.json`.
+
+## The four board files
+
+All four use the official `ID,TargetLogLoss,Target RAUC` schema with identical
+target columns:
+
+| file | content |
+|---|---|
+| `submission_r11_format_control.csv` | the retained calibrated incumbent, unchanged (a format check against the private slot) |
+| `submission_r11_sensitivity_probe.csv` | the structural correction on its own |
+| `submission_r11_structural_gated.csv` | the blend the exact gate cleared |
+| `submission_r11_structural_spare.csv` | halfway between the format control and the gated candidate |
+
+`code/check_submission.py` validates every one of them before a slot is spent.
+
+## State
+
+The structural candidate is the current leading local candidate. The private
+slots are **unchanged** — `submission_blend_gpu_r3_poly3.csv` (slot 1,
+0.737930402) and `submission_blend_gpu_r3.csv` (slot 2, 0.737806961) — until
+the board confirms the structural blend.
+
+## The GPU round
+
+`colab/run_colab_r11.ipynb` (build 2026-11-20.2) runs the GPU half of round
+11: it reads the committed v6 ablation and decides the validated window
+features (`code/v6_decision.py`), re-tunes CatBoost and XGBoost on the **board
+objective** over that feature set, trains the members and their seed averages,
+re-runs the exact gate on the Colab runtime, and writes the final blend with
+the same `prob` + `poly3` pipeline the gate judged.
+
+## The v6 window expansion: closed
+
+The ablation ran to completion (`outputs/v6_ablation.json`, LightGBM proxy,
+3 folds, seeds 42/1337). Measured in the final feature context
+(v3 + interact + interact3, reference comp 0.173588), **no part set clears the
+every-seed rule**:
+
+| variant | features | comp | paired Δ vs reference (seed 42, seed 1337) |
+|---|---:|---:|---|
+| `base+interact+interact3` | 1602 | 0.173588 | reference |
+| `target+vol` | 1772 | 0.173604 | −0.000082 / **+0.000050** |
+| `target+months` | 1772 | 0.173703 | −0.000203 / −0.000026 |
+| `target+mom` | 1772 | 0.173923 | −0.000196 / −0.000473 |
+| `target+splits` | 1806 | 0.174141 | −0.000839 / −0.000267 |
+| `all+interact+interact3` | 2316 | 0.174271 | −0.000671 / −0.000694 |
+
+The validated part list is **empty** and the union of all four parts is worse
+on both seeds, so the final model keeps the v4 feature context (1602
+features). The notebook asserts this decision from the same committed report,
+so the GPU round cannot silently re-admit a part the ablation rejected.
+Analysis: `docs/CLOSED_LEADS.md` §16, `RESEARCH.md` §8.

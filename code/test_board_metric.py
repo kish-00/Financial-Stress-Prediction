@@ -169,10 +169,10 @@ def period_structure_tests() -> None:
 # --------------------------------------------------------------------------- #
 def _load_shift_family():
     """(names, board scores, mean shift, mean squared shift, mean prediction)."""
-    ref = pd.read_csv(P.ROOT / REFERENCE_FILE)["Target"].to_numpy()
+    ref = P.read_submission_targets(P.ROOT / REFERENCE_FILE)
     names, scores, md, m2d = [], [], [], []
     for fname, (score, _shift) in SHIFT_FAMILY.items():
-        p = pd.read_csv(P.ROOT / fname)["Target"].to_numpy()
+        p = P.read_submission_targets(P.ROOT / fname)
         d = p - ref
         names.append(fname.replace("submission_", "").replace(".csv", ""))
         scores.append(score)
@@ -232,10 +232,10 @@ def probe_algebra_tests() -> None:
 
     # the shift each member applies to the OOF predictions, so the OOF
     # metrics of every member can be computed on the same footing
-    ref_file = pd.read_csv(P.ROOT / REFERENCE_FILE)["Target"].to_numpy()
+    ref_file = P.read_submission_targets(P.ROOT / REFERENCE_FILE)
     oof_shift = [0.0]
     for fname in SHIFT_FAMILY:
-        d = pd.read_csv(P.ROOT / fname)["Target"].to_numpy() - ref_file
+        d = P.read_submission_targets(P.ROOT / fname) - ref_file
         oof_shift.append(float(d.mean()))
 
     lls, aucs = [], []
@@ -282,7 +282,7 @@ def probe_algebra_tests() -> None:
     for fname, (score, _shift) in SHIFT_FAMILY.items():
         if fname.endswith("cal.csv"):
             continue                     # a downward shift, not a probe
-        d = (pd.read_csv(P.ROOT / fname)["Target"].to_numpy() - ref_file).mean()
+        d = (P.read_submission_targets(P.ROOT / fname) - ref_file).mean()
         p = np.clip(oof + d, 5e-4, 1 - 5e-4)
         ll = log_loss(y, p, labels=[0, 1])
         auc = roc_auc_score(y, p)

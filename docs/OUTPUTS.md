@@ -16,8 +16,8 @@ All files live under `outputs/`.
 
 | File | Rows | Cols | Description |
 |---|---|---|---|
-| `submission_baseline.csv` | 30,000 | `ID, Target` | **Preferred** submission. LightGBM 5-fold CV (LogLoss 0.2700 / AUC 0.8892). |
-| `submission_baseline_folds3.csv` | 30,000 | `ID, Target` | LGB+XGB ensemble, 3-fold CV (LogLoss 0.2721 / AUC 0.8875). |
+| `submission_baseline.csv` | 30,000 | `ID, Target` | v1 baseline. LightGBM 5-fold CV (LogLoss 0.2700 / AUC 0.8892). Legacy two-column schema — regenerate with `code/pipeline.py`'s `write_submission` before uploading. |
+| `submission_baseline_folds3.csv` | 30,000 | `ID, Target` | v1 baseline, LGB+XGB ensemble, 3-fold CV (LogLoss 0.2721 / AUC 0.8875). Legacy two-column schema. |
 | `oof_baseline.csv` | 40,000 | `ID, Target` | Out-of-fold predictions from the 5-fold LightGBM run — feed into a stacking meta-learner. |
 | `oof_baseline_folds3.csv` | 40,000 | `ID, Target` | Out-of-fold predictions from the 3-fold LGB+XGB ensemble. |
 | `cv_metrics.json` | — | — | JSON with CV logloss/auc for both models + ensemble, n_splits, seed, n_features. |
@@ -32,15 +32,25 @@ All files live under `outputs/`.
 | `round8_config_<tag>.json` | — | — | Round 8 configuration and OOF metrics for one configuration. |
 | `round8_sweep_<tag>.json` | — | — | Round 8 paired sweep summary: all configs, OOF 1-RMSE, deltas versus the no-interaction and `interact` controls. |
 | `round8_sweep_<tag>.log` | — | — | Round 8 sweep stdout/stderr log. |
-| `board_behaviour.json` | — | — | Round 10: reproducible evidence for the four board-scored files — write-path exactness (max diff 4.4e-16), the calibration stage's OOF vs test shift, the board's score-vs-mean fit (`score = 0.737021 + 0.286060 × (mean − 0.15)`, R² = 0.995), and the distribution-free positive-rate bound. Written by `code/board_behaviour.py`. |
+| `board_behaviour.json` | — | — | Round 11: reproducible evidence for the seven board-scored files — write-path exactness (max diff < 4e-13), the calibration stage's OOF vs test shift, the board's response to a level shift (the log-loss response, with the **implied Log Loss normalisation denominator 0.576–0.638, median 0.5953**), the distribution-free positive-rate bound, and the normalised score under both denominator hints. Written by `code/board_behaviour.py`. |
 | `metrics_r9_<tag>.json`, `metrics_r10_<tag>.json` | — | — | Round 9/10 blend runs: the combiner's weights, the recorded polynomial (used to rebuild the board-scored files), nested 1-RMSE under both shift modes, and the calibrated test mean. |
+| `v6_ablation.json`, `v6_ablation.log` | — | — | Round 11 part 3: the v6 window-expansion ablation — one record per variant (`base`, `base+interact+interact3`, `target+<part>`, `all+interact+interact3`) with its per-seed comp/logloss/AUC in the **final feature context**. Written incrementally by `code/v6_ablation.py`; the admission decision is derived from it by `code/v6_decision.py` (single source of truth). Result: **no part set clears the every-seed rule**, so the validated part list is empty. |
+| `cv_struct_lgb_lopo_s42.npz`, `metrics_struct_lgb_lopo_s42.json` | — | — | Round 11 part 3: the structural prior + LightGBM residual correction, leave-one-period-out. OOF comp 0.166960 / logloss 0.226745 / AUC 0.922717. Written by `code/structural_lgb.py`. |
+| `ship_gate_r11_structural.json` | — | — | The exact ship gate: nested calibrated blend, 7 fixed + 30 fresh seeds, normalised score under both denominator assumptions. The structural candidate gains ≥ +0.0038 on every seed (required: +0.001) with no written-metric regression. |
+| `select_r11_structural.json`, `select_r11_structural_exact_gate.json` | — | — | The member selection that produced the gated structural blend: simplex weights, per-seed scores, and the exact-gate verdict. |
+| `cv_r11_structural_gated.npz`, `metrics_r11_structural_gated.json` | — | — | The gated blend's OOF/test predictions and metrics (the candidate written to `submission_r11_structural_gated.csv`). |
 
 ## Submission validation
 
 Every submission CSV matches `data/SampleSubmission.csv` exactly:
-- Same shape (30000, 2) and column names (`ID`, `Target`).
+- The current competition schema is **`ID, TargetLogLoss, Target RAUC`**, and
+  both target columns must contain the *same* probability vector on every row.
+  The bundled `Data/SampleSubmission.csv` is an obsolete `ID, Target` template
+  and is used only for the canonical ID order; the historical baseline files
+  above still use the old shape and must be regenerated before uploading.
 - Same set of `ID` values in the same order.
-- `Target` is a float in `(0, 1)` — no NaNs, no hard rounding, no thresholds.
+- The target values are floats in `(0, 1)` — no NaNs, no hard rounding, no
+  thresholds.
 
 The same checks are automated in `code/check_submission.py`, which is the
 authoritative gate for current candidates. Rule 7 (mean within 0.03 of the 0.15

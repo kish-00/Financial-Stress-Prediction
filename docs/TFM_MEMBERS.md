@@ -288,9 +288,10 @@ can produce is **0.000085**.
 > reproduces its score exactly, so the split is fixed. The board did
 > arbitrate the +0.000051 effect, and it ruled against the recentering stage:
 > the stage's shift is +0.000000 on the training rows (a no-op, so the gate
-> never measured it) and −0.003334 on the test rows. The board's score across
-> all four scored files is almost a linear function of the submission's mean
-> prediction (R² = 0.995). See `docs/CLOSED_LEADS.md` §13.
+> never measured it) and −0.003334 on the test rows. Round 11 then falsified
+> the round-10 reading of the board's response to the submission's mean (it is
+> the log-loss response, and the implied Log Loss normalisation denominator is
+> 0.576–0.638). See `docs/CLOSED_LEADS.md` §13.
 
 **Private slots (as decided in round 10): `_poly3` + the incumbent** — not
 `_cal` + `_poly3`. `_poly3` is the best-measured file on the board
@@ -492,12 +493,15 @@ The calibrated-pipeline selection bug is fixed, but the richer combiner is
   experiment;
 - the default robust-combiner rule therefore keeps `prob` on **27/27** seeds.
 
-**Recommendation:** retain
-`submission_blend_gpu_r3_cal.csv` and
-`submission_blend_gpu_r3_poly3.csv`.
-Treat the local combiner lever as **closed for practical purposes**: a future
-candidate must first clear the calibrated-stage consistency check and then
-reach the material-gain bar, not merely win a paired comparison.
+**Recommendation:** treat the local combiner lever as **closed for practical
+purposes**: a future candidate must first clear the calibrated-stage
+consistency check and then reach the material-gain bar, not merely win a
+paired comparison.
+
+> **Superseded in round 11.** The private slots are now
+> `submission_blend_gpu_r3_poly3.csv` (slot 1) and
+> `submission_blend_gpu_r3.csv` (slot 2); `_cal` and
+> `submission_r9_logit_p3m.csv` are retired as ship candidates.
 
 Artifacts:
 - `outputs/combiner_eval_round7a_gate.json`

@@ -144,52 +144,59 @@ def build_features_v6(parts: list[str] | None = None, level: int = 3,
                       top_cols: list[str] | None = None):
     """v3 (+ optional round-8 families) + the v6 window parts.
 
-    Mirrors `fev4.build_features_v4` (train+test are concatenated so that
-    feature-only statistics are identical for both splits) and returns the
-    same tuple as `pipeline.build_features`.
+    Train and test are concatenated during construction so that feature-only
+    statistics are identical for both splits.  The order is deliberate:
+    v3 base features -> v4 families (including the interaction families) ->
+    v6 window parts.  In particular, the window parts are added even when
+    `families` is non-empty; an earlier implementation returned the v4 matrix
+    early and silently dropped every v6 feature in that branch.
     """
     parts = [p for p in (PARTS if parts is None else parts) if p in PARTS]
     families = list(families or [])
+
+    train, test, sample = P.load_raw()
+    y = train[P.TARGET].astype(int).to_numpy()
+    train_ids = train["ID"].to_numpy()
+    test_ids = test["ID"].to_numpy()
+    train = train.drop(columns=[P.TARGET])
+
+    both = pd.concat([train, test], axis=0, ignore_index=True)
+    fn = {1: P.add_features_v1, 2: P.add_features_v2,
+          3: P.add_features_v3}[level]
+    both = fn(both)
+
     if families:
         import fev4
-        X, Xt, y, train_ids, test_ids, meta = fev4.build_features_v4(
-            families, level=level, top_cols=top_cols)
-    else:
-        train, test, sample = P.load_raw()
-        y = train[P.TARGET].astype(int).to_numpy()
-        train_ids = train["ID"].to_numpy()
-        test_ids = test["ID"].to_numpy()
-        train = train.drop(columns=[P.TARGET])
-        both = pd.concat([train, test], axis=0, ignore_index=True)
-        fn = {1: P.add_features_v1, 2: P.add_features_v2,
-              3: P.add_features_v3}[level]
-        both = fn(both)
-        both = add_window_parts(both, parts)
-        n_tr = len(train)
-        X = both.iloc[:n_tr].reset_index(drop=True)
-        Xt = both.iloc[n_tr:].reset_index(drop=True)
-        X["ID"] = train_ids
-        Xt["ID"] = test_ids
+        both = fev4.apply_families(both, families, top_cols)
 
-        cat_cols = [c for c in X.columns if str(X[c].dtype) == "category"]
-        feat_cols = [c for c in X.columns if c != "ID" and not c.endswith("_code")]
-        X = X[feat_cols].replace([np.inf, -np.inf], np.nan)
-        Xt = Xt[feat_cols].replace([np.inf, -np.inf], np.nan)
-        num_cols = [c for c in feat_cols if c not in cat_cols]
-        X[num_cols] = X[num_cols].fillna(0).astype(np.float32)
-        Xt[num_cols] = Xt[num_cols].fillna(0).astype(np.float32)
-        for c in cat_cols:
-            union = sorted(set(X[c].astype(str)) | set(Xt[c].astype(str)))
-            X[c] = pd.Categorical(X[c].astype(str), categories=union)
-            Xt[c] = pd.Categorical(Xt[c].astype(str), categories=union)
-        meta = {
-            "feature_cols": feat_cols,
-            "cat_cols": cat_cols,
-            "num_cols": num_cols,
-            "n_features": len(feat_cols),
-            "level": level,
-            "v6_parts": parts,
-        }
+    both = add_window_parts(both, parts)
+
+    n_tr = len(train)
+    X = both.iloc[:n_tr].reset_index(drop=True)
+    Xt = both.iloc[n_tr:].reset_index(drop=True)
+    X["ID"] = train_ids
+    Xt["ID"] = test_ids
+
+    cat_cols = [c for c in X.columns if str(X[c].dtype) == "category"]
+    feat_cols = [c for c in X.columns if c != "ID" and not c.endswith("_code")]
+    X = X[feat_cols].replace([np.inf, -np.inf], np.nan)
+    Xt = Xt[feat_cols].replace([np.inf, -np.inf], np.nan)
+    num_cols = [c for c in feat_cols if c not in cat_cols]
+    X[num_cols] = X[num_cols].fillna(0).astype(np.float32)
+    Xt[num_cols] = Xt[num_cols].fillna(0).astype(np.float32)
+    for c in cat_cols:
+        union = sorted(set(X[c].astype(str)) | set(Xt[c].astype(str)))
+        X[c] = pd.Categorical(X[c].astype(str), categories=union)
+        Xt[c] = pd.Categorical(Xt[c].astype(str), categories=union)
+    meta = {
+        "feature_cols": feat_cols,
+        "cat_cols": cat_cols,
+        "num_cols": num_cols,
+        "n_features": len(feat_cols),
+        "level": level,
+        "families": families,
+        "v6_parts": parts,
+    }
     return X, Xt, y, train_ids, test_ids, meta
 
 

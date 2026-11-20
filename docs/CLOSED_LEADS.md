@@ -154,6 +154,17 @@ The second half of that note — "only a genuinely better model can move further
 strength-vs-decorrelation curve that puts the +0.001 target permanently out of
 reach. The remaining levers that pay do not add a model at all.
 
+> **Round 11 part 3 correction.** The §9 closure was scoped to *another
+> member of the same kind*: every recorded member is a statistical learner on
+> the same feature matrix, and adding more of them cannot break the
+> strength-vs-decorrelation curve. The structural correction (§15) is a
+> different *kind* of model — a label-free structural prior supplied to the
+> existing LightGBM family as an initial score — and it does move the board
+> score, by +0.0038 normalised units on every seed tested, against a required
+> +0.001. "Better models cannot help" is therefore closed **for additional
+> statistical learners on the existing features**, and open for structural
+> priors and for features that change the functional form of the predictor.
+
 ## 7. Local experiments (negative, not pursued)
 
 - E1 feature pruning N=800 → 0.73634 vs full-set solo 0.73631 (wash).
@@ -338,8 +349,10 @@ Interpretation:
    **+0.000008** mean nested 1-RMSE — far below the +0.001 material bar —
    and the interaction candidates are neutral-to-negative.
 
-Verdict: **do not ship**. `submission_blend_gpu_r3_cal.csv` and
-`submission_blend_gpu_r3_poly3.csv` remain the private slots.
+Verdict: **do not ship**. (Round 11 part 3 update: the private slots are now
+`submission_blend_gpu_r3_poly3.csv` (slot 1) and
+`submission_blend_gpu_r3.csv` (slot 2); `submission_blend_gpu_r3_cal.csv` and
+`submission_r9_logit_p3m.csv` are retired as ship candidates.)
 
 Artifacts:
 - `outputs/cv_r8_s42_i0.npz`
@@ -421,9 +434,9 @@ Interpretation:
    a 1-RMSE board, "better ranking" is not the same as "better score".
 
 Verdict: **closed**. No new member is trained and no submission is generated.
-`submission_blend_gpu_r3_cal.csv` and `submission_blend_gpu_r3_poly3.csv`
-remain the private slots, and `submission_blend_gpu_r3.csv` stays the public
-best at 0.737806961.
+(Round 11 part 3 update: the private slots are `submission_blend_gpu_r3_poly3.csv`
+(slot 1) and `submission_blend_gpu_r3.csv` (slot 2); `_cal` and
+`submission_r9_logit_p3m.csv` are retired as ship candidates.)
 
 Artifacts:
 - `code/fev5.py`, `code/round9_peer.py`, `code/round9_sweep.py`,
@@ -638,10 +651,118 @@ The regression test is `code/test_board_metric.py`; the full write-up is
   loss, and no post-hoc operation on the existing members can produce it.
   The feature-level curve says where to look: v1 0.2162 → v2 0.1890 → v3
   0.1767 → v3+interact 0.1760 → v3+interact+interact3 0.1752 (LightGBM
-  proxy, board metric). `code/fev5.py` extends that systematic per-series
-  window pattern; `code/v5_ablation.py` gates the parts.
+  proxy, unnormalised board proxy). `code/fev5.py` extends that systematic
+  per-series window pattern; `code/v5_ablation.py` gates the parts.
+
+> **Round 11 part 3:** the first item is now **closed by a structural prior**
+> rather than by more feature engineering — see §15. The temporal protocol
+> below remains open.
+>
 * **the temporal protocol.** Train is customer-major with four periods and
   the test is the same customers' three future periods, so the shipped
   random-CV protocol is not the board's task. `P.run_lopo_cv` and
   `code/lopo.py` implement leave-one-period-out; the per-period spread
   (0.00705) is larger than the whole gap to rank 1.
+
+## 15. Round 11 part 3: the structural prior (the member-addition closure, reopened for priors)
+
+Everything §6–§14 closed is closed for *statistical learners on the existing
+feature matrix*: another GBDT, another blend weight, another calibration, or
+another hand-designed liquidity family. The September edition's second-place
+solution points at a different class of model — a **structural prior** over
+the label, built from the problem's definition rather than from a fitted
+model — and the public description of it was enough to re-derive it.
+
+### What was built
+
+`code/structural.py` (independent implementation, `code/test_structural.py`):
+
+* seven capped liquidity ratios, weights `[5,3,3,2,4,2,1]/20`;
+* z-scored inside each snapshot period;
+* `P0 = Phi(c + S/0.35)`, the probit intercept `c` set so the per-snapshot
+  mean is 15%.
+
+`code/structural_lgb.py` turns it into a member of the **existing LightGBM
+family**: the prior enters as `init_score = logit(P0)`, the booster learns the
+residual, the probit coefficients are fitted fold-locally, and the outer
+validation is leave-one-period-out.
+
+### What it measures
+
+| member | OOF comp (proxy) | logloss | AUC |
+|---|---|---|---|
+| structural prior alone | 0.166939 | 0.226702 | 0.922704 |
+| `struct_lgb_lopo_s42` (LOPO) | 0.166960 | 0.226745 | 0.922717 |
+
+The incumbent blend was comp ≈ 0.16965 / AUC 0.92058 on the same proxy, so the
+structural member alone beats the whole pre-structural blend.
+
+### The exact gate
+
+`code/ship_gate.py` (nested calibrated blend, `prob` + `poly3`, seven fixed
+seeds and 30 fresh seeds, normalised score under both denominator
+assumptions):
+
+| requirement | result |
+|---|---|
+| normalised gain ≥ +0.001 on all 7 fixed seeds | min **+0.003792** |
+| normalised gain ≥ +0.001 on all 30 fresh seeds | min **+0.003826** |
+| positive simplex weight for the new member | **0.823620** |
+| Log Loss / ROC-AUC non-regression on every seed | pass |
+
+Artifacts: `outputs/cv_struct_lgb_lopo_s42.npz`,
+`outputs/ship_gate_r11_structural.json`,
+`outputs/select_r11_structural_exact_gate.json`.
+
+### State
+
+The structural candidate is the current leading local candidate. The private
+slots are **unchanged** — `submission_blend_gpu_r3_poly3.csv` (slot 1,
+0.737930402) and `submission_blend_gpu_r3.csv` (slot 2, 0.737806961) — until
+the board confirms the structural blend. Four board files are staged:
+`submission_r11_format_control.csv`, `submission_r11_sensitivity_probe.csv`,
+`submission_r11_structural_gated.csv`, `submission_r11_structural_spare.csv`.
+
+## 16. v6 window expansion — the last feature lever, closed
+
+The feature-level curve was the steepest thing in the project, so the obvious
+last feature move was to extend the *systematic per-series window pattern* that
+produced every real gain: v6 adds four independently testable parts on top of
+v3 — `months` (the individual months x1..x5), `splits` (every remaining
+k-vs-(6−k) window split), `mom` (month-over-month differences) and `vol`
+(dispersion and extremes of the windows).
+
+The admission rule (`code/v6_decision.py`, the single source of truth) is
+deliberately strict: a part set is admitted only if a **measured** variant
+improves the comp proxy on **every** seed, measured in the *final* feature
+context (v3 + interact + interact3), and the union has to be measured itself —
+a set is never admitted on the strength of its members' individual deltas.
+
+Result (`outputs/v6_ablation.json`, LightGBM proxy, 3 folds, seeds 42/1337;
+reference = `base+interact+interact3`, 1602 features, comp 0.173588):
+
+| variant | parts | features | comp | paired Δ vs reference (seed 42, seed 1337) |
+|---|---|---:|---:|---|
+| `base+interact+interact3` | — | 1602 | 0.173588 | reference |
+| `target+vol` | vol | 1772 | 0.173604 | −0.000082 / **+0.000050** |
+| `target+months` | months | 1772 | 0.173703 | −0.000203 / −0.000026 |
+| `target+mom` | mom | 1772 | 0.173923 | −0.000196 / −0.000473 |
+| `target+splits` | splits | 1806 | 0.174141 | −0.000839 / −0.000267 |
+| `all+interact+interact3` | all four | 2316 | 0.174271 | −0.000671 / −0.000694 |
+| `base` (no families) | — | 1211 | 0.176187 | — |
+
+No part improves the reference on both seeds, and the **union of all four is
+worse on both** (−0.00067 / −0.00069). `vol` is the only part that helps at
+all, and only on seed 42 (+0.000050, an order of magnitude below the +0.001
+material bar).
+
+**Verdict: closed.** The validated part list is **empty** and the final model
+keeps the v4 feature context (v3 + interact + interact3, 1602 features). The
+Colab notebook reads this committed report and asserts the same decision
+(`code/v6_decision.py`), so the GPU round cannot silently re-admit a part the
+ablation rejected.
+
+Artifacts: `code/fev6.py`, `code/v6_ablation.py`, `code/v6_decision.py`,
+`code/test_v6_decision.py`, `outputs/v6_ablation.json`,
+`outputs/v6_ablation.log`.
+

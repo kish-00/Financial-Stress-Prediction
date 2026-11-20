@@ -32,6 +32,7 @@ import sys
 from pathlib import Path
 
 import numpy as np
+import pandas as pd
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
@@ -76,8 +77,7 @@ def main() -> int:
     args = ap.parse_args()
 
     out_dir = Path(args.dir)
-    _, _, y, _, _, _ = P.build_features(level=1)
-    y = np.asarray(y).astype(int)
+    y = pd.read_csv(P.DATA_DIR / "Train.csv")[P.TARGET].astype(int).to_numpy()
 
     groups = dict(DEFAULT_GROUPS)
     if args.groups:

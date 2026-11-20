@@ -23,6 +23,7 @@ import optuna
 from sklearn.model_selection import StratifiedKFold, train_test_split
 
 import fev4
+import fev6
 import models as M
 import pipeline as P
 
@@ -49,10 +50,18 @@ def main():
                     help="search space: baseline = round-1 bounds, refine = extended bounds past where round 1 stopped")
     ap.add_argument("--families", nargs="*", default=[],
                     help="v4 feature families to include")
+    ap.add_argument("--parts", nargs="*", default=[], choices=fev6.PARTS,
+                    help="v6 window-feature parts to include (months, splits, "
+                         "mom, vol).  v6 features compose with --families "
+                         "instead of replacing them")
+    ap.add_argument("--out-name", default=None,
+                    help="explicit output filename under outputs/ (without .json)")
     args = ap.parse_args()
 
-    if args.families:
-        X, Xt, y, _, _, meta = fev4.build_features_v4(args.families, level=args.level)
+    if args.families or args.parts:
+        X, Xt, y, _, _, meta = fev6.build_features_v6(
+            args.parts, level=args.level, families=args.families
+        )
     else:
         X, Xt, y, _, _, meta = P.build_features(level=args.level)
     cat_cols = meta["cat_cols"]
@@ -168,6 +177,7 @@ def main():
                 )
 
         scores = []
+        objective_values = []
         for tr, va in skf.split(Xs, ys):
             if args.model == "lgb":
                 fp = M.lgb_fp(params, cat_cols=cat_cols, seed=P.SEED)
@@ -179,26 +189,61 @@ def main():
                 fp = M.cat_gpu_fp(params, cat_cols=cat_cols, seed=P.SEED)
             else:
                 fp = M.cat_fp(params, cat_cols=cat_cols, seed=P.SEED)
-            p_va, _, _ = fp(Xs.iloc[tr], ys[tr], Xs.iloc[va], ys[va], X_dummy, 0)
+            p_va, _, info = fp(Xs.iloc[tr], ys[tr], Xs.iloc[va], ys[va],
+                               X_dummy, 0)
+            if args.gpu:
+                # A GPU-labelled search that silently ran on CPU would spend
+                # the whole budget and write a misleading *_gpu file.
+                task_type = info.get("task_type")
+                device = info.get("device")
+                if task_type is not None and task_type != "GPU":
+                    raise RuntimeError(
+                        f"{args.model}: GPU requested but a fold ran on "
+                        f"task_type={task_type} (fallback={info.get('fallback')})"
+                    )
+                if device is not None and device != "cuda":
+                    raise RuntimeError(
+                        f"{args.model}: GPU requested but a fold ran on "
+                        f"device={device}"
+                    )
             if args.metric == "rmse":
-                # legacy objective, kept for reproducing the round-4/5 tuning
-                # runs; the board metric is the default
-                sc = 1.0 - P.lb_metric(ys[va], p_va)
+                # Legacy objective, kept only to reproduce rounds 4-10.
+                # `lb_metric` is 1-RMSE and therefore must be MAXIMISED.
+                # The old branch returned RMSE and minimised it, selecting the
+                # exact opposite of the stated legacy objective.
+                score = P.lb_metric(ys[va], p_va)
+                objective_value = -score
             else:
-                sc, _, _ = P.comp_metric(ys[va], p_va)
-            scores.append(sc)
+                # The board objective is minimised: 0.6*LogLoss +
+                # 0.4*(1-ROC-AUC), lower is better.
+                score, _, _ = P.comp_metric(ys[va], p_va)
+                objective_value = score
+            scores.append(score)
+            objective_values.append(objective_value)
             if time.time() - t0 > args.budget:
                 break
-        return float(np.mean(scores))
+        if not objective_values:
+            raise RuntimeError("no fold completed inside the tuning budget")
+        return float(np.mean(objective_values))
 
-    study = optuna.create_study(direction="minimize")
-    study.optimize(objective, n_trials=args.trials, timeout=args.budget)
+    study = optuna.create_study(
+        direction="maximize" if args.metric == "rmse" else "minimize"
+    )
+    study.optimize(objective, n_trials=args.trials, timeout=args.budget,
+                   catch=())
 
     n_complete = len([t for t in study.trials if t.state == optuna.trial.TrialState.COMPLETE])
     if n_complete == 0:
         raise SystemExit(f"no trials completed within {args.budget}s budget - "
                          f"check stderr above for per-trial errors")
-    print(f"\nbest value: {study.best_value:.5f} ({n_complete}/{len(study.trials)} trials complete)")
+    if args.metric == "rmse":
+        best_reported = -float(study.best_value)
+        best_label = "best 1-RMSE"
+    else:
+        best_reported = float(study.best_value)
+        best_label = "best board comp"
+    print(f"\n{best_label}: {best_reported:.5f} "
+          f"({n_complete}/{len(study.trials)} trials complete)")
     print(f"best params: {json.dumps(study.best_params, indent=2)}")
 
     # rebuild the full effective parameter set: best_params only holds the
@@ -220,11 +265,38 @@ def main():
             best["iterations"] = 3000
     print(f"best effective params: {json.dumps(best, indent=2)}")
     suffix = ("_" + "_".join(args.families)) if args.families else ""
+    if args.parts:
+        suffix += "_v6_" + "_".join(args.parts)
     suffix += "_gpu" if (args.gpu and args.model in ("xgb", "cat")) else ""
     if args.space == "refine":
         suffix += "_refine"
-    out = P.OUT_DIR / f"best_params_{args.model}_v{args.level}{suffix}.json"
-    out.write_text(json.dumps(best, indent=2))
+    if args.metric == "comp" and (args.parts or args.families):
+        # Preserve the historical filenames for legacy reproductions, but make
+        # new board-objective searches self-describing.
+        suffix += "_board"
+    if args.out_name:
+        out = P.OUT_DIR / f"{args.out_name}.json"
+    else:
+        out = P.OUT_DIR / f"best_params_{args.model}_v{args.level}{suffix}.json"
+    # Record how the file was produced: a parameter file without its
+    # objective, feature set and device cannot be audited later.
+    payload = dict(best)
+    payload["_search"] = {
+        "model": args.model,
+        "metric": args.metric,
+        "gpu": bool(args.gpu),
+        "space": args.space,
+        "level": int(args.level),
+        "folds": int(args.folds),
+        "subsample": float(args.subsample),
+        "families": list(args.families),
+        "parts": list(args.parts),
+        "trials_requested": int(args.trials),
+        "trials_completed": int(n_complete),
+        "objective_value": float(study.best_value),
+        "objective_mean_over_folds": True,
+    }
+    out.write_text(json.dumps(payload, indent=2))
     print(f"-> {out}")
 
 

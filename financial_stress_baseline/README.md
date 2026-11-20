@@ -118,9 +118,16 @@ Per-fold LightGBM logloss ranged 0.265 – 0.275, indicating stable CV.
 
 ## 7. Submission format
 
+> **Superseded.** The current competition requires three columns —
+> `ID,TargetLogLoss,Target RAUC` — with the two target columns carrying the
+> *same* probability vector on every row. The bundled `SampleSubmission.csv`
+> is an obsolete `ID,Target` template and is used only for the canonical ID
+> order. The v1 baseline files below still use the old shape; regenerate them
+> with the current `code/pipeline.py` `write_submission` before uploading.
+
 Both `submission_baseline.csv` and `submission_baseline_folds3.csv` match
 `SampleSubmission.csv` exactly:
-- shape = `(30000, 2)`, columns = `ID, Target`
+- shape = `(30000, 2)`, columns = `ID, Target` (legacy)
 - IDs match `SampleSubmission.csv` exactly
 - probabilities are floats in `(0, 1)` — no rounding, no thresholding
 
