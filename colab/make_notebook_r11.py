@@ -659,19 +659,22 @@ COLLECT = """## Collecting the results
 
 Copy `MyDrive/zindi-financial-stress/out/` into the repository as
 `outputs_gpu/` (the `cv_*.npz` files, the gate reports, the manifest and the
-four submissions), then run the local checks:
+four submissions), then run the local checks.  The candidate to re-verify is
+the one the gate chose, recorded in the manifest as
+`chosen_candidate.members`; the command below assumes the `gpu_both` branch
+(worst case: replace the candidate list with the manifest's).
 
 ```
 .venv/bin/python code/ship_gate.py --extra-dir outputs_gpu \\
     --incumbent xgb_tuned_gpu_multi_s1337 cat_tuned_f10 cat_tuned_gpu_r3_c6000_s42 \\
     --candidate xgb_tuned_gpu_multi_s1337 cat_tuned_f10 cat_tuned_gpu_r3_c6000_s42 \\
-               struct_lgb_lopo_s42 \\
+               struct_lgb_lopo_s42 cat_r11_gpu_avg3 xgb_r11_gpu_avg3 \\
     --calibrate poly3 --out outputs/ship_gate_r11_gpu.json
 .venv/bin/python code/select_members.py --extra-dir outputs_gpu \\
     --calibrate poly3 --validate-seeds 13 21 101 202 303 404 505 \\
     --exact-gate-incumbent xgb_tuned_gpu_multi_s1337 cat_tuned_f10 cat_tuned_gpu_r3_c6000_s42 \\
     --exact-gate-candidate xgb_tuned_gpu_multi_s1337 cat_tuned_f10 cat_tuned_gpu_r3_c6000_s42 \\
-               struct_lgb_lopo_s42 \\
+               struct_lgb_lopo_s42 cat_r11_gpu_avg3 xgb_r11_gpu_avg3 \\
     --out outputs/select_r11_gpu.json
 .venv/bin/python code/check_submission.py submission_r11_format_control.csv \\
     submission_r11_sensitivity_probe.csv submission_r11_structural_gated.csv \\
@@ -687,6 +690,12 @@ normalised board-score units, not `1 - RMSE` units and not the unnormalised
 The temporal probe (`cat_lopo_r11_gpu`, `xgb_lopo_r11_gpu`) is *not* a ship
 candidate unless the gate passes it: it is a hypothesis test.  Its board
 score answers whether the board's test really behaves like a future period.
+
+The GPU round does **not** change the private slots by itself.  The retained
+slots stay `submission_blend_gpu_r3_poly3.csv` (slot 1) and
+`submission_blend_gpu_r3.csv` (slot 2) until the board confirms a candidate
+that clears the gate; the four `submission_r11_*.csv` files are the board
+candidates, and `code/check_submission.py` is the gate for each one.
 """
 
 
