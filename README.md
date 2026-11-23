@@ -1180,6 +1180,40 @@ ROC-AUC 0.922776 vs 0.922680).
 artefacts, and `code/check_submission.py` validates every one of them before
 a slot is spent.
 
+## What the board should say, and how noisy that is
+
+`code/paired_noise.py` turns the out-of-fold predictions into the quantity a
+promotion decision actually needs: the **paired** standard error of the
+log-loss difference on a split of *n* rows (the absolute sampling error of a
+6,000-row split, ±0.005, badly overstates it — two submissions are scored on
+the same rows).
+
+| comparison | OOF log-loss gain | per-period gain | 6,000-row split | 30,000-row split |
+|---|---:|---|---:|---:|
+| structural alone vs poly3 | **+0.003190** | +0.0044 / +0.0031 / +0.0030 / +0.0022 | 2.7σ | 6.0σ |
+| gated blend vs poly3 | +0.003065 | +0.0041 / +0.0031 / +0.0028 / +0.0022 | 3.0σ | 6.7σ |
+| structural alone vs gated blend | +0.000125 | +0.0003 / +0.0000 / +0.0002 / −0.0000 | 0.6σ | 1.3σ |
+
+Reading it out:
+
+* against the incumbent the structural candidate is a **2.7σ** result on the
+  public split and **6σ** on the private one, and it wins in *every* period;
+* the two candidates are indistinguishable on the board (0.6σ), so the board
+  cannot pick between them — the out-of-fold evidence does, and it prefers
+  the structural member alone.
+
+Expected board effect of the structural member (LL gain × 0.6/0.595 plus AUC
+gain × 0.4): **+0.0032 + 0.0009 ≈ +0.0041**, i.e. a public score around
+**0.742** against poly3's 0.737930402.
+
+**Promotion rule for this round:** promote
+`submission_r11_structural_alone.csv` into private slot 1 when its public
+score is at or above poly3's (0.737930402) — the expected gain is 3.4σ, so
+a tie is a win and a loss is a signal worth investigating rather than a
+reason to keep the incumbent. `submission_blend_gpu_r3_poly3.csv` stays in
+slot 2 until the private board confirms, and the gated blend is the fallback
+if the board rejects the member on its own.
+
 ## State
 
 The structural candidate is the current leading local candidate. The private

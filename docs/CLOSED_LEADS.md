@@ -941,7 +941,6 @@ distribution shift: if the three hidden periods had a different
 liquidity-risk distribution than the four training periods, the score would
 no longer rank the way it was fitted.  `code/structural_period_check.py`
 measures that per period:
-
 | period | 1 | 2 | 3 | 4 | 5 | 6 | 7 |
 |---|---|---|---|---|---|---|---|
 | split | train | train | train | train | test | test | test |
@@ -957,6 +956,26 @@ test rows the structural score agrees with the retained incumbent at
 the shipped model, not a different model.  There is no shift for the
 candidate to be hurt by.
 
+### How noisy is the board's verdict?
+
+The absolute sampling error of a 6,000-row public split (±0.005) badly
+overstates the uncertainty of a *comparison*, because both submissions are
+scored on the same rows.  `code/paired_noise.py` measures the paired
+per-row log-loss difference instead:
+
+| comparison | OOF log-loss gain | per-period gain | 6,000 rows | 30,000 rows |
+|---|---:|---|---:|---:|
+| structural alone vs poly3 | **+0.003190** | +0.0044 / +0.0031 / +0.0030 / +0.0022 | 2.7σ | 6.0σ |
+| gated blend vs poly3 | +0.003065 | +0.0041 / +0.0031 / +0.0028 / +0.0022 | 3.0σ | 6.7σ |
+| structural alone vs gated blend | +0.000125 | +0.0003 / +0.0000 / +0.0002 / −0.0000 | 0.6σ | 1.3σ |
+
+So the structural candidate beats the incumbent by **2.7σ** even on the noisy
+public split, and by 6σ on the private board; and the two candidates are
+indistinguishable from each other on the board (0.6σ), which is why the
+out-of-fold evidence - where the member alone is ahead on *both* written
+metrics - decides between them.
+
 Artifacts: `code/structural_calibration.py`, `outputs/structural_calibration.json`,
-`code/structural_period_check.py`, `outputs/structural_period_check.json`.
+`code/structural_period_check.py`, `outputs/structural_period_check.json`,
+`code/paired_noise.py`, `outputs/paired_noise.json`.
 
