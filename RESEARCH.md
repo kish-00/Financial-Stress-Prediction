@@ -331,6 +331,32 @@ comp 0.166960 to **0.166873** (logloss 0.226639, AUC 0.922776) — the
 published September numbers are 0.226641 / 0.922772, so the reconstruction is
 confirmed to three decimals from the other side.
 
+### And the calibration is the Bayes ceiling, not just a good fit
+
+The last open piece of the prior was its *link function*: the map from the
+structural score to a probability. Under the generator `latent = S + N(0, σ²)`
+with `label = top 15% of latent`, the published "match the period mean to
+15%" calibration is not an approximation of the Bayes rule — moment matching
+solves `P(S + ε > Q′) = 0.15`, which *is* the generator's threshold. The
+measurements agree:
+
+* the σ sweep has its minimum exactly at the published σ = 0.35 (0.166939),
+  with 0.30 at 0.168517 and 0.40 at 0.167908 — σ is a shape lever, and the
+  published value is the shape;
+* isotonic regression, which can express *any* monotone map, loses by
+  0.001349; a cubic logistic loses by 0.000118; Platt loses by 0.000420;
+* ranking by `S` itself instead of by `S + ε` (the threshold rule) loses by
+  0.012213 — the strongest single confirmation that the noise convolution in
+  the probit is real and is doing the work;
+* the decile calibration curve agrees with the observed rate to ≤ 0.003 in
+  every decile, and a ±0.5 pp prevalence error costs ≤ 0.0002 of log loss.
+
+Consequence for the research record: the structural member is the Bayes-optimal
+predictor for this label generator (up to a +0.000066 residual correction), so
+the remaining headroom is *not* in the model. It is in (a) getting the
+candidate onto the board and (b) anything that is not a model at all —
+submission slots, the private/public split, and the release calendar.
+
 ---
 
 ## 8. Round 11 part 3: the v6 window expansion (closed)

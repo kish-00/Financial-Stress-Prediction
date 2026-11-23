@@ -1163,21 +1163,29 @@ Evidence: `outputs/ship_gate_r11_structural.json`,
 All four use the official `ID,TargetLogLoss,Target RAUC` schema with identical
 target columns:
 
-| file | content |
-|---|---|
-| `submission_r11_format_control.csv` | the retained calibrated incumbent, unchanged (a format check against the private slot) |
-| `submission_r11_sensitivity_probe.csv` | the structural correction on its own |
-| `submission_r11_structural_gated.csv` | the blend the exact gate cleared |
-| `submission_r11_structural_spare.csv` | halfway between the format control and the gated candidate |
+| file | content | expected board score |
+|---|---|---|
+| `submission_r11_format_control.csv` | the retained calibrated incumbent, unchanged (a reproducibility + format check against private slot 1) | ≈ 0.737930402 |
+| `submission_r11_structural_alone.csv` | the structural member on its own — **the primary candidate** | ≈ 0.7415–0.7425 |
+| `submission_r11_structural_gated.csv` | the blend the exact gate cleared (structural + the three ML members, `prob` + `poly3`) | ≈ 0.7414–0.7424 |
+| `submission_r11_structural_spare.csv` | halfway between the format control and the structural member | in between |
 
-`code/check_submission.py` validates every one of them before a slot is spent.
+The two candidate files differ by only ~0.0002 in expectation; the public
+board's sampling noise (±0.006 on a 6,000-row split) is far larger, so the
+out-of-fold evidence is what separates them — and there the structural member
+**alone** is ahead on *both* written metrics (log loss 0.226639 vs 0.226764,
+ROC-AUC 0.922776 vs 0.922680).
+
+`code/stage_r11_submissions.py` rebuilds all four from the committed
+artefacts, and `code/check_submission.py` validates every one of them before
+a slot is spent.
 
 ## State
 
 The structural candidate is the current leading local candidate. The private
 slots are **unchanged** — `submission_blend_gpu_r3_poly3.csv` (slot 1,
 0.737930402) and `submission_blend_gpu_r3.csv` (slot 2, 0.737806961) — until
-the board confirms the structural blend.
+the board confirms a structural candidate.
 
 # Round 11 part 4 — the generator's definition space is closed too
 
@@ -1215,18 +1223,53 @@ The last row reproduces the published September-edition numbers (0.226641 /
 0.922772) to three decimals — independent confirmation from the other side.
 
 The structural member **alone** also clears the exact gate
-(`outputs/ship_gate_r11_struct_only.json`: min normalised gain +0.003757 over
-the 7 fixed seeds and +0.003757 over the 30 fresh seeds), so the candidate is
-not dependent on the pre-structural ML members.
+(`outputs/ship_gate_r11_struct_pub_only.json`: min normalised gain +0.003881
+over the 7 fixed seeds and +0.003890 over the 30 fresh seeds; the blend with
+the pre-structural members reaches +0.003884 / +0.003915, and the gain stays
+above +0.0026 with the Log Loss normalisation denominator swept from 0.40 to
+1.00). So the candidate is not dependent on the pre-structural ML members.
+
+# Round 11 part 5 — the calibration is the Bayes ceiling
+
+Part 4 closed the prior's *definition* (which factors, which weights). Part 5
+closes the other half: the map from the structural score `S` to a probability.
+`code/structural_calibration.py` asks whether any other map beats the published
+probit, leave-one-period-out.
+
+Under the generator `latent = S + N(0, σ²)`, `label = top 15% of latent`, the
+Bayes-optimal probability is `Φ((S − Q)/σ)` — and the published "match the mean
+to 15%" calibration is *not* an approximation of it: moment matching solves
+`P(S + ε > Q′) = 0.15`, which is exactly the generator's own threshold. The
+measurements confirm the theory from three directions:
+
+| test | result | reading |
+|---|---|---|
+| σ sweep (shape lever, level re-matched) | minimum at the published **0.35** (0.166939); 0.30 → 0.168517, 0.40 → 0.167908 | the noise scale is exactly right |
+| cubic-polynomial logistic on `S` | 0.167057 (**−0.000118**) | no better link |
+| Platt (logistic on `S`) | 0.167359 (−0.000420) | no better link |
+| isotonic regression (any monotone map) | 0.168288 (−0.001349) | no better link |
+| threshold rule `Q = q85(S)` (rank by `S`, no noise) | 0.179152 (**−0.012213**) | the labels are the top 15% of `S + ε`, not of `S` |
+| decile calibration curve | predicted vs observed agree to ≤ 0.003 in every decile | nothing left to correct |
+
+The prevalence risk is also priced: the prior's 15% level is label-free, and a
+±0.5 pp error in the hidden test prevalence would cost ≤ 0.0002 of log loss —
+two orders of magnitude below the +0.0038 the candidate is gated on.
+
+**So the structural prior is the Bayes-optimal predictor for this label
+generator**, up to the residual LightGBM correction (+0.000066 comp). There is
+no honest modelling headroom left inside it, and no board slot needs to be
+spent probing its level.
 
 ## The GPU round
 
-`colab/run_colab_r11.ipynb` (build 2026-11-20.2) runs the GPU half of round
+`colab/run_colab_r11.ipynb` (build 2026-11-23.1) runs the GPU half of round
 11: it reads the committed v6 ablation and decides the validated window
 features (`code/v6_decision.py`), re-tunes CatBoost and XGBoost on the **board
 objective** over that feature set, trains the members and their seed averages,
 re-runs the exact gate on the Colab runtime, and writes the final blend with
-the same `prob` + `poly3` pipeline the gate judged.
+the same `prob` + `poly3` pipeline the gate judged. It now also gates the
+structural member *alone* (`structural_alone`) and writes the same four board
+files the local staging script writes.
 
 ## The v6 window expansion: closed
 

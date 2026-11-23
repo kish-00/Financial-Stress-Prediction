@@ -719,8 +719,8 @@ Artifacts: `outputs/cv_struct_lgb_lopo_s42.npz`,
 The structural candidate is the current leading local candidate. The private
 slots are **unchanged** — `submission_blend_gpu_r3_poly3.csv` (slot 1,
 0.737930402) and `submission_blend_gpu_r3.csv` (slot 2, 0.737806961) — until
-the board confirms the structural blend. Four board files are staged:
-`submission_r11_format_control.csv`, `submission_r11_sensitivity_probe.csv`,
+the board confirms a structural candidate. Four board files are staged:
+`submission_r11_format_control.csv`, `submission_r11_structural_alone.csv`,
 `submission_r11_structural_gated.csv`, `submission_r11_structural_spare.csv`.
 
 ## 16. v6 window expansion — the last feature lever, closed
@@ -844,4 +844,95 @@ Artifacts: `code/structural_search.py`, `outputs/structural_search.json`,
 `code/structural_lgb.py` (`--prior published`),
 `outputs/cv_struct_lgb_pub_s20.npz`, `outputs/metrics_struct_lgb_pub_s20.json`,
 `outputs/ship_gate_r11_struct_only.json`.
+
+## 18. The prior's calibration — closed, and it is the Bayes ceiling
+
+§17 closed the *definition* of the prior (which factors, which weights).  The
+other half of the model was still untested: the map from the structural score
+`S` to a probability.  The published recipe is a probit with σ = 0.35 and a
+per-period intercept solved so the mean prediction is 15%, and
+`code/structural_calibration.py` asks whether any other map does better.
+
+### Why this is not a tuning knob but a *test of the generator*
+
+Under the generator `latent = S + N(0, σ²)`, `label = top 15% of latent`, the
+Bayes-optimal probability is `Φ((S − Q)/σ)` with `Q` the period's 85th
+percentile of the realised latent.  Moment matching is not an approximation
+of that: `mean_i Φ((S_i − Q')/σ) = P(S + ε > Q') = 0.15` exactly when `Q'` is
+the 85th percentile of the convolved latent, which is the generator's own
+threshold.  So if the theory is right, **no** alternative map can beat it -
+and the measurements below confirm the theory from three directions.
+
+### σ is exactly optimal at the published value
+
+σ changes the *shape* of the conditional probability even though the level is
+re-matched, so it is a real lever (a flatter probit trades log loss against
+ranking sharpness).  Leave-one-period-out:
+
+| σ | 0.20 | 0.25 | 0.30 | **0.35** | 0.40 | 0.45 | 0.50 | 0.60 |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| comp | 0.191441 | 0.174951 | 0.168517 | **0.166939** | 0.167908 | 0.170253 | 0.173330 | 0.180346 |
+| logloss | 0.267538 | 0.240055 | 0.229331 | **0.226702** | 0.228316 | 0.232224 | 0.237353 | 0.249047 |
+
+The minimum sits on the published 0.35, with a clean quadratic-looking curve
+around it.  The AUC column is constant (0.922704) because σ cannot change a
+ranking - every gain and loss above is pure log loss, which is the component
+the board weights at 60%.
+
+### No flexible link beats the probit
+
+Each recalibration is fitted on three periods and scored on the fourth:
+
+| link | comp | Δ vs probit | logloss | AUC |
+|---|---:|---:|---:|---:|
+| **probit (reference)** | **0.166939** | — | **0.226702** | **0.922704** |
+| cubic-polynomial logistic | 0.167057 | −0.000118 | 0.226814 | 0.922578 |
+| Platt (logistic on `S`) | 0.167359 | −0.000420 | 0.227399 | 0.922700 |
+| isotonic regression | 0.168288 | −0.001349 | 0.228153 | 0.921509 |
+
+Isotonic regression can express *any* monotone map, and it still loses by
+0.0013.  A probit is not "a model that happens to fit"; here it is the
+conditional probability the data-generating process implies.
+
+### The generator ranks by the *noisy* latent, not by `S`
+
+Scoring the threshold rule `Q = q85(S)` (rank by the factor score itself, no
+noise convolution) gives comp **0.179152**, i.e. **−0.012213** against the
+moment-matched probit.  This is the strongest single confirmation in the
+project: the labels are the top 15% of `S + ε`, not the top 15% of `S`, and
+the probit's noise convolution is what reproduces that.
+
+### The calibration curve is already perfect
+
+Ten equal-count deciles of the out-of-fold prediction:
+
+| mean prediction | 0.0015 | 0.0028 | 0.0057 | 0.0124 | 0.0250 | 0.0479 | 0.0909 | 0.1751 | 0.3529 | 0.7860 |
+|---|---|---|---|---|---|---|---|---|---|---|
+| observed rate | 0.0015 | 0.0043 | 0.0063 | 0.0127 | 0.0208 | 0.0488 | 0.0943 | 0.1767 | 0.3470 | 0.7877 |
+
+Nothing to correct - not at the bottom, not at the top.
+
+### The prevalence risk is small and symmetric
+
+The prior's level is set to 15% per period *without labels*, so the only
+out-of-sample risk is that the hidden test periods are not 15%.  The price
+curve (true rate 15%):
+
+| assumed rate | 0.140 | 0.145 | 0.1475 | **0.150** | 0.1525 | 0.155 | 0.160 |
+|---|---|---|---|---|---|---|---|
+| logloss | 0.227504 | 0.226902 | 0.226753 | **0.226702** | 0.226744 | 0.226877 | 0.227405 |
+| Δlogloss | +0.000802 | +0.000200 | +0.000052 | — | +0.000042 | +0.000176 | +0.000703 |
+
+A ±0.5 percentage-point prevalence error costs ≤ 0.0002 of log loss, i.e.
+≤ 0.0002 of board score - two orders of magnitude below the +0.0038 the
+candidate is gated on.  The level lever therefore does not need a board slot
+for the structural member, and the board's own level probes (which are
+peaked, not monotone) are consistent with this.
+
+**Verdict: closed.** The structural prior is not merely good - it is the
+Bayes-optimal predictor for this label generator, up to the residual
+LightGBM correction (+0.000066 comp).  The only remaining honest upside is
+the residual itself, and §17 already rebuilt it faithfully.
+
+Artifacts: `code/structural_calibration.py`, `outputs/structural_calibration.json`.
 

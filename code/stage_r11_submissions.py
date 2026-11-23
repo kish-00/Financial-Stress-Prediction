@@ -15,17 +15,20 @@ What each file is for
 ---------------------
 * **format control** - the retained private-slot file (the calibrated
   incumbent), rewritten in the official three-column schema.  Its public
-  score answers whether the three-column form is scored identically to the
-  two-column form our historical files use, and it is the control for every
+  score answers whether the pipeline still reproduces 0.737930402 and that
+  the three-column form is scored identically; it is the control for every
   other file in the round.
-* **sensitivity probe** - the structural member on its own.  It is the
-  cleanest read on the structural model: per-snapshot mean 15% by
-  construction, no blend and no extra calibration stage in the way.
+* **structural alone** - the structural member on its own.  It is the
+  strongest candidate on the evidence: its out-of-fold log loss (0.226639)
+  *and* ROC-AUC (0.922776) both beat the gated blend, and it clears the
+  exact ship gate by itself (minimum normalised gain +0.00388).
 * **gated candidate** - the blend that `code/ship_gate.py` cleared (the
-  structural member plus the members it did not replace).
-* **spare** - halfway between the format control and the gated candidate, so
-  a round always has a fourth, intermediate file to spend if the first three
-  disappoint.
+  structural member plus the members it did not replace).  It is the hedge:
+  if the structural model behaves differently on the board's test periods,
+  the pre-structural members limit the damage.
+* **spare** - halfway between the format control and the structural member,
+  so a round always has a fourth, intermediate file to spend if the first
+  three disappoint.
 
 The private slots are *not* touched by this script: it only writes files.
 """
@@ -76,7 +79,7 @@ def main() -> int:
     format_control = P.read_submission_targets(root / args.incumbent)
     structural = _test_of(args.structural, out_dir)
     gated = _test_of(args.blend, out_dir)
-    spare = 0.5 * (format_control + gated)
+    spare = 0.5 * (format_control + structural)
 
     # the format control must be the retained private slot, bit for bit
     if not np.array_equal(format_control, P.read_submission_targets(
@@ -85,7 +88,7 @@ def main() -> int:
 
     files = [
         ("submission_r11_format_control.csv", format_control),
-        ("submission_r11_sensitivity_probe.csv", structural),
+        ("submission_r11_structural_alone.csv", structural),
         ("submission_r11_structural_gated.csv", gated),
         ("submission_r11_structural_spare.csv", spare),
     ]

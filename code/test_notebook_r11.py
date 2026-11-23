@@ -47,7 +47,7 @@ REQUIRED_FILES = REQUIRED_SCRIPTS + [
 
 BOARD_FILES = [
     "submission_r11_format_control.csv",
-    "submission_r11_sensitivity_probe.csv",
+    "submission_r11_structural_alone.csv",
     "submission_r11_structural_gated.csv",
     "submission_r11_structural_spare.csv",
 ]

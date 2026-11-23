@@ -18,7 +18,7 @@ Round 11 part 3 does five things, in this order:
      judged (`prob` + `poly3`) and writes the four board files in the official
      `ID,TargetLogLoss,Target RAUC` schema.
 
-The structural correction (`struct_lgb_lopo_s42`) is already committed and
+The structural correction (`struct_lgb_pub_s20`) is already committed and
 already clears the gate locally.  The notebook re-runs the same gate on the
 Colab runtime, so the environment is proven before anything is shipped.
 
@@ -39,7 +39,7 @@ sys.path.insert(0, str(HERE))
 
 from make_notebook import cell_code, cell_md, verify_cells  # noqa: E402
 
-BUILD = "2026-11-20.2"
+BUILD = "2026-11-23.1"
 
 MARKDOWN_HEAD = """# Financial Stress Prediction - round 11 GPU runner (part 3)
 
@@ -60,13 +60,13 @@ plausible normalisation denominators (0.569260... and 0.595).
 | 4 | build the seed averages | +0.0004..+0.0005 on a member |
 | 5 | exact ship gate: nested calibrated blend, 7 fixed seeds + 30 fresh seeds, >= +0.001 normalised board gain, positive simplex weight, no Log Loss / ROC-AUC regression | the only gate that decides a ship |
 | 6 | final blend with the **same** combiner + calibrator the gate judged (`prob` + `poly3`) | a gate that scores a different pipeline than the one that ships is worthless |
-| 7 | four board files in the official `ID,TargetLogLoss,Target RAUC` schema | format control, sensitivity probe, gated candidate, spare |
+| 7 | four board files in the official `ID,TargetLogLoss,Target RAUC` schema | format control, structural member alone, gated candidate, spare |
 
 **Nothing else is asked of you.**  Open the notebook, set the runtime to GPU,
 run all, then copy `MyDrive/zindi-financial-stress/out/` back into the
 repository as `outputs_gpu/`.
 
-The structural correction (`struct_lgb_lopo_s42` - a label-free structural
+The structural correction (`struct_lgb_pub_s20` - a label-free structural
 prior supplied to the existing LightGBM family as `init_score`, validated
 leave-one-period-out) is already committed and already clears the gate
 locally.  The notebook re-runs that same gate on the Colab runtime, so the
@@ -76,7 +76,7 @@ environment is proven before anything is shipped.
 SETTINGS = '''# ------------------------------------------------------------------ settings
 REPO = "kish-00/Financial-Stress-Prediction"
 BRANCH = "v3"
-BUILD = "2026-11-20.2"
+BUILD = "2026-11-23.1"
 
 WORK_DIR = "/content/zindi"
 OUT_DIR = "/content/drive/MyDrive/zindi-financial-stress/out"
@@ -104,7 +104,12 @@ INCUMBENT = ["xgb_tuned_gpu_multi_s1337", "cat_tuned_f10",
 
 # the structural correction: a label-free structural prior supplied to the
 # existing LightGBM family as init_score, validated leave-one-period-out.
-STRUCT_TAG = "struct_lgb_lopo_s42"
+# `struct_lgb_pub_s20` is the rebuilt version: the prior keeps the published
+# (generator) weights, and the residual averages five LightGBM configurations
+# over twenty seeds - the published September recipe.
+STRUCT_TAG = "struct_lgb_pub_s20"
+STRUCT_SEEDS = [42, 1337, 2024, 7, 99, 123, 555, 909, 11, 22, 33, 44,
+                1001, 1002, 1003, 1004, 1005, 1006, 1007, 1008]
 
 # the exact ship gate
 GATE_SEEDS = [13, 21, 101, 202, 303, 404, 505]
@@ -478,12 +483,17 @@ if "xgb_lopo" in JOBS:
 
 # ---- the structural correction ------------------------------------------ #
 # Committed in the repository and already copied above; retrained only if
-# the artefact is missing (for example an older clone).
+# the artefact is missing (for example an older clone).  The rebuild keeps the
+# prior label-free (the generator's published weights) and averages five
+# LightGBM configurations over twenty seeds.
 struct_file = OUT / f"cv_{STRUCT_TAG}.npz"
 if not struct_file.exists():
     subprocess.run(
         [sys.executable, "code/structural_lgb.py",
-         "--configs", "base", "--seeds", "42", "--tag", STRUCT_TAG, "--write"],
+         "--prior", "published",
+         "--configs", "base", "leaves", "min_data", "lr01", "lr05",
+         "--seeds", *[str(s) for s in STRUCT_SEEDS],
+         "--tag", STRUCT_TAG, "--write"],
         cwd=WORK_DIR, check=True)
     shutil.copy2(pathlib.Path(f"{WORK_DIR}/outputs/cv_{STRUCT_TAG}.npz"),
                  struct_file)
@@ -535,6 +545,7 @@ def run_gate(name: str, candidate: list[str]) -> dict:
 
 
 CANDIDATES = {
+    "structural_alone": [STRUCT_TAG],
     "structural": [*INCUMBENT, STRUCT_TAG],
     "gpu_xgb": [*INCUMBENT, STRUCT_TAG, XGB_AVG],
     "gpu_cat": [*INCUMBENT, STRUCT_TAG, CAT_AVG],
@@ -545,10 +556,12 @@ reports = {}
 for name, candidate in CANDIDATES.items():
     reports[name] = run_gate(name, candidate)
 
-assert reports["structural"]["passed"], (
-    "the committed structural candidate did not clear the gate on this "
+assert reports["structural_alone"]["passed"], (
+    "the committed structural member did not clear the gate on this "
     "runtime - the environment does not reproduce the local result, so "
     "nothing downstream can be trusted")
+assert reports["structural"]["passed"], (
+    "the committed structural blend did not clear the gate on this runtime")
 
 passing = {n: r for n, r in reports.items() if r.get("passed")}
 assert passing, "no candidate cleared the exact ship gate"
@@ -600,10 +613,11 @@ for name in [f"cv_{BLEND_TAG}.npz", f"metrics_{BLEND_TAG}.json",
 # ------------------------------------------------------------------ board files
 # Four files, all in the official three-column schema with identical target
 # columns:
-#   format control    the retained calibrated incumbent, unchanged
-#   sensitivity probe the structural correction on its own
-#   gated candidate   the blend the exact gate cleared
-#   spare             halfway between the format control and the candidate
+#   format control     the retained calibrated incumbent, unchanged
+#   structural alone   the structural member on its own (best out-of-fold on
+#                      both written metrics: log loss 0.226639, AUC 0.922776)
+#   gated candidate    the blend the exact gate cleared
+#   spare              halfway between the format control and the member
 
 import numpy as np
 import pandas as pd
@@ -619,9 +633,9 @@ def _test_of(tag: str) -> np.ndarray:
 
 ids = ss["ID"].to_numpy()
 format_control = _test_of("blend_gpu_r3_poly3")
-sensitivity = _test_of(STRUCT_TAG)
+structural_alone = _test_of(STRUCT_TAG)
 gated = _test_of(BLEND_TAG)
-spare = 0.5 * (format_control + gated)
+spare = 0.5 * (format_control + structural_alone)
 
 # the format control must be the retained private-slot file, bit for bit
 ref = P.read_submission_targets(f"{WORK_DIR}/submission_blend_gpu_r3_poly3.csv")
@@ -630,7 +644,7 @@ assert np.array_equal(ref, format_control), (
 
 for name, pred in [
     ("submission_r11_format_control.csv", format_control),
-    ("submission_r11_sensitivity_probe.csv", sensitivity),
+    ("submission_r11_structural_alone.csv", structural_alone),
     ("submission_r11_structural_gated.csv", gated),
     ("submission_r11_structural_spare.csv", spare),
 ]:
@@ -639,7 +653,7 @@ for name, pred in [
 subprocess.run(
     [sys.executable, "code/check_submission.py",
      str(OUT / "submission_r11_format_control.csv"),
-     str(OUT / "submission_r11_sensitivity_probe.csv"),
+     str(OUT / "submission_r11_structural_alone.csv"),
      str(OUT / "submission_r11_structural_gated.csv"),
      str(OUT / "submission_r11_structural_spare.csv")],
     cwd=WORK_DIR, check=True)
@@ -668,16 +682,16 @@ the one the gate chose, recorded in the manifest as
 .venv/bin/python code/ship_gate.py --extra-dir outputs_gpu \\
     --incumbent xgb_tuned_gpu_multi_s1337 cat_tuned_f10 cat_tuned_gpu_r3_c6000_s42 \\
     --candidate xgb_tuned_gpu_multi_s1337 cat_tuned_f10 cat_tuned_gpu_r3_c6000_s42 \\
-               struct_lgb_lopo_s42 cat_r11_gpu_avg3 xgb_r11_gpu_avg3 \\
+               struct_lgb_pub_s20 cat_r11_gpu_avg3 xgb_r11_gpu_avg3 \\
     --calibrate poly3 --out outputs/ship_gate_r11_gpu.json
 .venv/bin/python code/select_members.py --extra-dir outputs_gpu \\
     --calibrate poly3 --validate-seeds 13 21 101 202 303 404 505 \\
     --exact-gate-incumbent xgb_tuned_gpu_multi_s1337 cat_tuned_f10 cat_tuned_gpu_r3_c6000_s42 \\
     --exact-gate-candidate xgb_tuned_gpu_multi_s1337 cat_tuned_f10 cat_tuned_gpu_r3_c6000_s42 \\
-               struct_lgb_lopo_s42 cat_r11_gpu_avg3 xgb_r11_gpu_avg3 \\
+               struct_lgb_pub_s20 cat_r11_gpu_avg3 xgb_r11_gpu_avg3 \\
     --out outputs/select_r11_gpu.json
 .venv/bin/python code/check_submission.py submission_r11_format_control.csv \\
-    submission_r11_sensitivity_probe.csv submission_r11_structural_gated.csv \\
+    submission_r11_structural_alone.csv submission_r11_structural_gated.csv \\
     submission_r11_structural_spare.csv
 ```
 
