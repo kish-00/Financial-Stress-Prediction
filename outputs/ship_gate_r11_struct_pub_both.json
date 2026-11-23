@@ -1,0 +1,640 @@
+{
+  "passed": true,
+  "calibrate": "poly3",
+  "minimum_board_gain": 0.001,
+  "normalization_denominators": [
+    0.5692600484645235,
+    0.595
+  ],
+  "gate_seeds": [
+    13,
+    21,
+    101,
+    202,
+    303,
+    404,
+    505
+  ],
+  "fresh_seeds": [
+    1001,
+    1002,
+    1003,
+    1004,
+    1005,
+    1006,
+    1007,
+    1008,
+    1009,
+    1010,
+    2001,
+    2002,
+    2003,
+    2004,
+    2005,
+    2006,
+    2007,
+    2008,
+    2009,
+    2010,
+    3001,
+    3002,
+    3003,
+    3004,
+    3005,
+    3006,
+    3007,
+    3008,
+    3009,
+    3010
+  ],
+  "fresh_seed_count": 30,
+  "incumbent_tags": [
+    "xgb_tuned_gpu_multi_s1337",
+    "cat_tuned_f10",
+    "cat_tuned_gpu_r3_c6000_s42"
+  ],
+  "candidate_tags": [
+    "xgb_tuned_gpu_multi_s1337",
+    "cat_tuned_f10",
+    "cat_tuned_gpu_r3_c6000_s42",
+    "struct_lgb_pub_s20",
+    "struct_lgb_lopo_s42"
+  ],
+  "new_tags": [
+    "struct_lgb_pub_s20",
+    "struct_lgb_lopo_s42"
+  ],
+  "weights": {
+    "xgb_tuned_gpu_multi_s1337": 0.09704776473610066,
+    "cat_tuned_f10": 0.04581895181465456,
+    "cat_tuned_gpu_r3_c6000_s42": 0.007415206140165004,
+    "struct_lgb_pub_s20": 0.8497180773090797,
+    "struct_lgb_lopo_s42": 0.0
+  },
+  "new_member_weight": 0.8497180773090797,
+  "positive_new_member_weight": true,
+  "written_metrics_non_regression": true,
+  "gate_rows": [
+    {
+      "seed": 13,
+      "incumbent_comp": 0.1696411449624738,
+      "candidate_comp": 0.16695666010719679,
+      "comp_gain": 0.002684484855277003,
+      "normalized_gain_by_denominator": {
+        "0.5692600484645235": 0.004066330215965475,
+        "0.595": 0.003927547606496384
+      },
+      "board_gain": 0.003927547606496384,
+      "logloss_gain": 0.003043713320886654,
+      "auc_gain": 0.002145642156862526,
+      "written_metrics_ok": true,
+      "passed": true
+    },
+    {
+      "seed": 21,
+      "incumbent_comp": 0.16974696159833821,
+      "candidate_comp": 0.16694107823478654,
+      "comp_gain": 0.00280588336355167,
+      "normalized_gain_by_denominator": {
+        "0.5692600484645235": 0.004255665852604507,
+        "0.595": 0.004110060126582216
+      },
+      "board_gain": 0.004110060126582216,
+      "logloss_gain": 0.0031933546255274448,
+      "auc_gain": 0.002224676470588105,
+      "written_metrics_ok": true,
+      "passed": true
+    },
+    {
+      "seed": 101,
+      "incumbent_comp": 0.16967182024735084,
+      "candidate_comp": 0.16701456102966766,
+      "comp_gain": 0.002657259217683172,
+      "normalized_gain_by_denominator": {
+        "0.5692600484645235": 0.004020334689141758,
+        "0.595": 0.003883437192349515
+      },
+      "board_gain": 0.003883437192349515,
+      "logloss_gain": 0.0030023699379687907,
+      "auc_gain": 0.0021395931372547583,
+      "written_metrics_ok": true,
+      "passed": true
+    },
+    {
+      "seed": 202,
+      "incumbent_comp": 0.16966754439360163,
+      "candidate_comp": 0.1669660373921077,
+      "comp_gain": 0.0027015070014939357,
+      "normalized_gain_by_denominator": {
+        "0.5692600484645235": 0.004100117410963722,
+        "0.595": 0.003959651040573053
+      },
+      "board_gain": 0.003959651040573053,
+      "logloss_gain": 0.0030806407541239533,
+      "auc_gain": 0.0021328063725488677,
+      "written_metrics_ok": true,
+      "passed": true
+    },
+    {
+      "seed": 303,
+      "incumbent_comp": 0.16965329930200068,
+      "candidate_comp": 0.16696439498794471,
+      "comp_gain": 0.0026889043140559676,
+      "normalized_gain_by_denominator": {
+        "0.5692600484645235": 0.004078029879648115,
+        "0.595": 0.003938516098759393
+      },
+      "board_gain": 0.003938516098759393,
+      "logloss_gain": 0.0030597490201585975,
+      "auc_gain": 0.002132637254901981,
+      "written_metrics_ok": true,
+      "passed": true
+    },
+    {
+      "seed": 404,
+      "incumbent_comp": 0.16968296338270467,
+      "candidate_comp": 0.16693554315551376,
+      "comp_gain": 0.0027474202271909054,
+      "normalized_gain_by_denominator": {
+        "0.5692600484645235": 0.004165763673097844,
+        "0.595": 0.004023315458452137
+      },
+      "board_gain": 0.004023315458452137,
+      "logloss_gain": 0.0031241056074096107,
+      "auc_gain": 0.002182392156862778,
+      "written_metrics_ok": true,
+      "passed": true
+    },
+    {
+      "seed": 505,
+      "incumbent_comp": 0.16969984340855335,
+      "candidate_comp": 0.16699134666384968,
+      "comp_gain": 0.0027084967447036645,
+      "normalized_gain_by_denominator": {
+        "0.5692600484645235": 0.0041129717179325676,
+        "0.595": 0.003971916352937477
+      },
+      "board_gain": 0.003971916352937477,
+      "logloss_gain": 0.003093558299996385,
+      "auc_gain": 0.002130904411764667,
+      "written_metrics_ok": true,
+      "passed": true
+    }
+  ],
+  "fresh_rows": [
+    {
+      "seed": 1001,
+      "incumbent_comp": 0.16964386082924873,
+      "candidate_comp": 0.16695573631353394,
+      "comp_gain": 0.0026881245157147904,
+      "normalized_gain_by_denominator": {
+        "0.5692600484645235": 0.004072944950445301,
+        "0.595": 0.003933863545936722
+      },
+      "board_gain": 0.003933863545936722,
+      "logloss_gain": 0.003050266349720554,
+      "auc_gain": 0.0021449117647061033,
+      "written_metrics_ok": true,
+      "passed": true
+    },
+    {
+      "seed": 1002,
+      "incumbent_comp": 0.16969758877945212,
+      "candidate_comp": 0.16695196950406505,
+      "comp_gain": 0.002745619275387079,
+      "normalized_gain_by_denominator": {
+        "0.5692600484645235": 0.004163439011084402,
+        "0.595": 0.0040210433941255674
+      },
+      "board_gain": 0.0040210433941255674,
+      "logloss_gain": 0.0031229520602856498,
+      "auc_gain": 0.002179620098039181,
+      "written_metrics_ok": true,
+      "passed": true
+    },
+    {
+      "seed": 1003,
+      "incumbent_comp": 0.1696509523666703,
+      "candidate_comp": 0.166919873509426,
+      "comp_gain": 0.002731078857244301,
+      "normalized_gain_by_denominator": {
+        "0.5692600484645235": 0.004140830283965613,
+        "0.595": 0.0039992449899312055
+      },
+      "board_gain": 0.0039992449899312055,
+      "logloss_gain": 0.0031051804483484546,
+      "auc_gain": 0.0021699264705881127,
+      "written_metrics_ok": true,
+      "passed": true
+    },
+    {
+      "seed": 1004,
+      "incumbent_comp": 0.16966052265532308,
+      "candidate_comp": 0.16698668897343683,
+      "comp_gain": 0.0026738336818862563,
+      "normalized_gain_by_denominator": {
+        "0.5692600484645235": 0.004048983882558366,
+        "0.595": 0.003910873686808314
+      },
+      "board_gain": 0.003910873686808314,
+      "logloss_gain": 0.003028966267195815,
+      "auc_gain": 0.0021411348039218625,
+      "written_metrics_ok": true,
+      "passed": true
+    },
+    {
+      "seed": 1005,
+      "incumbent_comp": 0.1696358232646373,
+      "candidate_comp": 0.16690380709702934,
+      "comp_gain": 0.002732016167607959,
+      "normalized_gain_by_denominator": {
+        "0.5692600484645235": 0.004135067429506201,
+        "0.595": 0.0039941550518374225
+      },
+      "board_gain": 0.0039941550518374225,
+      "logloss_gain": 0.003090422370849888,
+      "auc_gain": 0.0021944068627450797,
+      "written_metrics_ok": true,
+      "passed": true
+    },
+    {
+      "seed": 1006,
+      "incumbent_comp": 0.1696826026248919,
+      "candidate_comp": 0.16700307563179007,
+      "comp_gain": 0.0026795269931018384,
+      "normalized_gain_by_denominator": {
+        "0.5692600484645235": 0.004063118606743243,
+        "0.595": 0.003924160616186945
+      },
+      "board_gain": 0.003924160616186945,
+      "logloss_gain": 0.0030475596943853878,
+      "auc_gain": 0.0021274779411765143,
+      "written_metrics_ok": true,
+      "passed": true
+    },
+    {
+      "seed": 1007,
+      "incumbent_comp": 0.1696927257062592,
+      "candidate_comp": 0.16699193081940245,
+      "comp_gain": 0.002700794886856761,
+      "normalized_gain_by_denominator": {
+        "0.5692600484645235": 0.004088571349088799,
+        "0.595": 0.003949193062438461
+      },
+      "board_gain": 0.003949193062438461,
+      "logloss_gain": 0.0030567774258069835,
+      "auc_gain": 0.002166821078431469,
+      "written_metrics_ok": true,
+      "passed": true
+    },
+    {
+      "seed": 1008,
+      "incumbent_comp": 0.1696983764854149,
+      "candidate_comp": 0.16693535820578903,
+      "comp_gain": 0.0027630182796258562,
+      "normalized_gain_by_denominator": {
+        "0.5692600484645235": 0.00418399226402022,
+        "0.595": 0.004041279857008306
+      },
+      "board_gain": 0.004041279857008306,
+      "logloss_gain": 0.003129899747088799,
+      "auc_gain": 0.002212696078431442,
+      "written_metrics_ok": true,
+      "passed": true
+    },
+    {
+      "seed": 1009,
+      "incumbent_comp": 0.16968410796341699,
+      "candidate_comp": 0.1669785851310349,
+      "comp_gain": 0.0027055228323820957,
+      "normalized_gain_by_denominator": {
+        "0.5692600484645235": 0.004095396821675257,
+        "0.595": 0.003955807874492789
+      },
+      "board_gain": 0.003955807874492789,
+      "logloss_gain": 0.0030613975310942454,
+      "auc_gain": 0.002171710784313885,
+      "written_metrics_ok": true,
+      "passed": true
+    },
+    {
+      "seed": 1010,
+      "incumbent_comp": 0.1697772332128042,
+      "candidate_comp": 0.16704009972050365,
+      "comp_gain": 0.0027371334923005364,
+      "normalized_gain_by_denominator": {
+        "0.5692600484645235": 0.004152306751100898,
+        "0.595": 0.004010176927247366
+      },
+      "board_gain": 0.004010176927247366,
+      "logloss_gain": 0.00311712281396484,
+      "auc_gain": 0.0021671495098041227,
+      "written_metrics_ok": true,
+      "passed": true
+    },
+    {
+      "seed": 2001,
+      "incumbent_comp": 0.1697301276093724,
+      "candidate_comp": 0.1669809157838823,
+      "comp_gain": 0.0027492118254900944,
+      "normalized_gain_by_denominator": {
+        "0.5692600484645235": 0.004166559313154017,
+        "0.595": 0.004024211125390975
+      },
+      "board_gain": 0.004024211125390975,
+      "logloss_gain": 0.0031219118660128498,
+      "auc_gain": 0.002190161764705878,
+      "written_metrics_ok": true,
+      "passed": true
+    },
+    {
+      "seed": 2002,
+      "incumbent_comp": 0.1696924058928463,
+      "candidate_comp": 0.16695620664796684,
+      "comp_gain": 0.0027361992448794448,
+      "normalized_gain_by_denominator": {
+        "0.5692600484645235": 0.004151444511341085,
+        "0.595": 0.004009307455556055
+      },
+      "board_gain": 0.004009307455556055,
+      "logloss_gain": 0.0031172814212042377,
+      "auc_gain": 0.0021645759803922138,
+      "written_metrics_ok": true,
+      "passed": true
+    },
+    {
+      "seed": 2003,
+      "incumbent_comp": 0.1696692162125751,
+      "candidate_comp": 0.16693348303392125,
+      "comp_gain": 0.0027357331786538597,
+      "normalized_gain_by_denominator": {
+        "0.5692600484645235": 0.004142410023384113,
+        "0.595": 0.004001133518251598
+      },
+      "board_gain": 0.004001133518251598,
+      "logloss_gain": 0.003098408238932787,
+      "auc_gain": 0.0021917205882354684,
+      "written_metrics_ok": true,
+      "passed": true
+    },
+    {
+      "seed": 2004,
+      "incumbent_comp": 0.16965985752663812,
+      "candidate_comp": 0.16690524618180275,
+      "comp_gain": 0.0027546113448353726,
+      "normalized_gain_by_denominator": {
+        "0.5692600484645235": 0.004172857566526522,
+        "0.595": 0.0040304191163818
+      },
+      "board_gain": 0.0040304191163818,
+      "logloss_gain": 0.0031238914570786425,
+      "auc_gain": 0.0022006911764704817,
+      "written_metrics_ok": true,
+      "passed": true
+    },
+    {
+      "seed": 2005,
+      "incumbent_comp": 0.16966684889564543,
+      "candidate_comp": 0.16697133396839142,
+      "comp_gain": 0.0026955149272540058,
+      "normalized_gain_by_denominator": {
+        "0.5692600484645235": 0.004080679734045689,
+        "0.595": 0.003941563743284027
+      },
+      "board_gain": 0.003941563743284027,
+      "logloss_gain": 0.003051024878756692,
+      "auc_gain": 0.002162250000000032,
+      "written_metrics_ok": true,
+      "passed": true
+    },
+    {
+      "seed": 2006,
+      "incumbent_comp": 0.1697083719177443,
+      "candidate_comp": 0.16696803538841995,
+      "comp_gain": 0.0027403365293243442,
+      "normalized_gain_by_denominator": {
+        "0.5692600484645235": 0.004157513542949576,
+        "0.595": 0.004015182476373114
+      },
+      "board_gain": 0.004015182476373114,
+      "logloss_gain": 0.0031215363724033107,
+      "auc_gain": 0.002168536764705853,
+      "written_metrics_ok": true,
+      "passed": true
+    },
+    {
+      "seed": 2007,
+      "incumbent_comp": 0.16966097234383906,
+      "candidate_comp": 0.16692942842960304,
+      "comp_gain": 0.002731543914236023,
+      "normalized_gain_by_denominator": {
+        "0.5692600484645235": 0.0041355219452660075,
+        "0.595": 0.003994516489571165
+      },
+      "board_gain": 0.003994516489571165,
+      "logloss_gain": 0.0030924637132692667,
+      "auc_gain": 0.0021901642156861856,
+      "written_metrics_ok": true,
+      "passed": true
+    },
+    {
+      "seed": 2008,
+      "incumbent_comp": 0.1696623652849363,
+      "candidate_comp": 0.16691949508686657,
+      "comp_gain": 0.0027428701980697356,
+      "normalized_gain_by_denominator": {
+        "0.5692600484645235": 0.004160928017467258,
+        "0.595": 0.004018508489094019
+      },
+      "board_gain": 0.004018508489094019,
+      "logloss_gain": 0.0031234764739070664,
+      "auc_gain": 0.002171960784313698,
+      "written_metrics_ok": true,
+      "passed": true
+    },
+    {
+      "seed": 2009,
+      "incumbent_comp": 0.16979972749030178,
+      "candidate_comp": 0.16703528036149226,
+      "comp_gain": 0.002764447128809522,
+      "normalized_gain_by_denominator": {
+        "0.5692600484645235": 0.004194904981560832,
+        "0.595": 0.00405124008302149
+      },
+      "board_gain": 0.00405124008302149,
+      "logloss_gain": 0.003150789332329623,
+      "auc_gain": 0.002184933823529356,
+      "written_metrics_ok": true,
+      "passed": true
+    },
+    {
+      "seed": 2010,
+      "incumbent_comp": 0.16967189252075104,
+      "candidate_comp": 0.16693764895548738,
+      "comp_gain": 0.0027342435652636665,
+      "normalized_gain_by_denominator": {
+        "0.5692600484645235": 0.00414448756859187,
+        "0.595": 0.004002852803705714
+      },
+      "board_gain": 0.004002852803705714,
+      "logloss_gain": 0.0031062654192303696,
+      "auc_gain": 0.002176210784313626,
+      "written_metrics_ok": true,
+      "passed": true
+    },
+    {
+      "seed": 3001,
+      "incumbent_comp": 0.16961524019038807,
+      "candidate_comp": 0.1668922932520328,
+      "comp_gain": 0.0027229469383552585,
+      "normalized_gain_by_denominator": {
+        "0.5692600484645235": 0.004126003679528756,
+        "0.595": 0.003985090751560949
+      },
+      "board_gain": 0.003985090751560949,
+      "logloss_gain": 0.0030904344397423844,
+      "auc_gain": 0.0021717156862745,
+      "written_metrics_ok": true,
+      "passed": true
+    },
+    {
+      "seed": 3002,
+      "incumbent_comp": 0.169617751938698,
+      "candidate_comp": 0.16693371245818509,
+      "comp_gain": 0.0026840394805129064,
+      "normalized_gain_by_denominator": {
+        "0.5692600484645235": 0.004059308310601084,
+        "0.595": 0.003921186200565474
+      },
+      "board_gain": 0.003921186200565474,
+      "logloss_gain": 0.0030292275655606493,
+      "auc_gain": 0.002166257352941292,
+      "written_metrics_ok": true,
+      "passed": true
+    },
+    {
+      "seed": 3003,
+      "incumbent_comp": 0.16967653386578282,
+      "candidate_comp": 0.16694165338823305,
+      "comp_gain": 0.0027348804775497726,
+      "normalized_gain_by_denominator": {
+        "0.5692600484645235": 0.004145227335974555,
+        "0.595": 0.004003582241062453
+      },
+      "board_gain": 0.004003582241062453,
+      "logloss_gain": 0.003106491972386799,
+      "auc_gain": 0.002177463235294219,
+      "written_metrics_ok": true,
+      "passed": true
+    },
+    {
+      "seed": 3004,
+      "incumbent_comp": 0.16971933220347885,
+      "candidate_comp": 0.16702034665535756,
+      "comp_gain": 0.0026989855481212854,
+      "normalized_gain_by_denominator": {
+        "0.5692600484645235": 0.004089136217716671,
+        "0.595": 0.003949519482754571
+      },
+      "board_gain": 0.003949519482754571,
+      "logloss_gain": 0.0030620069592871835,
+      "auc_gain": 0.0021544534313724384,
+      "written_metrics_ok": true,
+      "passed": true
+    },
+    {
+      "seed": 3005,
+      "incumbent_comp": 0.1696484496467992,
+      "candidate_comp": 0.16695583484615317,
+      "comp_gain": 0.0026926148006460315,
+      "normalized_gain_by_denominator": {
+        "0.5692600484645235": 0.004080910033410268,
+        "0.595": 0.003941479645178769
+      },
+      "board_gain": 0.003941479645178769,
+      "logloss_gain": 0.0030579200925799355,
+      "auc_gain": 0.00214465686274512,
+      "written_metrics_ok": true,
+      "passed": true
+    },
+    {
+      "seed": 3006,
+      "incumbent_comp": 0.1696896049253517,
+      "candidate_comp": 0.16695930215717225,
+      "comp_gain": 0.0027303027681794545,
+      "normalized_gain_by_denominator": {
+        "0.5692600484645235": 0.004134755593297346,
+        "0.595": 0.003993702452699144
+      },
+      "board_gain": 0.003993702452699144,
+      "logloss_gain": 0.0030935095155933123,
+      "auc_gain": 0.0021854926470586955,
+      "written_metrics_ok": true,
+      "passed": true
+    },
+    {
+      "seed": 3007,
+      "incumbent_comp": 0.16964732924141895,
+      "candidate_comp": 0.16690016679733877,
+      "comp_gain": 0.0027471624440801867,
+      "normalized_gain_by_denominator": {
+        "0.5692600484645235": 0.004163810112475574,
+        "0.595": 0.004021532209526613
+      },
+      "board_gain": 0.004021532209526613,
+      "logloss_gain": 0.0031203704133361543,
+      "auc_gain": 0.0021873504901962493,
+      "written_metrics_ok": true,
+      "passed": true
+    },
+    {
+      "seed": 3008,
+      "incumbent_comp": 0.1697018254411502,
+      "candidate_comp": 0.16696908871028648,
+      "comp_gain": 0.0027327367308637163,
+      "normalized_gain_by_denominator": {
+        "0.5692600484645235": 0.004142322752603622,
+        "0.595": 0.004000754070655699
+      },
+      "board_gain": 0.004000754070655699,
+      "logloss_gain": 0.0031048161200669666,
+      "auc_gain": 0.0021746176470588408,
+      "written_metrics_ok": true,
+      "passed": true
+    },
+    {
+      "seed": 3009,
+      "incumbent_comp": 0.16962959943565614,
+      "candidate_comp": 0.16690830315711777,
+      "comp_gain": 0.002721296278538371,
+      "normalized_gain_by_denominator": {
+        "0.5692600484645235": 0.004119257633357298,
+        "0.595": 0.003978856449347812
+      },
+      "board_gain": 0.003978856449347812,
+      "logloss_gain": 0.0030792111178254145,
+      "auc_gain": 0.0021844240196078335,
+      "written_metrics_ok": true,
+      "passed": true
+    },
+    {
+      "seed": 3010,
+      "incumbent_comp": 0.16968633126565857,
+      "candidate_comp": 0.16693512476762032,
+      "comp_gain": 0.0027512064980382556,
+      "normalized_gain_by_denominator": {
+        "0.5692600484645235": 0.004167017334223533,
+        "0.595": 0.004024823476683204
+      },
+      "board_gain": 0.004024823476683204,
+      "logloss_gain": 0.0031185271699330774,
+      "auc_gain": 0.0022002254901960505,
+      "written_metrics_ok": true,
+      "passed": true
+    }
+  ],
+  "minimum_gate_gain": 0.003883437192349515,
+  "minimum_fresh_gain": 0.003910873686808314,
+  "mean_gate_gain": 0.003973491982307168,
+  "mean_fresh_gain": 0.003988308709555925
+}

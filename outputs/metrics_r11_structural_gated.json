@@ -5,35 +5,35 @@
     "xgb_tuned_gpu_multi_s1337",
     "cat_tuned_f10",
     "cat_tuned_gpu_r3_c6000_s42",
-    "struct_lgb_lopo_s42"
+    "struct_lgb_pub_s20"
   ],
-  "board_score": -0.16697572053524218,
+  "board_score": -0.16689789033152258,
   "all": {
-    "prob": -0.16697572053524218,
-    "stack": -0.16698070716989435,
-    "logit": -0.16697106457748337,
-    "lin": -0.1669918293871022,
-    "gbm": -0.1689881780987502
+    "prob": -0.16689789033152258,
+    "stack": -0.16691887146266687,
+    "logit": -0.166908373889455,
+    "lin": -0.16693629406477575,
+    "gbm": -0.16899093099765644
   },
   "selection_stage": "calibrated",
   "calibrated_candidate_scores": null,
   "calibrate": {
     "mode": "poly3",
     "poly": [
-      0.006247924806957092,
-      -0.0040258905205133,
-      1.005356502441352,
-      -0.0007645643026430049
+      0.0005583034973233965,
+      0.003402443464218044,
+      1.0018352856904855,
+      -0.0005154069643771831
     ],
     "recenter": false,
     "eval_shift": "test",
-    "board_comp": 0.16704270867271437,
-    "board_logloss": 0.22683436412772662,
-    "board_auc": 0.922644774509804,
-    "board_score_uncalibrated": -0.16697572053524218,
-    "oof_one_minus_rmse": 0.7387625776874698,
-    "legacy_oof_one_minus_rmse": 0.7387625776874698,
-    "uncalibrated_one_minus_rmse": 0.7388200149977739
+    "board_comp": 0.1669865707618809,
+    "board_logloss": 0.22676408198875575,
+    "board_auc": 0.9226796960784314,
+    "board_score_uncalibrated": -0.16689789033152258,
+    "oof_one_minus_rmse": 0.7388143498850388,
+    "legacy_oof_one_minus_rmse": 0.7388143498850388,
+    "uncalibrated_one_minus_rmse": 0.73887466043242
   },
-  "test_mean": 0.15053560210247305
+  "test_mean": 0.15046144750138377
 }

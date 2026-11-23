@@ -766,3 +766,82 @@ Artifacts: `code/fev6.py`, `code/v6_ablation.py`, `code/v6_decision.py`,
 `code/test_v6_decision.py`, `outputs/v6_ablation.json`,
 `outputs/v6_ablation.log`.
 
+## 17. The structural model's own factor space — closed (round 11 part 4)
+
+Everything above closes *statistical learners on the existing feature matrix*.
+The structural prior (§15) is a different kind of model: a reconstruction of
+the label generator itself.  If that reconstruction is right, it is
+Bayes-optimal for the data, and the only remaining question is whether the
+reconstruction can be improved.  So the last open lever was the generator's
+own definition space, and `code/structural_search.py` searched it.
+
+### The protocol
+
+Every variant is scored **leave-one-period-out** (the protocol that matches
+the board's task): the probit coefficients come from the other three periods
+and the held-out period is predicted with feature-only calibration.  The
+seven published weights are used, because they are the generator's own
+constants - the freely fitted weights are *worse* (comp 0.167075 vs
+**0.166939**), being noisy estimates of the true ones, and the fitted ratios
+come out at `[20, 11.9, 12.0, 8.0, 15.6, 8.4, 4.6]` against the published
+`[20, 12, 12, 8, 16, 8, 4]`.
+
+### What the search found
+
+| variant | comp | Δ vs reference |
+|---|---:|---:|
+| **reference** (M1-M3 vs M4-M6, ε=1, 99% cap, clipped drops, std volatility, `1 − activity`) | **0.166939** | — |
+| window M1-M2 vs M3-M6 | 0.282674 | −0.115735 |
+| window M1-M3 vs M5-M6 | 0.240612 | −0.073672 |
+| window M1-M4 vs M5-M6 | 0.348702 | −0.181762 |
+| window M1-M2 vs M2-M6 | 0.385103 | −0.218163 |
+| window M1 only vs M2-M6 | 0.500529 | −0.333590 |
+| sliding window M2-M4 vs M5-M6 | 0.425181 | −0.258242 |
+| no clipping of the two drop factors | 0.215394 | −0.048454 |
+| no smoothing (ε=0) | 0.279890 | −0.112951 |
+| ε=10 | 0.167097 | −0.000158 |
+| cap at 98% | 0.177649 | −0.010710 |
+| cap at 99.5% | 0.182540 | −0.015600 |
+| no cap | 0.229609 | −0.062670 |
+| volatility = std of log balances | 0.182793 | −0.015854 |
+| volatility = mean absolute month difference | 0.167562 | −0.000622 |
+| inactivity = activity (not `1 − activity`) | 0.176910 | −0.009970 |
+| robust (MAD) scaling | calibration unsolvable | — |
+| 12 candidate extra factors, greedy search | 0.166939 | **+0.000000** |
+
+Two things stand out.  The **window split is not a tuning choice**: every
+alternative destroys the signal (up to −0.33), because the recent/older split
+*is* the generator's definition of the factors.  And **no extra factor
+carries information**: the greedy search over twelve candidates (withdrawal
+to balance, net flow to income, spend share, deposit drop, income/withdrawal
+volatility, balance to arpu, zero/active month counts, balance trend,
+withdrawal to income, paybill to withdrawal) accepted nothing - the best
+candidate moved the score by 0.000012, an order of magnitude below noise.
+
+**Verdict: closed.** The published seven factors, with the published weights
+and σ = 0.35, are the generator.  The structural prior is Bayes-optimal up to
+the residual LightGBM correction, and no feature-space search can improve it.
+
+### What was still open inside it
+
+The *residual* was not: the member that was gated in §15 had been built with a
+single LightGBM configuration and a single seed, while the published recipe
+averages five configurations over fifty seeds.  Rebuilding it faithfully (and
+keeping the prior label-free, i.e. using the published weights instead of
+refitting them) gives:
+
+| member | comp | logloss | AUC |
+|---|---:|---:|---:|
+| structural prior alone (label-free) | 0.166939 | 0.226702 | 0.922704 |
+| `struct_lgb_lopo_s42` (fitted prior, 1 config × 1 seed) | 0.166960 | 0.226745 | 0.922717 |
+| **`struct_lgb_pub_s20`** (published prior, 5 configs × 20 seeds) | **0.166873** | **0.226639** | **0.922776** |
+
+The last row reproduces the published September numbers (logloss 0.226641,
+AUC 0.922772) to within 0.000003 - independent confirmation that the
+reconstruction is exact.
+
+Artifacts: `code/structural_search.py`, `outputs/structural_search.json`,
+`code/structural_lgb.py` (`--prior published`),
+`outputs/cv_struct_lgb_pub_s20.npz`, `outputs/metrics_struct_lgb_pub_s20.json`,
+`outputs/ship_gate_r11_struct_only.json`.
+

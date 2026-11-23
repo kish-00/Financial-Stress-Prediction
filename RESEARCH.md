@@ -313,6 +313,24 @@ Evidence: `outputs/ship_gate_r11_structural.json`,
   learns on top of the prior, and in whether the GPU members trained on the
   validated v6 window features can add anything on top of it.
 
+### The generator's own definition space is also closed (§8 of the leads)
+
+`code/structural_search.py` searched the generator's definition space rather
+than the feature space: alternative window splits, smoothing constants, cap
+quantiles, clipping, volatility and inactivity definitions, robust scaling,
+and twelve candidate extra factors in a greedy search. Every alternative
+window split is catastrophic (up to −0.33 comp), every cap and definition
+change is worse, and **no extra factor carries information** (best candidate:
++0.000012). The freely fitted probit weights are also slightly *worse* than
+the published ones (0.167075 vs 0.166939), because the fitted values are
+noisy estimates of the generator's own constants.
+
+Rebuilding the residual correction faithfully (five LightGBM configurations
+averaged over twenty seeds, the prior kept label-free) moves the member from
+comp 0.166960 to **0.166873** (logloss 0.226639, AUC 0.922776) — the
+published September numbers are 0.226641 / 0.922772, so the reconstruction is
+confirmed to three decimals from the other side.
+
 ---
 
 ## 8. Round 11 part 3: the v6 window expansion (closed)

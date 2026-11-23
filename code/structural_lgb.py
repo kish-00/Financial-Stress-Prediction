@@ -147,8 +147,22 @@ def _calibrated_probability(init: np.ndarray, raw_residual: np.ndarray,
 
 def run_lopo(train: pd.DataFrame, test: pd.DataFrame, y: np.ndarray,
              state: S.StructuralState, features: np.ndarray,
-             configs: list[str], seeds: list[int]) -> tuple[np.ndarray, dict]:
-    """Leave-one-period-out OOF and fold diagnostics."""
+             configs: list[str], seeds: list[int],
+             prior: str = "published") -> tuple[np.ndarray, dict]:
+    """Leave-one-period-out OOF and fold diagnostics.
+
+    `prior` selects how the probit coefficients of the structural prior are
+    obtained:
+
+    * ``published`` - the generator's own weights (5:3:3:2:4:2:1 with
+      sigma 0.35).  They are a *published constant*, not a fit on this
+      edition's labels, so the prior stays completely label-free.  The factor
+      search (`code/structural_search.py`) shows the freely fitted weights are
+      slightly worse (comp 0.167075 vs 0.166939), because the fitted values
+      are noisy estimates of the true ones.
+    * ``fitted`` - every coefficient is fitted on the three training periods
+      of the fold (honest, but no better).
+    """
     n_train = len(train)
     n_total = len(train) + len(test)
     oof = np.zeros(n_train, dtype=np.float64)
@@ -161,14 +175,17 @@ def run_lopo(train: pd.DataFrame, test: pd.DataFrame, y: np.ndarray,
 
         # Honest prior: the seven probit coefficients use only the other three
         # labelled periods.  Period intercepts are feature-only (mean rate).
-        coefficients = S.fit_probit_coefficients(
-            state.z_factors[:n_train],
-            y,
-            state.periods[:n_train],
-            fit_mask=state.periods[:n_train] != held_period,
-        )
-        prior = S.calibrate_probit(state.z_factors @ coefficients, state.periods)
-        init = logit(prior)
+        if prior == "published":
+            coefficients = S.DEFAULT_COEFFICIENTS.copy()
+        else:
+            coefficients = S.fit_probit_coefficients(
+                state.z_factors[:n_train],
+                y,
+                state.periods[:n_train],
+                fit_mask=state.periods[:n_train] != held_period,
+            )
+        prior_p = S.calibrate_probit(state.z_factors @ coefficients, state.periods)
+        init = logit(prior_p)
 
         raw = _raw_residual(
             features,
@@ -199,15 +216,19 @@ def run_lopo(train: pd.DataFrame, test: pd.DataFrame, y: np.ndarray,
 
 def fit_full_test(train: pd.DataFrame, test: pd.DataFrame, y: np.ndarray,
                   state: S.StructuralState, features: np.ndarray,
-                  configs: list[str], seeds: list[int]) -> tuple[np.ndarray, dict]:
+                  configs: list[str], seeds: list[int],
+                  prior: str = "published") -> tuple[np.ndarray, dict]:
     """Fit the final residual model on all labelled rows and predict test."""
     n_train = len(train)
     n_total = len(train) + len(test)
-    coefficients = S.fit_probit_coefficients(
-        state.z_factors[:n_train], y, state.periods[:n_train]
-    )
-    prior = S.calibrate_probit(state.z_factors @ coefficients, state.periods)
-    init = logit(prior)
+    if prior == "published":
+        coefficients = S.DEFAULT_COEFFICIENTS.copy()
+    else:
+        coefficients = S.fit_probit_coefficients(
+            state.z_factors[:n_train], y, state.periods[:n_train]
+        )
+    prior_p = S.calibrate_probit(state.z_factors @ coefficients, state.periods)
+    init = logit(prior_p)
     train_idx = np.arange(n_train)
     test_idx = np.arange(n_train, n_total)
     raw = _raw_residual(
@@ -228,6 +249,11 @@ def main() -> int:
     ap.add_argument("--configs", nargs="+", default=list(CONFIGS),
                     choices=list(CONFIGS))
     ap.add_argument("--seeds", nargs="+", type=int, default=[42, 1337, 2024])
+    ap.add_argument("--prior", choices=["published", "fitted"],
+                    default="published",
+                    help="'published' keeps the structural prior completely "
+                         "label-free (the generator's own weights); 'fitted' "
+                         "refits them on the labelled rows")
     ap.add_argument("--tag", default="struct_lgb_lopo")
     ap.add_argument("--out-dir", default=str(P.OUT_DIR))
     ap.add_argument("--write", action="store_true",
@@ -256,10 +282,12 @@ def main() -> int:
     )
 
     oof, lopo_info = run_lopo(
-        train_features, test, y, state, features, args.configs, args.seeds
+        train_features, test, y, state, features, args.configs, args.seeds,
+        prior=args.prior,
     )
     test_prediction, full_info = fit_full_test(
-        train_features, test, y, state, features, args.configs, args.seeds
+        train_features, test, y, state, features, args.configs, args.seeds,
+        prior=args.prior,
     )
     comp, ll, auc = P.comp_metric(y, oof)
     periods = P.period_metrics(y, oof)
@@ -287,6 +315,7 @@ def main() -> int:
             "periods": periods,
             "configs": args.configs,
             "seeds": args.seeds,
+            "prior": args.prior,
             "lopo": lopo_info,
             "full": full_info,
             "test_mean": float(test_prediction.mean()),

@@ -177,12 +177,19 @@ def _fit_probit_nll(params: np.ndarray, z: np.ndarray, y: np.ndarray,
 
 def fit_probit_coefficients(z: np.ndarray, y: np.ndarray, periods: np.ndarray,
                             fit_mask: np.ndarray | None = None,
-                            init: np.ndarray | None = None) -> np.ndarray:
+                            init: np.ndarray | None = None,
+                            fixed_coefficients: np.ndarray | None = None,
+                            fixed_count: int = 0) -> np.ndarray:
     """Fit probit coefficients on the selected labelled rows.
 
     One intercept is fitted per *training* period.  The coefficients are
     invariant to an intercept/scale rescaling, so the fitted values can be
     compared directly with the published coefficients.
+
+    `fixed_coefficients` (with `fixed_count` leading coefficients held at
+    their given values) is used by the factor search: the published weights
+    are the generator's own, so a candidate *extra* factor is fitted with the
+    seven published weights held fixed and only its own coefficient free.
     """
     z = np.asarray(z, dtype=np.float64)
     y = np.asarray(y)
@@ -206,17 +213,52 @@ def fit_probit_coefficients(z: np.ndarray, y: np.ndarray, periods: np.ndarray,
         if len(start) != z.shape[1] + len(fit_periods):
             raise ValueError("probit init has the wrong length")
 
+    if fixed_coefficients is not None:
+        fixed = np.asarray(fixed_coefficients, dtype=np.float64)
+        if len(fixed) != fixed_count:
+            raise ValueError("fixed_coefficients and fixed_count disagree")
+        if fixed_count > z.shape[1]:
+            raise ValueError("fixed_count exceeds the number of factors")
+
+        def objective(params: np.ndarray):
+            """Probit NLL and gradient with the leading coefficients held fixed."""
+            coef = params[: z.shape[1]].copy()
+            coef[:fixed_count] = fixed
+            intercept = params[z.shape[1]:]
+            eta = z_fit @ coef + intercept[codes]
+            log_cdf = log_ndtr(eta)
+            log_sf = log_ndtr(-eta)
+            log_phi = -0.5 * eta ** 2 - 0.5 * np.log(2.0 * np.pi)
+            d_eta = np.where(
+                y_fit == 1,
+                -np.exp(log_phi - log_cdf),
+                np.exp(log_phi - log_sf),
+            )
+            intercept_grad = np.array([
+                d_eta[codes == p].sum() for p in range(len(fit_periods))
+            ])
+            coef_grad = z_fit.T @ d_eta
+            coef_grad[:fixed_count] = 0.0
+            nll = float(-(y_fit * log_cdf + (1.0 - y_fit) * log_sf).sum())
+            return nll, np.r_[coef_grad, intercept_grad]
+    else:
+        objective = lambda params: _fit_probit_nll(  # noqa: E731
+            params, z_fit, y_fit, codes, len(fit_periods)
+        )
+
     result = minimize(
-        _fit_probit_nll,
+        objective,
         start,
-        args=(z_fit, y_fit, codes, len(fit_periods)),
         jac=True,
         method="L-BFGS-B",
         options={"ftol": 1e-14, "gtol": 1e-9, "maxiter": 10_000},
     )
     if not result.success:
         raise RuntimeError(f"probit fit failed: {result.message}")
-    return np.asarray(result.x[: z.shape[1]], dtype=np.float64)
+    coef = np.asarray(result.x[: z.shape[1]], dtype=np.float64)
+    if fixed_coefficients is not None:
+        coef[:fixed_count] = fixed
+    return coef
 
 
 def calibrate_probit(linear: np.ndarray, periods: np.ndarray,
@@ -233,8 +275,8 @@ def calibrate_probit(linear: np.ndarray, periods: np.ndarray,
         mask = periods == period
         intercept = brentq(
             lambda c: float(ndtr(c + linear[mask]).mean() - rate),
-            -10.0,
-            10.0,
+            -40.0,
+            40.0,
             xtol=1e-14,
         )
         out[mask] = ndtr(intercept + linear[mask])

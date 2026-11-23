@@ -1179,6 +1179,46 @@ slots are **unchanged** — `submission_blend_gpu_r3_poly3.csv` (slot 1,
 0.737930402) and `submission_blend_gpu_r3.csv` (slot 2, 0.737806961) — until
 the board confirms the structural blend.
 
+# Round 11 part 4 — the generator's definition space is closed too
+
+The structural prior is not one more feature family: it is a reconstruction of
+the label generator (latent = weighted sum of seven liquidity factors +
+Gaussian noise, label = top 15% per snapshot month). If the reconstruction is
+right it is Bayes-optimal, and the only remaining question is whether the
+reconstruction itself can be improved.
+
+`code/structural_search.py` searched exactly that space, leave-one-period-out
+under the board metric, with the published (generator) weights:
+
+| search dimension | outcome |
+|---|---|
+| alternative recent/older window splits | every one catastrophic (−0.074 to −0.334) — the split *is* the generator's definition |
+| smoothing constant ε | 0.1 ties (±0.000002), 10 and 0 are worse |
+| cap quantile | 99% is the optimum; 98%, 99.5% and no cap all lose |
+| drop-factor clipping, volatility, inactivity sign | all worse when changed |
+| robust (MAD) scaling | calibration no longer solvable |
+| 12 candidate extra factors, greedy search | **nothing accepted** (best +0.000012) |
+| freely fitted probit weights | worse (0.167075 vs 0.166939) |
+
+So the seven published factors are the generator. What *was* still open inside
+it was the residual correction: the gated member had been built with one
+LightGBM configuration and one seed, while the published recipe averages five
+configurations over fifty seeds.
+
+| member | OOF comp (proxy) | logloss | AUC |
+|---|---|---|---|
+| structural prior alone (label-free) | 0.166939 | 0.226702 | 0.922704 |
+| `struct_lgb_lopo_s42` (fitted prior, 1 config × 1 seed) | 0.166960 | 0.226745 | 0.922717 |
+| **`struct_lgb_pub_s20`** (published prior, 5 configs × 20 seeds) | **0.166873** | **0.226639** | **0.922776** |
+
+The last row reproduces the published September-edition numbers (0.226641 /
+0.922772) to three decimals — independent confirmation from the other side.
+
+The structural member **alone** also clears the exact gate
+(`outputs/ship_gate_r11_struct_only.json`: min normalised gain +0.003757 over
+the 7 fixed seeds and +0.003757 over the 30 fresh seeds), so the candidate is
+not dependent on the pre-structural ML members.
+
 ## The GPU round
 
 `colab/run_colab_r11.ipynb` (build 2026-11-20.2) runs the GPU half of round
