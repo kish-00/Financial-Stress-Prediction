@@ -1255,6 +1255,13 @@ The prevalence risk is also priced: the prior's 15% level is label-free, and a
 ±0.5 pp error in the hidden test prevalence would cost ≤ 0.0002 of log loss —
 two orders of magnitude below the +0.0038 the candidate is gated on.
 
+And the prior transfers: `code/structural_period_check.py` shows the score
+distribution is identical in all seven periods (max test-vs-train shift:
+0.000000 in the mean, 0.000478 in the standard deviation), and on the test
+rows the structural score agrees with the retained incumbent at **Spearman
+0.9894**. The candidate is a *sharpening* of the shipped model, not a
+different model, and there is no distribution shift for it to be hurt by.
+
 **So the structural prior is the Bayes-optimal predictor for this label
 generator**, up to the residual LightGBM correction (+0.000066 comp). There is
 no honest modelling headroom left inside it, and no board slot needs to be

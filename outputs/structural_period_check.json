@@ -1,0 +1,165 @@
+{
+  "periods": [
+    {
+      "period": 1,
+      "split": "train",
+      "n": 10000,
+      "score_mean": -0.0,
+      "score_sd": 0.441137,
+      "score_q10": -0.456697,
+      "score_q50": -0.088012,
+      "score_q90": 0.564194,
+      "mean_probability": 0.15,
+      "fraction_above_0.5": 0.1054,
+      "raw_factor_means": {
+        "balance_drop": 0.145267,
+        "income_drop": 0.213051,
+        "withdrawal_ratio": 418.774273,
+        "discretionary_spending_ratio": 44.990409,
+        "outflow_over_income": 1.598744,
+        "balance_volatility": 7010.139772,
+        "inactivity": 0.495742
+      }
+    },
+    {
+      "period": 2,
+      "split": "train",
+      "n": 10000,
+      "score_mean": 0.0,
+      "score_sd": 0.446387,
+      "score_q10": -0.45916,
+      "score_q50": -0.092017,
+      "score_q90": 0.543659,
+      "mean_probability": 0.15,
+      "fraction_above_0.5": 0.0983,
+      "raw_factor_means": {
+        "balance_drop": 0.144159,
+        "income_drop": 0.211718,
+        "withdrawal_ratio": 422.81347,
+        "discretionary_spending_ratio": 49.707943,
+        "outflow_over_income": 1.589717,
+        "balance_volatility": 6976.977058,
+        "inactivity": 0.495742
+      }
+    },
+    {
+      "period": 3,
+      "split": "train",
+      "n": 10000,
+      "score_mean": 0.0,
+      "score_sd": 0.438441,
+      "score_q10": -0.454374,
+      "score_q50": -0.087459,
+      "score_q90": 0.560261,
+      "mean_probability": 0.15,
+      "fraction_above_0.5": 0.1035,
+      "raw_factor_means": {
+        "balance_drop": 0.143742,
+        "income_drop": 0.214888,
+        "withdrawal_ratio": 418.951807,
+        "discretionary_spending_ratio": 50.5112,
+        "outflow_over_income": 1.548885,
+        "balance_volatility": 7002.366797,
+        "inactivity": 0.495742
+      }
+    },
+    {
+      "period": 4,
+      "split": "train",
+      "n": 10000,
+      "score_mean": -0.0,
+      "score_sd": 0.438937,
+      "score_q10": -0.455068,
+      "score_q50": -0.089126,
+      "score_q90": 0.553415,
+      "mean_probability": 0.15,
+      "fraction_above_0.5": 0.1018,
+      "raw_factor_means": {
+        "balance_drop": 0.141061,
+        "income_drop": 0.214464,
+        "withdrawal_ratio": 426.787716,
+        "discretionary_spending_ratio": 44.81073,
+        "outflow_over_income": 1.552628,
+        "balance_volatility": 7053.047695,
+        "inactivity": 0.495742
+      }
+    },
+    {
+      "period": 5,
+      "split": "test",
+      "n": 10000,
+      "score_mean": 0.0,
+      "score_sd": 0.441689,
+      "score_q10": -0.454774,
+      "score_q50": -0.088969,
+      "score_q90": 0.561681,
+      "mean_probability": 0.15,
+      "fraction_above_0.5": 0.1029,
+      "raw_factor_means": {
+        "balance_drop": 0.140212,
+        "income_drop": 0.215119,
+        "withdrawal_ratio": 412.219663,
+        "discretionary_spending_ratio": 50.773027,
+        "outflow_over_income": 1.597922,
+        "balance_volatility": 6984.520165,
+        "inactivity": 0.495742
+      }
+    },
+    {
+      "period": 6,
+      "split": "test",
+      "n": 10000,
+      "score_mean": -0.0,
+      "score_sd": 0.441704,
+      "score_q10": -0.456917,
+      "score_q50": -0.087138,
+      "score_q90": 0.546044,
+      "mean_probability": 0.15,
+      "fraction_above_0.5": 0.1005,
+      "raw_factor_means": {
+        "balance_drop": 0.143414,
+        "income_drop": 0.221411,
+        "withdrawal_ratio": 421.453926,
+        "discretionary_spending_ratio": 49.004341,
+        "outflow_over_income": 1.638516,
+        "balance_volatility": 6924.7587,
+        "inactivity": 0.495742
+      }
+    },
+    {
+      "period": 7,
+      "split": "test",
+      "n": 10000,
+      "score_mean": -0.0,
+      "score_sd": 0.441027,
+      "score_q10": -0.455719,
+      "score_q50": -0.087156,
+      "score_q90": 0.551438,
+      "mean_probability": 0.15,
+      "fraction_above_0.5": 0.1006,
+      "raw_factor_means": {
+        "balance_drop": 0.145427,
+        "income_drop": 0.215926,
+        "withdrawal_ratio": 464.037018,
+        "discretionary_spending_ratio": 46.776865,
+        "outflow_over_income": 1.610946,
+        "balance_volatility": 6986.161879,
+        "inactivity": 0.495742
+      }
+    }
+  ],
+  "test_vs_train_shift": {
+    "max_abs_score_mean_shift": 0.0,
+    "max_abs_score_sd_shift": 0.000478,
+    "max_abs_q50_shift": 0.002016
+  },
+  "agreement_with_incumbent": {
+    "spearman": 0.989369,
+    "pearson": 0.99162,
+    "per_test_period_spearman": {
+      "5": 0.989199,
+      "6": 0.988878,
+      "7": 0.990011
+    }
+  }
+}

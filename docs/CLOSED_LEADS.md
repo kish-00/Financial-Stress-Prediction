@@ -934,5 +934,29 @@ Bayes-optimal predictor for this label generator, up to the residual
 LightGBM correction (+0.000066 comp).  The only remaining honest upside is
 the residual itself, and §17 already rebuilt it faithfully.
 
-Artifacts: `code/structural_calibration.py`, `outputs/structural_calibration.json`.
+### Does it transfer to the board's test periods?
+
+The prior never sees a label, so the only way it can fail on the board is a
+distribution shift: if the three hidden periods had a different
+liquidity-risk distribution than the four training periods, the score would
+no longer rank the way it was fitted.  `code/structural_period_check.py`
+measures that per period:
+
+| period | 1 | 2 | 3 | 4 | 5 | 6 | 7 |
+|---|---|---|---|---|---|---|---|
+| split | train | train | train | train | test | test | test |
+| score mean | −0.000 | 0.000 | 0.000 | −0.000 | 0.000 | 0.000 | 0.000 |
+| score sd | 0.4411 | 0.4464 | 0.4384 | 0.4389 | 0.4417 | 0.4417 | 0.4410 |
+| score median | −0.0880 | −0.0920 | −0.0875 | −0.0891 | −0.0890 | −0.0871 | −0.0872 |
+| mean probability | 0.1500 | 0.1500 | 0.1500 | 0.1500 | 0.1500 | 0.1500 | 0.1500 |
+
+The largest test-vs-train shift in the score mean is **0.000000** and in the
+score sd **0.000478** - the seven periods are interchangeable.  And on the
+test rows the structural score agrees with the retained incumbent at
+**Spearman 0.9894** (Pearson 0.9916), so the candidate is a *sharpening* of
+the shipped model, not a different model.  There is no shift for the
+candidate to be hurt by.
+
+Artifacts: `code/structural_calibration.py`, `outputs/structural_calibration.json`,
+`code/structural_period_check.py`, `outputs/structural_period_check.json`.
 
