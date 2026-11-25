@@ -1144,3 +1144,59 @@ is 0.6sigma from the member alone and the OOF prefers the member alone.
 Artifacts: `code/structural_sigma.py` -> `outputs/structural_sigma.json`
 (plus `outputs/structural_sigma_grid.json` for the response surface); contract
 test `code/test_structural_sigma.py`.
+
+## 21. The winner's edge, measured (round 12 recon)
+
+`RESEARCH.md` section 2 records the round-12 external recon.  The new evidence
+is one repository - `AbderrahmaneTB/financial-stress-prediction-2nd-place`, the
+September edition's runner-up, published 2026-11-09 with its full
+documentation and its deterministic pipeline - plus two live October-edition
+repositories.
+
+**Our reconstruction is theirs.**  The structural probit alone is 0.226702 /
+0.922704 in both; the residual model is 0.226641 / 0.922772 theirs and
+0.226639 / 0.922776 ours.  The only differences are the seed count (50 vs our
+20) and the seed list.
+
+**Their board numbers** (`docs/DOCUMENTATION.md` section 9):
+
+| submission | public | private |
+|---|---|---|
+| `v14_all_MZF_s50_avg5_mrank` (their slot 1) | 0.744624874 | 0.735747898 (rank 2) |
+| same, twice the trees | 0.744641337 | 0.735721276 |
+
+Their public-to-private gap is -0.008877, against the AI4EAC sibling edition's
+-0.0052 +- 0.0018 over 50 ranked submissions: the split shift is
+edition-specific, which is why the promotion rule (section 19) selects on the
+public board and treats the 30 Nov private board as the verdict.
+
+**Their own ablations agree with ours**, independently confirming every lever we
+closed: noise 0.33/0.37 instead of 0.35 costs -0.000390 / -0.000275, logistic
+noise -0.000703, Student-t noise -0.001543, caps per snapshot -0.000318, caps
+on training rows only -0.000073.  Doubling the trees is +0.000002 of
+validation.
+
+**What the recon does not provide: an explanation of rank 1.**  Their best
+public score is 0.744624874; the October leader read on 25 Nov is
+0.745028417.  The difference is +0.0004, inside their own seed-count and
+rounding noise, and no public artefact describes a mechanism for it.  The two
+other October repositories (`abcreativeakshay/...-2026-10-09`,
+`peter302/Financial-Stress-Prediction-Challenge`) run isotonic-calibrated
+LightGBM/XGBoost blends at CV log loss 0.258 / AUC 0.897 - 2.5x our log loss -
+so they are not rank 1.
+
+**Consequences.**
+
+1. The local run at their exact 50-seed list is `outputs/metrics_struct_lgb_pub_s50.json`
+   (`struct_lgb_pub_s50`), to measure whether our member loses anything to the
+   seed count and to put a local artefact behind the ceiling claim.
+2. The board batch still goes out: our member is the best-documented recipe on
+   the board, and the pre-registered rule's threshold (poly3 + 0.001) is
+   satisfied by both the calibrated prediction and the September calibration,
+   so the decision does not depend on which one is right.
+3. The 0.0004 to rank 1 is not available from any published method, so the
+   remaining round-12 work after the board reads is the private board, not
+   another modelling round.
+
+Artifacts: `RESEARCH.md` section 2 (round-12 addition), this section,
+`outputs/metrics_struct_lgb_pub_s50.json`, `outputs/cv_struct_lgb_pub_s50.npz`.

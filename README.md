@@ -1338,6 +1338,34 @@ winner's-edge recon), or the **residual model** (worth +0.000066 comp today,
 which is 25× too small). Both are outside the space we closed, which is why
 the recon is the remaining round-12 thread.
 
+## The recon: our member *is* the best-published recipe, and rank 1 is +0.0004 above it
+
+`RESEARCH.md` §2 records the round-12 external recon. The September edition's
+runner-up published their full solution on 9 Nov, and it matches ours:
+
+| model | their leave-one-month-out log loss / AUC | ours |
+|---|---|---|
+| structural probit alone | 0.226702 / 0.922704 | 0.226702 / 0.922704 |
+| probit + LightGBM residual | 0.226641 / 0.922772 | 0.226639 / 0.922776 |
+
+Their measured board performance is **public 0.744624874 / private
+0.735747898** (September rank 2), and their own ablations independently confirm
+every lever we closed (noise 0.33/0.37 worse, logistic worse, Student-t worse,
+caps per snapshot worse, doubling the trees +0.000002). Their public-to-private
+gap is **−0.008877**, against the AI4EAC sibling's −0.0052 ± 0.0018 — the split
+shift is edition-specific, which is why the promotion rule selects on public and
+treats the 30 Nov private board as the verdict.
+
+No public artefact explains the remaining gap: the October leader (0.745028417)
+is **+0.0004** above the strongest published recipe, and the only other October
+repositories found run isotonic-calibrated LightGBM/XGBoost blends at CV log
+loss 0.258 / AUC 0.897 — 2.5× our log loss. So the board batch is a real
+measurement, not a formality, and the pre-registered rule's threshold
+(poly3 + 0.001) is cleared by both the calibrated prediction (0.74254) and the
+September calibration (0.7446): the promotion decision does not depend on which
+one is right. A local run at their exact 50-seed list
+(`struct_lgb_pub_s50`) is committed so the ceiling claim has an artefact behind it.
+
 # Round 11 part 4 — the generator's definition space is closed too
 
 The structural prior is not one more feature family: it is a reconstruction of

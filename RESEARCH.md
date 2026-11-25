@@ -69,6 +69,69 @@ gains that reproduce across model recipes and seeds.
 The peer-relative lever is the one with independent support from two sources and
 a reported effect size that matters at our scale.
 
+### Round 12 addition: the winner's edge, measured
+
+The September-edition repo we reconstructed from —
+`AbderrahmaneTB/financial-stress-prediction-2nd-place`, created 2026-11-09 — now
+publishes its full solution documentation (`docs/DOCUMENTATION.md`) and its
+deterministic pipeline (`best_model_r1mzf.py`).  Three things in it matter for
+October.
+
+**Our reconstruction matches theirs to 0.000002 of log loss.**
+
+| model | their leave-one-month-out log loss / AUC | ours |
+|---|---|---|
+| structural probit alone | 0.226702 / 0.922704 | 0.226702 / 0.922704 (`code/test_structural.py`) |
+| probit + LightGBM residual | 0.226641 / 0.922772 | 0.226639 / 0.922776 (`struct_lgb_pub_s20`) |
+
+Same five configurations, same tree counts, same caps, same 99-% quantile over
+all 70,000 rows, same per-snapshot intercept solved to 15%.  The only
+difference is the seed count (theirs 50, ours 20) and the seed list.
+
+**Their board numbers, which is the only external board calibration available
+outside our own five submissions.**
+
+| submission | public | private |
+|---|---|---|
+| `v14_all_MZF_s50_avg5_mrank` (their slot 1) | **0.744624874** | **0.735747898** (rank 2) |
+| same, `--round-scale 2.0` (twice the trees) | 0.744641337 | 0.735721276 |
+
+Their public-minus-private gap is **-0.008877**, against the AI4EAC sibling
+edition's mean of -0.0052 (+-0.0018) over 50 ranked submissions — so the split
+shift is edition-specific and our shipped gate must keep evaluating on the
+public board while treating private as the verdict, which is what
+`docs/CLOSED_LEADS.md` section 19 now pre-registers.
+
+**Their own ablations agree with every lever we closed.**  Caps on training rows
+only -0.000073; caps per snapshot -0.000318; caps at 98.9%/99.1% -0.000222 /
+-0.000297; noise 0.33/0.37 instead of 0.35 -0.000390 / -0.000275; logistic noise
+-0.000703; Student-t noise -0.001543.  The 0.35 optimum, the link, and the
+published weights are independently confirmed, which is the same conclusion
+round 11 parts 4-5 and round 12's sigma(x) experiment reached from our side.
+Their variant table also confirms the residual model's ceiling: doubling the
+trees is +0.000002 validation, and dropping the profile columns or the
+month-5 deposit group is worth less than our propagation rule's resolution.
+
+**No public artefact explains the remaining gap.**  Their best public score is
+0.744624874 and the October leader we read on 25 Nov is 0.745028417 —
+**+0.0004 above the strongest published recipe**, i.e. inside their own
+seed-count and rounding noise.  Round 12's sigma(x) experiment closed the last
+generator hypothesis (comp -0.000004 out of fold), so there is no honest
+mechanism left inside the reconstruction that a public source describes.  The
+two other October-edition repositories found
+(`abcreativeakshay/financial-stress-prediction-challenge-2026-10-09`,
+`peter302/Financial-Stress-Prediction-Challenge`) are live competitors running
+isotonic-calibrated LightGBM/XGBoost blends at CV log loss 0.258 / AUC 0.897 —
+2.5x our log loss — so they are not the source of rank 1 either.  A local
+run of the recipe at their exact 50-seed list is in `outputs/` as
+`struct_lgb_pub_s50` to confirm the ceiling from our side.
+
+Reading for the board decision: our member is the best-documented recipe on the
+board, its OOF matches the recipe that scored 0.7446/0.7357, and the calibrated
+prediction for it on our board is 0.74254 +- 0.00074.  That bracket still
+contains the September performance, so the board outcome is a real measurement
+rather than a prediction — which is exactly why the board batch goes out.
+
 ---
 
 ## 3. Coverage audit of our v3 / 1211-feature matrix
