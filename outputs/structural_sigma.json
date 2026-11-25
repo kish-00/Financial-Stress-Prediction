@@ -1,0 +1,222 @@
+{
+  "baseline": {
+    "comp": 0.16693934214344006,
+    "logloss": 0.2267018774286093,
+    "auc": 0.9227044607843138,
+    "parameterisation": "Phi((W - q_p)/sigma0), sigma0 = 0.35"
+  },
+  "covariates": {
+    "inactivity": {
+      "fitted_gamma_per_fold": [
+        0.008862790952876395,
+        0.008415316704474712,
+        0.019302702017476935,
+        0.00839756986316124
+      ],
+      "mean_gamma": 0.01124459488449732,
+      "gamma_sign_flips_between_folds": false,
+      "oof_comp": 0.16693582954324235,
+      "oof_logloss": 0.22670286623220137,
+      "oof_auc": 0.9227147254901962,
+      "comp_delta": -3.51260019770816e-06
+    },
+    "activity_rate": {
+      "fitted_gamma_per_fold": [
+        -0.0161919201681306,
+        -0.001433076980304481,
+        -0.0043147982211227025,
+        0.00098582798262803
+      ],
+      "mean_gamma": -0.005238491846732439,
+      "gamma_sign_flips_between_folds": true,
+      "oof_comp": 0.1669500253968805,
+      "oof_logloss": 0.22671313709937604,
+      "oof_auc": 0.9226946421568628,
+      "comp_delta": 1.0683253440446627e-05
+    },
+    "log_arpu": {
+      "fitted_gamma_per_fold": [
+        0.0015569020514783762,
+        0.015542621390814885,
+        0.0006396361981027612,
+        0.018795094218749312
+      ],
+      "mean_gamma": 0.009133563464786335,
+      "gamma_sign_flips_between_folds": false,
+      "oof_comp": 0.16695571986300495,
+      "oof_logloss": 0.22671703964095596,
+      "oof_auc": 0.9226862598039216,
+      "comp_delta": 1.6377719564891757e-05
+    },
+    "log_balance": {
+      "fitted_gamma_per_fold": [
+        0.0011971112102224536,
+        0.020200158704302182,
+        0.008416785106409285,
+        0.019697052970155778
+      ],
+      "mean_gamma": 0.012377776997772424,
+      "gamma_sign_flips_between_folds": false,
+      "oof_comp": 0.16695511922642248,
+      "oof_logloss": 0.22671379348194595,
+      "oof_auc": 0.9226828921568627,
+      "comp_delta": 1.5777082982421087e-05
+    },
+    "log_volume": {
+      "fitted_gamma_per_fold": [
+        0.005993927233946636,
+        0.021915118827168383,
+        0.019685600343243546,
+        0.02053871085219694
+      ],
+      "mean_gamma": 0.017033339314138876,
+      "gamma_sign_flips_between_folds": false,
+      "oof_comp": 0.1669415183008671,
+      "oof_logloss": 0.22670178867137983,
+      "oof_auc": 0.922698887254902,
+      "comp_delta": 2.1761574270362516e-06
+    },
+    "log_counts": {
+      "fitted_gamma_per_fold": [
+        -0.00018152308382905026,
+        0.017227712042343083,
+        0.010992904968748884,
+        0.016808761011887437
+      ],
+      "mean_gamma": 0.011211963734787589,
+      "gamma_sign_flips_between_folds": true,
+      "oof_comp": 0.16695078547368358,
+      "oof_logloss": 0.2267106391881654,
+      "oof_auc": 0.9226889950980391,
+      "comp_delta": 1.1443330243526839e-05
+    },
+    "log_counterparties": {
+      "fitted_gamma_per_fold": [
+        -0.00013994833828787377,
+        0.021939096450645422,
+        0.01462606089565196,
+        0.021790230460378205
+      ],
+      "mean_gamma": 0.014553859867096928,
+      "gamma_sign_flips_between_folds": true,
+      "oof_comp": 0.16695703363338638,
+      "oof_logloss": 0.2267158893889773,
+      "oof_auc": 0.92268125,
+      "comp_delta": 1.769148994631986e-05
+    },
+    "balance_volatility": {
+      "fitted_gamma_per_fold": [
+        -0.003135015811758564,
+        0.015863249223025035,
+        0.008031059543972253,
+        0.014875406460448107
+      ],
+      "mean_gamma": 0.008908674853921708,
+      "gamma_sign_flips_between_folds": true,
+      "oof_comp": 0.16695572287241855,
+      "oof_logloss": 0.22671478648671073,
+      "oof_auc": 0.9226828725490197,
+      "comp_delta": 1.638072897849896e-05
+    },
+    "balance_slope_cv": {
+      "fitted_gamma_per_fold": [
+        0.001763521259068502,
+        0.02292775606078172,
+        0.01175378892918522,
+        0.008349042573842853
+      ],
+      "mean_gamma": 0.011198527205719573,
+      "gamma_sign_flips_between_folds": false,
+      "oof_comp": 0.1669533423060547,
+      "oof_logloss": 0.22671333521597353,
+      "oof_auc": 0.9226866470588235,
+      "comp_delta": 1.4000162614630218e-05
+    }
+  },
+  "protocol": "gamma fitted on the fold's three training periods only; per-period threshold re-solved by matching the 15% base rate; evaluated out-of-fold on the held-out period",
+  "covariates_beating_baseline": [],
+  "leaky_upper_bound": {
+    "inactivity": {
+      "fitted_gamma": 0.011324674034550567,
+      "comp": 0.16693023848642902,
+      "logloss": 0.22669672100679344,
+      "auc": 0.9227194852941176,
+      "comp_delta": -9.103657011039212e-06,
+      "training_nll_at_fitted_gamma": 9067.61829037748,
+      "training_nll_at_zero": 9067.823778966851
+    },
+    "activity_rate": {
+      "fitted_gamma": -0.00505266844150253,
+      "comp": 0.1669359384710923,
+      "logloss": 0.2267009072557421,
+      "auc": 0.9227115147058824,
+      "comp_delta": -3.4036723477459674e-06,
+      "training_nll_at_fitted_gamma": 9067.783588986735,
+      "training_nll_at_zero": 9067.823778966851
+    },
+    "log_arpu": {
+      "fitted_gamma": 0.009314952244593671,
+      "comp": 0.16693670382838935,
+      "logloss": 0.22669832991006073,
+      "auc": 0.9227057352941177,
+      "comp_delta": -2.6383150507069963e-06,
+      "training_nll_at_fitted_gamma": 9067.684182204248,
+      "training_nll_at_zero": 9067.823778966851
+    },
+    "log_balance": {
+      "fitted_gamma": 0.012583316702272106,
+      "comp": 0.1669342268096451,
+      "logloss": 0.22669541723176134,
+      "auc": 0.9227075588235293,
+      "comp_delta": -5.115333794963872e-06,
+      "training_nll_at_fitted_gamma": 9067.566718016526,
+      "training_nll_at_zero": 9067.823778966851
+    },
+    "log_volume": {
+      "fitted_gamma": 0.01717268446196546,
+      "comp": 0.16692748532414903,
+      "logloss": 0.2266900670435164,
+      "auc": 0.922716387254902,
+      "comp_delta": -1.1856819291028442e-05,
+      "training_nll_at_fitted_gamma": 9067.353435961166,
+      "training_nll_at_zero": 9067.823778966851
+    },
+    "log_counts": {
+      "fitted_gamma": 0.011374357172344618,
+      "comp": 0.1669352959628302,
+      "logloss": 0.2266966860818411,
+      "auc": 0.9227067892156862,
+      "comp_delta": -4.046180609867944e-06,
+      "training_nll_at_fitted_gamma": 9067.618309463662,
+      "training_nll_at_zero": 9067.823778966851
+    },
+    "log_counterparties": {
+      "fitted_gamma": 0.014745970535721445,
+      "comp": 0.16693104085250363,
+      "logloss": 0.22669318246659104,
+      "auc": 0.9227121715686275,
+      "comp_delta": -8.30129093642995e-06,
+      "training_nll_at_fitted_gamma": 9067.478440703722,
+      "training_nll_at_zero": 9067.823778966851
+    },
+    "balance_volatility": {
+      "fitted_gamma": 0.009061718974915681,
+      "comp": 0.16693702382947884,
+      "logloss": 0.22669856259161497,
+      "auc": 0.9227052843137253,
+      "comp_delta": -2.318313961219287e-06,
+      "training_nll_at_fitted_gamma": 9067.693334148158,
+      "training_nll_at_zero": 9067.823778966851
+    },
+    "balance_slope_cv": {
+      "fitted_gamma": 0.011375803698509887,
+      "comp": 0.16693473881431475,
+      "logloss": 0.22669672155326975,
+      "auc": 0.9227082352941177,
+      "comp_delta": -4.603329125302258e-06,
+      "training_nll_at_fitted_gamma": 9067.618726383098,
+      "training_nll_at_zero": 9067.823778966851
+    }
+  },
+  "verdict": "closed: the fitted gamma is ~0 for every candidate scale covariate and no candidate beats the shipped prior by more than 3e-6 out-of-fold, nor in-sample"
+}

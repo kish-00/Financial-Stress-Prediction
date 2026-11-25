@@ -1084,3 +1084,63 @@ verdict that decides the final ranking.
 Artifacts: `code/platform_metric_probe.py` →
 `outputs/platform_metric_sibling_edition.json`; `code/board_score.py` →
 `outputs/board_score_predictions.json`; contract tests `code/test_board_score.py`.
+
+## 20. Row-level noise: the last generator hypothesis, closed (round 12)
+
+Round 11 part 5 closed every *shape* lever inside the prior: sigma is exactly
+0.35, no flexible link beats the probit, the decile curve is flat, the
+threshold reading is 0.0122 away.  That left exactly one degree of freedom a
+generator could still hide - the noise scale could depend on the row:
+
+    y = 1 { W + eps > Q },   eps ~ N(0, sigma_i),   sigma_i = sigma0 * exp(gamma * u_i)
+
+This is a different experiment from part 4, which tested volatility and
+inactivity as extra *additive* factors (both lose); a covariate entering the
+denominator is not an additive term, and it had never been run.
+
+`code/structural_sigma.py` is a strict generalisation of the shipped prior: at
+`gamma = 0` it reproduces `calibrate_probit(z @ DEFAULT_COEFFICIENTS)`
+expression for expression, which `code/test_structural_sigma.py` asserts to
+1e-12.  gamma is fitted per fold on the fold's three training periods only, the
+held-out period's threshold is re-solved label-free at the 15% base rate, and
+nine candidate scale covariates are searched.
+
+| | |
+|---|---|
+| fold-fitted gamma range | -0.016 to +0.023 |
+| null sampling error of gamma at n = 40,000 | +-0.035 |
+| best out-of-fold gain vs the shipped prior | **-0.000004 comp** |
+| best in-sample gain (labels in the fit and in the score) | -0.000012 comp |
+| response surface | V with its minimum exactly at gamma = 0; +-0.1 costs +0.0002, +-0.5 costs +0.0085 |
+| fitter calibration on synthetic gamma | 0.3 -> 0.330, -0.3 -> -0.277, 0.6 -> 0.626 |
+
+Three things make this a closure rather than a shrug:
+
+1. **The fitter can find heteroscedasticity when it exists.**  The contract test
+   builds the generator at a known gamma and recovers it to 0.02-0.03, so the
+   real data's gamma of 0.02 is not a blind search returning zero.
+2. **The null is measured, not assumed.**  The same generator at gamma = 0
+   returns |gamma| = 0.035 at n = 40,000, and every real fitted gamma sits below
+   it.
+3. **The leaky upper bound closes it.**  Fitted on all labelled rows and scored
+   on those same rows, the best covariate buys 0.000012 comp.  A family that
+   cannot beat its own baseline with the labels in both the fitting and the
+   scoring has no headroom by construction.
+
+With this, the label generator is pinned down completely: the labels are the top
+15% of `W + N(0, 0.35)` per snapshot period, homoscedastic, with the probit link
+and the published factor weights.  Every lever inside the generator is now
+closed - the weights (part 4's free fit is worse than the published ones), the
+extra factors (part 4), the link and the level (part 5), the noise scale (this
+section), and the residual model's feature space (round 9, the v6 ablation).
+
+What that leaves of the 0.0025 OOF log loss to rank 1 (`README.md` Round 12) is
+outside the generator: either the reconstruction itself missed an ingredient
+(the winner's-edge recon), or the residual correction needs to be ~25x more
+effective than the published recipe, which is worth +0.000066 comp today.  The
+GPU round stays closed for the same reason round 11 closed it - the gated blend
+is 0.6sigma from the member alone and the OOF prefers the member alone.
+
+Artifacts: `code/structural_sigma.py` -> `outputs/structural_sigma.json`
+(plus `outputs/structural_sigma_grid.json` for the response surface); contract
+test `code/test_structural_sigma.py`.

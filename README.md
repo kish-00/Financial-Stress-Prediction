@@ -1295,12 +1295,48 @@ the board confirms a structural candidate under the pre-registered rule above.
 Five days to the 30 Nov close, 0.007098 between our best and rank 1, and a
 measured claim that the structural member is worth **+0.0046** of it.  What is
 left is priced by `code/board_score.py` section 4: **0.0025 of OOF log loss**,
-and inside the remaining honest headroom the σ(x) experiment and the
-winner's-edge recon are the only two levers that claim it.  The GPU round stays
-closed: the gated blend is 0.6σ from the member alone, the OOF prefers the
-member alone, and the prior is already at its Bayes ceiling for the S→P map
-(§Round 11 part 5), so the residual can only be in a row-level noise scale or
-in an ingredient the reconstruction missed.
+and it is the only number left to chase.  The GPU round stays closed: the gated
+blend is 0.6σ from the member alone, the OOF prefers the member alone, and the
+prior is already at its Bayes ceiling for the S→P map (§Round 11 part 5).
+
+## The σ(x) experiment ran first, and closed the last generator hypothesis
+
+Round 11 part 5 proved that *conditional on the structural score S*, the label
+map is exactly the probit — so the only degree of freedom a generator could
+still hide is a **row-level noise scale**:
+
+```
+y = 1 { W + eps > Q },   eps ~ N(0, sigma_i),   sigma_i = sigma0 * exp(gamma * u_i)
+```
+
+which is a strict generalisation of the shipped prior (at `gamma = 0` it
+reduces to it expression for expression, asserted in
+`code/test_structural_sigma.py`). `code/structural_sigma.py` fits `gamma` per
+fold on the training periods only, re-solves each period's threshold
+label-free at the 15% base rate, and scores the held-out period:
+
+| | |
+|---|---|
+| candidate scale covariates | inactivity, activity rate, ARPU, balance, volume, transaction count, counterparty breadth, balance volatility, balance trend |
+| fold-fitted `gamma` range | **−0.016 to +0.023** |
+| null sampling error of `gamma` at n = 40,000 | ±0.035 (measured by the positive control) |
+| best out-of-fold gain vs the shipped prior | **−0.000004 comp** |
+| best *in-sample* gain (labels in the fit and the score) | −0.000012 comp |
+| response surface | a V with its minimum **exactly** at γ = 0; `\|gamma\| = 0.1` costs +0.0002, `\|gamma\| = 0.5` costs +0.0085 |
+| fitter calibration | on a synthetic generator at γ = 0.3 / −0.3 / 0.6 it recovers 0.330 / −0.277 / 0.626 |
+
+So: the generator's noise scale is **homoscedastic**. `gamma` is not merely
+insignificant, it is below the sampling error of the estimator, and the surface
+is flat around zero in both directions. Part 5's Bayes ceiling and this
+experiment now pin the label generator down completely: **the labels are the top
+15% of `W + N(0, 0.35)`**, and nothing inside the generator's own definition
+has headroom left. Analysis: `docs/CLOSED_LEADS.md` §20.
+
+That leaves exactly two honest possibilities for the remaining 0.0025: the
+**generator reconstruction** (an ingredient the published recipe missed — the
+winner's-edge recon), or the **residual model** (worth +0.000066 comp today,
+which is 25× too small). Both are outside the space we closed, which is why
+the recon is the remaining round-12 thread.
 
 # Round 11 part 4 — the generator's definition space is closed too
 
