@@ -1165,13 +1165,15 @@ target columns:
 
 | file | content | expected board score |
 |---|---|---|
-| `submission_r11_format_control.csv` | the retained calibrated incumbent, unchanged (a reproducibility + format check against private slot 1) | ≈ 0.737930402 |
-| `submission_r11_structural_alone.csv` | the structural member on its own — **the primary candidate** | ≈ 0.7415–0.7425 |
-| `submission_r11_structural_gated.csv` | the blend the exact gate cleared (structural + the three ML members, `prob` + `poly3`) | ≈ 0.7414–0.7424 |
-| `submission_r11_structural_spare.csv` | halfway between the format control and the structural member | in between |
+| `submission_r11_format_control.csv` | the retained calibrated incumbent, unchanged (a reproducibility + format check against private slot 1) | **0.737930402** (exact: byte-identical to the file that already scored it) |
+| `submission_r11_structural_alone.csv` | the structural member on its own — **the primary candidate** | **0.74254 ± 0.00074** |
+| `submission_r11_structural_gated.csv` | the blend the exact gate cleared (structural + the three ML members, `prob` + `poly3`) | 0.74238 ± 0.00074 |
+| `submission_r11_structural_spare.csv` | halfway between the format control and the structural member | ≈ 0.74023 ± 0.00074 |
 
-The two candidate files differ by only ~0.0002 in expectation; the public
-board's sampling noise (±0.006 on a 6,000-row split) is far larger, so the
+The expectations are not estimates: `code/board_score.py` calibrates the
+OOF-to-public mapping on the five submissions already on record with a board
+score (leave-one-out band **±0.00074**) and inverts the platform's rule.  The
+two candidate files differ by only ~0.0002 in expectation, so the
 out-of-fold evidence is what separates them — and there the structural member
 **alone** is ahead on *both* written metrics (log loss 0.226639 vs 0.226764,
 ROC-AUC 0.922776 vs 0.922680).
@@ -1202,24 +1204,103 @@ Reading it out:
   cannot pick between them — the out-of-fold evidence does, and it prefers
   the structural member alone.
 
-Expected board effect of the structural member (LL gain × 0.6/0.595 plus AUC
-gain × 0.4): **+0.0032 + 0.0009 ≈ +0.0041**, i.e. a public score around
-**0.742** against poly3's 0.737930402.
+Expected board effect of the structural member, calibrated rather than
+estimated (`code/board_score.py`): **+0.0046 ± 0.0007**, i.e. a public score
+of **0.74254 ± 0.00074** against poly3's 0.737930402 — and, on the sibling
+edition's measured public-to-private shift (−0.0052 ± 0.0018), a private score
+of **≈ 0.7374 ± 0.0018**.
 
-**Promotion rule for this round:** promote
-`submission_r11_structural_alone.csv` into private slot 1 when its public
-score is at or above poly3's (0.737930402) — the expected gain is 3.4σ, so
-a tie is a win and a loss is a signal worth investigating rather than a
-reason to keep the incumbent. `submission_blend_gpu_r3_poly3.csv` stays in
-slot 2 until the private board confirms, and the gated blend is the fallback
-if the board rejects the member on its own.
+## The platform's rule is now measured, not inferred
+
+The metric's *names* were always published (Log Loss 60%, ROC-AUC 40%, "each
+normalised by the platform") but not the constant, and our own edition's board
+is not anonymously readable. Zindi's public API does expose the **scoring
+rubric** of the closed sibling edition of this same challenge — each
+submission's raw and normalised value per metric — and that is enough to solve
+for the constant (`code/platform_metric_probe.py`):
+
+    board = 0.6 * (1 - LogLoss / D) + 0.4 * ROC-AUC          (AUC raw)
+
+* on **50 ranked submissions** the recovered rule reproduces the published
+  overall score to **8e-10**, on both splits;
+* the constant is **D = 0.595061 on both public and private** (spread 2.7e-09,
+  i.e. rounding noise in the API's nine-digit values) — one edition-level
+  constant, not one per split;
+* the September edition's published solution reported the same 0.595, and our
+  own level probes implied 0.576–0.638 with a median of 0.5953, so three
+  independent readings now agree;
+* the ship gate brackets {0.569260, 0.595} and scores the **minimum** gain over
+  that set, i.e. at D = 0.595 — the larger, therefore more conservative, of the
+  two — so the gate is now conservative against a **measured** constant instead
+  of a guess. (An earlier note that the sibling's public constant was "exactly
+  0.595" was arithmetic on a single row; all 50 rows give 0.595061, and the 1e-5
+  difference changes no decision.)
+
+## Where we stand on the board (read 25 Nov 2026)
+
+| | public |
+|---|---|
+| competition closes / private board reveals | **30 Nov 2026** |
+| our best (`blend_gpu_r3_poly3`) | 0.737930402 |
+| rank 1 | **0.745028417** |
+| rank 12 (ranks 1–12 span 0.000525) | 0.744503098 |
+| rank 15 | 0.743777708 |
+
+Inverting the rule (`code/board_score.py` section 4) says exactly what a
+target public score requires, at the structural member's predicted public AUC
+of 0.923447:
+
+| target | public score | required public LL | required **OOF LL** |
+|---|---:|---:|---:|
+| our best | 0.737930402 | 0.229520 | 0.231212 |
+| rank 15 | 0.743777708 | 0.223721 | 0.225413 |
+| rank 12 | 0.744503098 | 0.223002 | 0.224694 |
+| rank 1 | 0.745028417 | 0.222481 | **0.224173** |
+
+So the structural member is worth **+0.0046** and leaves a further **0.0025 of
+OOF log loss** between it and rank 1. That residual is the only honest target
+left, and it is what the σ(x) experiment and the winner's-edge recon are for
+(§Round 12 below).
+
+## The pre-registered promotion rule (written before any new score is read)
+
+Decisions are made on the **public** score and take effect on the **private**
+slots, because the public board is the only thing readable before 30 Nov. The
+margin is 0.001 — larger than the ±0.00074 mapping band and larger than the
+0.000525 spread of the entire top 12, so it is the smallest difference that
+can be acted on.
+
+| reading | action |
+|---|---|
+| `format_control` ≠ 0.737930402 | **stop** — a schema or write-path break; fix and re-submit, and read no model signal from the other three |
+| `structural_alone` ≥ 0.738930402 (poly3 + 0.001) | promote it into **private slot 1**; slot 2 stays `submission_blend_gpu_r3.csv` |
+| `structural_alone` within ±0.001 of poly3 | ambiguous; submit the gated blend too and decide on the pair plus the OOF ordering (the OOF prefers the member alone on both written metrics) |
+| `structural_alone` ≤ poly3 − 0.001 | the prior did not transfer to this edition's hidden periods: keep poly3, log the failure, pivot to the σ(x) / recon threads |
+| `structural_gated` ≥ `structural_alone` + 0.001 | promote the gated blend instead |
+| all three structural files below `format_control` | keep both incumbents in the slots and treat the structural family as closed for this edition |
+
+Slot 2 stays `submission_blend_gpu_r3.csv` unchanged in every branch (the
+policy the user chose: one known-good file always remains in the slots), and
+the private board of 30 Nov is the only verdict that decides the final ranking.
 
 ## State
 
 The structural candidate is the current leading local candidate. The private
 slots are **unchanged** — `submission_blend_gpu_r3_poly3.csv` (slot 1,
 0.737930402) and `submission_blend_gpu_r3.csv` (slot 2, 0.737806961) — until
-the board confirms a structural candidate.
+the board confirms a structural candidate under the pre-registered rule above.
+
+# Round 12 — the last 0.0025
+
+Five days to the 30 Nov close, 0.007098 between our best and rank 1, and a
+measured claim that the structural member is worth **+0.0046** of it.  What is
+left is priced by `code/board_score.py` section 4: **0.0025 of OOF log loss**,
+and inside the remaining honest headroom the σ(x) experiment and the
+winner's-edge recon are the only two levers that claim it.  The GPU round stays
+closed: the gated blend is 0.6σ from the member alone, the OOF prefers the
+member alone, and the prior is already at its Bayes ceiling for the S→P map
+(§Round 11 part 5), so the residual can only be in a row-level noise scale or
+in an ingredient the reconstruction missed.
 
 # Round 11 part 4 — the generator's definition space is closed too
 

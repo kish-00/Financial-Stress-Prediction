@@ -10,17 +10,36 @@ Both matter more than any further feature engineering.
 > the RMSE reading directly. This document has been corrected; the numbers in
 > §4 have been re-measured under the real metric.
 
+> **Round 12 update — the constant is now measured.** The October edition's own
+> board is not anonymously readable, but Zindi's public API exposes the
+> **scoring rubric** of the closed sibling edition of this same challenge: each
+> submission's raw and normalised value per split. From 50 ranked submissions
+> (`code/platform_metric_probe.py`):
+> ```
+> board = 0.6 * (1 - LogLoss / D) + 0.4 * ROC-AUC          (AUC raw)
+> D = 0.595061 on BOTH public and private   (spread 2.7e-09)
+> ```
+> and the recovered rule reproduces the published overall scores to **8e-10**.
+> So the denominator is not a guess: it is one edition-level constant, measured
+> on a sibling of the same challenge, and it matches the September edition's
+> published 0.595 and the median (0.5953) of our own level probes — three
+> independent readings in agreement. The ship gate brackets
+> {0.5692600484645235, 0.595} and scores the minimum gain over that set, i.e. at
+> D = 0.595, which is the *larger* of the two and therefore conservative; the
+> gate is now conservative against a measured constant, not an assumption. What
+> is still unverified for October is only whether its own constant differs from
+> the sibling's — and a smaller October constant would only *increase* a
+> candidate's normalised gain, so no decision reverses.
+>
 > **The canonical statement.** The official October metric is 60% Log Loss and
-> 40% ROC-AUC. Zindi normalises the Log Loss component with an
-> **edition-specific denominator that is not published for October**. The
-> offline quantity `comp_metric = 0.6*LogLoss + 0.4*(1-AUC)` (and its sign
-> flip `P.board_score`) is therefore an **unnormalised selection proxy**, not
-> the platform score. Every ship decision is made with the normalised score
+> 40% ROC-AUC. The offline quantity `comp_metric = 0.6*LogLoss + 0.4*(1-AUC)`
+> (and its sign flip `P.board_score`) is an **unnormalised selection proxy**,
+> not the platform score. Every ship decision is made with the normalised score
 > `0.6*(1 - LogLoss/D) + 0.4*AUC` and must hold for **every** denominator
 > assumption tested, so no conclusion depends on silently picking one. The two
 > denominators carried by the code (`0.5692600484645235`, from the official
-> discussion, and `0.595`, from the September edition's published solution)
-> are assumptions, not measurements.
+> discussion, and `0.595`, the measured platform constant) bracket the
+> measurement from both sides.
 
 ## 1. The leaderboard metric is Log Loss + ROC-AUC (round 11)
 
@@ -123,6 +142,28 @@ Median **0.5953**, range 0.576–0.638 — the same range as the two published
 hints (0.569260... and 0.595). Under `D = 0.595` the predicted board deltas
 match the observed ones to within 0.00014.
 
+That estimate is now superseded by a measurement. A probe compares a shifted
+*test* file against its shifted *nested OOF* analogue, and the two do not live
+on the same rows — the board scores a fixed split of the test set, so each
+probe's scatter is the OOF↔public mapping, not the constant. Zindi's public API
+exposes the actual rubric (raw and normalised value per metric) of the closed
+sibling edition, which needs no analogue at all:
+
+| | value |
+|---|---|
+| D public (median, 50 ranked submissions) | **0.595061** (spread 2.7e-09) |
+| D private (same 50) | **0.595061** (spread 3.2e-09) |
+| recovered formula vs published overall score | 8e-10 max residual, both splits |
+
+**Round 12 correction.** An earlier note in this file and in `README.md` stated
+that the sibling's public constant was "exactly 0.595". That was arithmetic on
+a single row: all 50 rows give 0.595061, and the correct value is therefore
+0.595061 on both splits. The difference from 0.595 is 1e-5 and changes no
+decision — the ship gate evaluates at the larger of its two brackets, which
+stays the conservative case, and a smaller October constant would only
+*increase* a candidate's normalised gain — but the record should carry the
+measured number.
+
 Two consequences:
 
 * the ship gate's conservative choice is right. A **smaller** denominator only
@@ -133,8 +174,10 @@ Two consequences:
   response, and the response fits the published 60/40 rule with the platform's
   own constant to within a rounding error.
 
-Evidence: `code/board_behaviour.py` → `outputs/board_behaviour.json`; the
-regression test is `code/test_board_metric.py`.
+Evidence: `code/board_behaviour.py` → `outputs/board_behaviour.json`;
+`code/platform_metric_probe.py` → `outputs/platform_metric_sibling_edition.json`;
+the regression tests are `code/test_board_metric.py` and
+`code/test_board_score.py`.
 
 ### Why training with a squared-error objective did not help
 

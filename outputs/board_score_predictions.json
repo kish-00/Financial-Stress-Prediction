@@ -1,0 +1,140 @@
+{
+  "board_state": {
+    "read_on": "2026-11-25",
+    "closes_on": "2026-11-30",
+    "our_best_public": 0.737930402,
+    "rank1_public": 0.745028417,
+    "top12_public": 0.744503098,
+    "rank15_public": 0.743777708,
+    "note": "ranks 1-12 sit inside 0.000525 of each other; the public split is a fixed, reproducible subset, so its number is exact even though it is not the private ranking"
+  },
+  "platform": {
+    "formula": "board = 0.6 * (1 - LogLoss / D) + 0.4 * ROC-AUC  (AUC raw)",
+    "denominator_public": 0.5950609655912442,
+    "denominator_private": 0.5950609655508192,
+    "denominator_spread": 2.683540056835909e-09,
+    "formula_max_residual": 8.000000661922968e-10,
+    "public_to_private_shift_mean": -0.005163338559999995,
+    "public_to_private_shift_sd": 0.001806726976027713,
+    "source": "https://api.zindi.world/v1/competitions/liquidity-stress-early-warning-challenge/participations?page=0&per_page=50"
+  },
+  "mapping": {
+    "denominator": 0.595,
+    "c_ll": -0.0016920352324530717,
+    "c_auc": 0.0006711739755397184,
+    "loo_band": 0.0007412149189428563,
+    "c_ll_all_five": -0.0013031627294595833,
+    "c_auc_all_five": 0.0005169212160189681,
+    "loo_band_all_five": 0.001155868521461656,
+    "excluded_recenter_stage": [
+      "r9_logit_p3m",
+      "blend_gpu_r3_cal"
+    ],
+    "known": [
+      {
+        "tag": "blend_gpu_r3_poly3",
+        "submission": "submission_blend_gpu_r3_poly3.csv",
+        "board": 0.737930402,
+        "oof_logloss": 0.22982904572967155,
+        "oof_auc": 0.9205255098039216,
+        "write_path_max_diff": 0.0,
+        "recenter_stage": false,
+        "loo_prediction": 0.7386716169189429,
+        "loo_error": 0.0007412149189428563
+      },
+      {
+        "tag": "blend_gpu_r3",
+        "submission": "submission_blend_gpu_r3.csv",
+        "board": 0.737806961,
+        "oof_logloss": 0.2304855209625177,
+        "oof_auc": 0.9205783039215687,
+        "write_path_max_diff": 0.0,
+        "recenter_stage": false,
+        "loo_prediction": 0.737772026142369,
+        "loo_error": -3.493485763095272e-05
+      },
+      {
+        "tag": "v6blend",
+        "submission": "submission_v6blend.csv",
+        "board": 0.737670662,
+        "oof_logloss": 0.23094783957772896,
+        "oof_auc": 0.9202841568627452,
+        "write_path_max_diff": 0.0,
+        "recenter_stage": false,
+        "loo_prediction": 0.7369643819386881,
+        "loo_error": -0.0007062800613119036
+      },
+      {
+        "tag": "r9_logit_p3m",
+        "submission": "submission_r9_logit_p3m.csv",
+        "board": 0.737165114,
+        "oof_logloss": 0.22993843148322726,
+        "oof_auc": 0.9204251372549019,
+        "write_path_max_diff": 0.0,
+        "recenter_stage": true,
+        "loo_prediction": 0.7382740912981187,
+        "loo_error": 0.0011089772981187629
+      },
+      {
+        "tag": "blend_gpu_r3_cal",
+        "submission": "submission_blend_gpu_r3_cal.csv",
+        "board": 0.737074009,
+        "oof_logloss": 0.22997568453925687,
+        "oof_auc": 0.9204194215686274,
+        "write_path_max_diff": 0.0,
+        "recenter_stage": true,
+        "loo_prediction": 0.7382342389166883,
+        "loo_error": 0.0011602299166882935
+      }
+    ]
+  },
+  "predictions": {
+    "struct_lgb_pub_s20": {
+      "oof_logloss": 0.22663938448185272,
+      "oof_auc": 0.9227759803921568,
+      "predicted_public_logloss": 0.22494734924939966,
+      "predicted_public_auc": 0.9234471543676965,
+      "predicted_public_score": 0.7425411986384403,
+      "band": 0.0007412149189428563,
+      "predicted_private_score": 0.7373778600784403,
+      "private_shift_sd": 0.001806726976027713
+    },
+    "r11_structural_gated": {
+      "oof_logloss": 0.22676408198875575,
+      "oof_auc": 0.9226796960784314,
+      "predicted_public_logloss": 0.22507204675630268,
+      "predicted_public_auc": 0.9233508700539711,
+      "predicted_public_score": 0.7423769395278378,
+      "band": 0.0007412149189428563,
+      "predicted_private_score": 0.7372136009678378,
+      "private_shift_sd": 0.001806726976027713
+    }
+  },
+  "gain_over_incumbent": 0.004610796638440218,
+  "inverse": {
+    "our_best_public": {
+      "target_score": 0.737930402,
+      "required_public_logloss": 0.22951972258251954,
+      "required_oof_logloss": 0.2312117578149726,
+      "oof_logloss_gap": -0.0045723733331198835
+    },
+    "rank15_public": {
+      "target_score": 0.743777708,
+      "required_public_logloss": 0.22372114413251962,
+      "required_oof_logloss": 0.22541317936497268,
+      "oof_logloss_gap": 0.0012262051168800414
+    },
+    "top12_public": {
+      "target_score": 0.744503098,
+      "required_public_logloss": 0.22300179904918624,
+      "required_oof_logloss": 0.2246938342816393,
+      "oof_logloss_gap": 0.0019455502002134195
+    },
+    "rank1_public": {
+      "target_score": 0.745028417,
+      "required_public_logloss": 0.22248085770751963,
+      "required_oof_logloss": 0.2241728929399727,
+      "oof_logloss_gap": 0.002466491541880028
+    }
+  }
+}

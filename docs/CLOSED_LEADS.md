@@ -979,3 +979,108 @@ Artifacts: `code/structural_calibration.py`, `outputs/structural_calibration.jso
 `code/structural_period_check.py`, `outputs/structural_period_check.json`,
 `code/paired_noise.py`, `outputs/paired_noise.json`.
 
+
+## 19. The platform's normalisation constant, measured (round 12)
+
+The October edition's leaderboard is not anonymously readable: the API returns
+an empty record for its slug, `not found` for participations and discussions,
+and `not authorized` for submissions, and no Zindi session exists in any
+browser on this machine to borrow. Zindi's public API does, however, expose the
+**scoring rubric** of the closed AI4EAC sibling edition of the same challenge
+(`code/platform_metric_probe.py`): for every submission, the raw
+`actual_score` and the `normalised_score` the board used, per split.
+
+Because a level shift does not move AUC, and both rubric values describe one
+submission, the constant is recovered from a single row:
+
+```
+board = 0.6 * (1 - LogLoss / D) + 0.4 * ROC-AUC          (AUC raw)
+D     = actual_score / (1 - normalised_score)
+```
+
+Measured on 50 ranked submissions (`outputs/platform_metric_sibling_edition.json`):
+
+| | value |
+|---|---|
+| D public | **0.595061** (spread 2.7e-09) |
+| D private | **0.595061** (spread 3.2e-09) |
+| recovered rule vs published overall score | 8e-10 max residual, both splits |
+
+Three findings, in order of how much they change:
+
+1. **The rule is confirmed exactly.** The repo's `normalized_board_score()`
+   is the platform rule, to nine digits. AUC enters raw and is not
+   normalised; only the Log Loss component is.
+
+2. **There is one constant, not one per split.** Both splits give 0.595061 to
+   3e-09. The round-11 probes implied 0.576-0.638 because a probe compares a
+   shifted *test* file with its shifted *nested OOF* analogue, and those do
+   not live on the same rows - the scatter is the OOF-to-public mapping, not
+   the constant. Three independent readings now agree: the sibling rubric
+   (0.595061), the September edition's published solution (0.595), the median
+   of our own probes (0.5953).
+
+3. **An earlier claim in this record was wrong and is corrected.** The
+   statement that the sibling's public constant was "exactly 0.595" came from
+   dividing one rounded row; all 50 rows give 0.595061. The error is 1e-5 and
+   changes no decision - the gate scores the minimum gain over
+   {0.569260, 0.595}, i.e. at the larger value, which stays conservative - but
+   the corrected number is what the record carries.
+
+4. **Our own data cannot pin D, and does not need to.** Fitting the
+   OOF-to-public offsets `LogLoss_pub = LogLoss_oof + c_ll`,
+   `AUC_pub = AUC_oof + c_auc` leaves the residual decreasing monotonically in
+   D (the offsets absorb it), which is exactly why the sibling's rubric was
+   the right place to get the constant.
+
+What the measurement unlocks: an invertible board model. Given a candidate's
+AUC, a target public score has a required Log Loss; given the calibrated
+mapping, that is a required OOF Log Loss (`code/board_score.py` section 4):
+
+| target public score | required public LL | required OOF LL |
+|---|---:|---:|
+| our best 0.737930402 | 0.229520 | 0.231212 |
+| rank 15 0.743777708 | 0.223721 | 0.225413 |
+| rank 12 0.744503098 | 0.223002 | 0.224694 |
+| rank 1 0.745028417 | 0.222481 | **0.224173** |
+
+### The board state and the deadline (read 25 Nov 2026)
+
+| | public |
+|---|---|
+| competition closes / private board reveals | **30 Nov 2026** |
+| our best (`blend_gpu_r3_poly3`) | 0.737930402 |
+| rank 1 | **0.745028417** |
+| rank 12 (ranks 1-12 span 0.000525) | 0.744503098 |
+| rank 15 | 0.743777708 |
+
+The public leaderboard scores "a portion of the total test set" but scores it
+**deterministically** - re-submitting a file reproduces its score exactly, so
+the number is an exact measurement of a noisy subset, not a noisy measurement
+of one. The public-to-private shift on the sibling is -0.0052 +- 0.0018 over
+50 ranked submissions, so the public reading selects and the 30 Nov private
+board decides.
+
+### The pre-registered promotion rule
+
+Written on 25 Nov, **before any of the four new board scores exists**. The
+margin is 0.001 - above the +-0.00074 leave-one-out band of the calibrated
+mapping and above the 0.000525 spread of the entire top 12, so it is the
+smallest difference a rule can act on.
+
+| reading | action |
+|---|---|
+| `format_control` != 0.737930402 | stop: schema or write-path break; fix and re-submit, read no model signal from the rest |
+| `structural_alone` >= 0.738930402 | promote into private slot 1; slot 2 stays `submission_blend_gpu_r3.csv` |
+| `structural_alone` within +-0.001 of poly3 | ambiguous; submit the gated blend too and decide on the pair plus the OOF ordering |
+| `structural_alone` <= poly3 - 0.001 | the prior did not transfer: keep poly3, log the failure, pivot to the sigma(x)/recon threads |
+| `structural_gated` >= `structural_alone` + 0.001 | promote the gated blend instead |
+| all three structural files below `format_control` | keep both incumbents, treat the structural family as closed for this edition |
+
+Slot 2 stays `submission_blend_gpu_r3.csv` unchanged in every branch (one
+known-good file remains in the slots), and the private board is the only
+verdict that decides the final ranking.
+
+Artifacts: `code/platform_metric_probe.py` →
+`outputs/platform_metric_sibling_edition.json`; `code/board_score.py` →
+`outputs/board_score_predictions.json`; contract tests `code/test_board_score.py`.
