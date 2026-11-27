@@ -1,0 +1,113 @@
+{
+  "tag": "struct_lgb_pub_s20",
+  "question": "does a label-free rank/quantile calibration of the member's test predictions repair a distribution shift?",
+  "alignment": [
+    {
+      "quantile": 0.001,
+      "oof": 0.0006722918027729119,
+      "test": 0.0006719743335485004,
+      "abs_diff": 3.174692244114997e-07
+    },
+    {
+      "quantile": 0.01,
+      "oof": 0.000982842912739667,
+      "test": 0.0009937524170090654,
+      "abs_diff": 1.0909504269398292e-05
+    },
+    {
+      "quantile": 0.05,
+      "oof": 0.0015096179686941073,
+      "test": 0.0015165481976353323,
+      "abs_diff": 6.930228941224963e-06
+    },
+    {
+      "quantile": 0.1,
+      "oof": 0.002050531743161207,
+      "test": 0.002058781865727085,
+      "abs_diff": 8.25012256587803e-06
+    },
+    {
+      "quantile": 0.25,
+      "oof": 0.005488471980696404,
+      "test": 0.005509989296458699,
+      "abs_diff": 2.1517315762294327e-05
+    },
+    {
+      "quantile": 0.5,
+      "oof": 0.034227667244289606,
+      "test": 0.03471208763170555,
+      "abs_diff": 0.00048442038741594584
+    },
+    {
+      "quantile": 0.75,
+      "oof": 0.1716041575501208,
+      "test": 0.1706265568519424,
+      "abs_diff": 0.0009776006981783991
+    },
+    {
+      "quantile": 0.9,
+      "oof": 0.5094639381506654,
+      "test": 0.5066511588406308,
+      "abs_diff": 0.002812779310034541
+    },
+    {
+      "quantile": 0.95,
+      "oof": 0.7922894244779618,
+      "test": 0.7940166482410239,
+      "abs_diff": 0.0017272237630621134
+    },
+    {
+      "quantile": 0.99,
+      "oof": 0.9977735493508567,
+      "test": 0.9974826377476598,
+      "abs_diff": 0.00029091160319694165
+    },
+    {
+      "quantile": 0.999,
+      "oof": 0.9999990271494964,
+      "test": 0.9999990146288452,
+      "abs_diff": 1.2520651182512665e-08
+    }
+  ],
+  "max_abs_quantile_diff": 0.002812779310034541,
+  "lopo": [
+    {
+      "period": 0,
+      "n": 10000,
+      "logloss_before": 0.22869832670458928,
+      "logloss_after": 0.22862607875805643,
+      "delta": -7.22479465328496e-05
+    },
+    {
+      "period": 1,
+      "n": 10000,
+      "logloss_before": 0.2270947049898996,
+      "logloss_after": 0.2274270706262023,
+      "delta": 0.0003323656363027061
+    },
+    {
+      "period": 2,
+      "n": 10000,
+      "logloss_before": 0.22322318266150445,
+      "logloss_after": 0.22336826478675065,
+      "delta": 0.00014508212524619313
+    },
+    {
+      "period": 3,
+      "n": 10000,
+      "logloss_before": 0.2275413234405864,
+      "logloss_after": 0.22763799792809017,
+      "delta": 9.667448750377838e-05
+    }
+  ],
+  "logloss_before": 0.22663938444914494,
+  "logloss_after": 0.22676485302477487,
+  "logloss_delta": 0.0001254685756299223,
+  "identity_check_delta": -4.2278857440014583e-07,
+  "test_mapping": {
+    "max_abs_move": 0.010427761245439315,
+    "mean_shift": -8.749413980296827e-06
+  },
+  "verdict": "closed: the held-out log loss gets worse under the rank mapping",
+  "context": "the September recipe's own mrank variant lands 1.8e-6 from ours on the public board, so the prior was that this is closed"
+}

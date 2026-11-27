@@ -1,0 +1,174 @@
+{
+  "read_on": "2026-11-27",
+  "control_passes": true,
+  "readings": {
+    "format_control": {
+      "file": "submission_r11_format_control.csv",
+      "board_id": "X1UvKSPq",
+      "public_score": 0.737930402,
+      "note": "same prediction vector as submission_blend_gpu_r3_poly3.csv; expected exactly 0.737930402 and got it - control passes"
+    },
+    "structural_alone": {
+      "file": "submission_r11_structural_alone.csv",
+      "board_id": "KRXU3enZ",
+      "public_score": 0.744623096,
+      "note": "structural member on its own - the primary candidate"
+    }
+  },
+  "board_state": {
+    "read_on": "2026-11-27",
+    "our_rank": 8,
+    "our_public": 0.744623096,
+    "rank1_public": 0.745028417,
+    "rank7_public": 0.744632616,
+    "our_submission_count": 25,
+    "top10": [
+      [
+        1,
+        "clearout",
+        0.745028417
+      ],
+      [
+        2,
+        "Ethan233",
+        0.744976404
+      ],
+      [
+        3,
+        "Alikelzaveth",
+        0.744731646
+      ],
+      [
+        4,
+        "Summit",
+        0.744678223
+      ],
+      [
+        5,
+        "harshthivarma007",
+        0.744658525
+      ],
+      [
+        6,
+        "linoadeeb",
+        0.744651846
+      ],
+      [
+        7,
+        "Chipistay_1",
+        0.744632616
+      ],
+      [
+        8,
+        "Kish-00",
+        0.744623096
+      ],
+      [
+        9,
+        "Kryptosite",
+        0.744591541
+      ],
+      [
+        10,
+        "Hero",
+        0.744551693
+      ]
+    ],
+    "note": "ranks 1-10 span 0.000477; the public split is a fixed, reproducible subset, so its numbers are exact measurements of a noisy 30% of the test rows"
+  },
+  "september_recipe": {
+    "public_score": 0.744624874,
+    "private_score": 0.735747898,
+    "public_to_private_shift": -0.008876976000000036,
+    "note": "the published September 2nd-place recipe; our member reproduces it to 1.8e-6 on the public board"
+  },
+  "deltas": {
+    "member_minus_incumbent": 0.0066926939999999435,
+    "member_minus_rank1": -0.00040532100000001403,
+    "member_minus_rank7": -9.519999999985096e-06,
+    "member_minus_september_recipe": -1.7780000000078289e-06,
+    "promotion_threshold": 0.738930402,
+    "clears_promotion_threshold": true
+  },
+  "mapping_residual": {
+    "predicted_public_score": 0.7425411986384403,
+    "actual_public_score": 0.744623096,
+    "residual": 0.002081897361559726,
+    "loo_band": 0.0007412149189428563,
+    "residual_in_bands": 2.808763434671542,
+    "reading": "the calibrated OOF-to-public mapping was fitted on five old-family candidates and its leave-one-out band does not cover a new candidate family; the structural member lands above it",
+    "predicted_private_before": 0.7373778600784403,
+    "predicted_private_if_bias_carries": 0.73945975744,
+    "sibling_shift_mean": -0.005163338559999995
+  },
+  "paired_period_gains": {
+    "source": "outputs/paired_noise.json",
+    "member_vs_incumbent": [
+      0.004435487354899867,
+      0.003118057856350357,
+      0.0030067252534411383,
+      0.002198374657415044
+    ],
+    "member_vs_gated": [
+      0.0002903008594919602,
+      2.5215457484117444e-05,
+      0.00022863983487998157,
+      -4.5365993412766216e-05
+    ],
+    "reading": "the member beats the incumbent in all four periods and the gated blend in three of four, so the private split is not expected to invert the public reading"
+  },
+  "promotion": {
+    "rule": "docs/CLOSED_LEADS.md section 19",
+    "slot_1": "KRXU3enZ",
+    "slot_2": "submission_blend_gpu_r3.csv (unchanged)"
+  },
+  "mapping_refit": {
+    "denominator": 0.595,
+    "old_family_fit": {
+      "n_points": 3,
+      "points": [
+        "blend_gpu_r3_poly3",
+        "blend_gpu_r3",
+        "v6blend"
+      ],
+      "c_ll": -0.0016920352324530877,
+      "c_auc": 0.0006711739755397247,
+      "residuals": {
+        "blend_gpu_r3_poly3": 0.0004941432792952005,
+        "blend_gpu_r3": -2.328990508737583e-05,
+        "v6blend": -0.0004708533742079357
+      },
+      "loo_errors": {
+        "blend_gpu_r3_poly3": -0.0007412149189428563,
+        "blend_gpu_r3": 3.493485763095272e-05,
+        "v6blend": 0.0007062800613119036
+      },
+      "loo_band": 0.0007412149189428563
+    },
+    "with_structural": {
+      "n_points": 4,
+      "c_ll": -0.0021380019078863165,
+      "c_auc": 0.000848074090128239,
+      "residuals": {
+        "blend_gpu_r3_poly3": 0.001014617619685132,
+        "blend_gpu_r3": 0.0004971844353025556,
+        "v6blend": 4.962096618199574e-05,
+        "struct_lgb_pub_s20": -0.0015614230211697944
+      },
+      "loo_errors": {
+        "blend_gpu_r3_poly3": -0.0013528234929135463,
+        "blend_gpu_r3": -0.0006629125804035185,
+        "v6blend": -6.616128824266099e-05,
+        "struct_lgb_pub_s20": 0.002081897361559726
+      },
+      "loo_band": 0.002081897361559726
+    },
+    "structural_point_under_old_fit": 0.002081897361559726,
+    "reading": "the structural member sits 0.002082 above the old family's prediction - outside the old leave-one-out band of 0.000741 - so the offsets are candidate-family dependent; adding the point moves both offsets and widens the band to the structural point's own error, which is why the old band must not be quoted for the structural family",
+    "gated_candidate": {
+      "predicted_public_old_fit": 0.7423769395278378,
+      "predicted_public_with_structural": 0.7428974138682278,
+      "note": "the gated candidate has not been read yet; these are the two mappings' expectations for it"
+    }
+  }
+}

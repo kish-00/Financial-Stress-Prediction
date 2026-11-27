@@ -132,6 +132,23 @@ prediction for it on our board is 0.74254 +- 0.00074.  That bracket still
 contains the September performance, so the board outcome is a real measurement
 rather than a prediction — which is exactly why the board batch goes out.
 
+**Board reading (27 Nov 2026).**  The batch went out and the board confirmed
+the recon at the 1.8e-6 level: our structural member scored **0.744623096**
+against their published **0.744624874** (rank 8; +0.006692694 over our
+incumbent; −0.000405321 to rank 1).  The format control came back at exactly
+0.737930402, so the reading is clean.  Two consequences:
+
+* the "ceiling" claim above is no longer an out-of-fold inference — it is a
+  board measurement, and the entire remaining gap to rank 1 is **0.000405**,
+  with no published artefact describing a mechanism for it;
+* the calibrated prediction (0.742541, band ±0.000741 fitted on three
+  *old-family* readings) came in **+0.002082** low — 2.81 bands.  The
+  OOF-to-public offsets are candidate-family dependent; refitting with the
+  structural point moves both offsets and widens the band to 0.002082.  The
+  old band must not be quoted for the structural family, and the private
+  estimate rises from 0.737378 to ~0.739460 if the family bias carries
+  (`docs/CLOSED_LEADS.md` §23).
+
 ---
 
 ## 3. Coverage audit of our v3 / 1211-feature matrix

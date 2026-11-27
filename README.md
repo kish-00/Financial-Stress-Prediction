@@ -1172,12 +1172,12 @@ All four use the official October schema `ID,Target` — one probability column
 (the sibling edition's `ID,TargetLogLoss,Target RAUC` form is rejected by this
 board; see §7):
 
-| file | content | expected board score |
+| file | content | board score |
 |---|---|---|
-| `submission_r11_format_control.csv` | the retained calibrated incumbent, unchanged (a reproducibility + format check against private slot 1) | **0.737930402** (exact: the same prediction vector as the file that already scored it) |
-| `submission_r11_structural_alone.csv` | the structural member on its own — **the primary candidate** | **0.74254 ± 0.00074** |
-| `submission_r11_structural_gated.csv` | the blend the exact gate cleared (structural + the three ML members, `prob` + `poly3`) | 0.74238 ± 0.00074 |
-| `submission_r11_structural_spare.csv` | halfway between the format control and the structural member | ≈ 0.74023 ± 0.00074 |
+| `submission_r11_format_control.csv` | the retained calibrated incumbent, unchanged (a reproducibility + format check against private slot 1) | **0.737930402** — read 27 Nov, exactly as expected |
+| `submission_r11_structural_alone.csv` | the structural member on its own — **the primary candidate** | **0.744623096** — read 27 Nov, **rank 8**, promoted to private slot 1 |
+| `submission_r11_structural_gated.csv` | the blend the exact gate cleared (structural + the three ML members, `prob` + `poly3`) | not read; expected 0.74238–0.74290 (below the member alone) |
+| `submission_r11_structural_spare.csv` | halfway between the format control and the structural member | not read |
 
 The expectations are not estimates: `code/board_score.py` calibrates the
 OOF-to-public mapping on the five submissions already on record with a board
@@ -1220,7 +1220,10 @@ Expected board effect of the structural member, calibrated rather than
 estimated (`code/board_score.py`): **+0.0046 ± 0.0007**, i.e. a public score
 of **0.74254 ± 0.00074** against poly3's 0.737930402 — and, on the sibling
 edition's measured public-to-private shift (−0.0052 ± 0.0018), a private score
-of **≈ 0.7374 ± 0.0018**.
+of **≈ 0.7374 ± 0.0018**. The board read **0.744623096** on 27 Nov: +0.00669
+over the incumbent, i.e. **+0.00208 above** that old calibration. The
+expectation was right in sign and magnitude but the band did not cover a new
+candidate family (see *The rule, executed* above).
 
 ## The platform's rule is now measured, not inferred
 
@@ -1248,15 +1251,21 @@ for the constant (`code/platform_metric_probe.py`):
   0.595" was arithmetic on a single row; all 50 rows give 0.595061, and the 1e-5
   difference changes no decision.)
 
-## Where we stand on the board (read 25 Nov 2026)
+## Where we stand on the board (read 27 Nov 2026, after the round-11 batch)
 
 | | public |
 |---|---|
 | competition closes / private board reveals | **30 Nov 2026** |
-| our best (`blend_gpu_r3_poly3`) | 0.737930402 |
-| rank 1 | **0.745028417** |
-| rank 12 (ranks 1–12 span 0.000525) | 0.744503098 |
-| rank 15 | 0.743777708 |
+| our best (`submission_r11_structural_alone.csv`, board `KRXU3enZ`) | **0.744623096** |
+| our rank | **8** |
+| rank 1 (`clearout`) | **0.745028417** |
+| rank 7 (`Chipistay_1`) | 0.744632616 |
+| the published September recipe's public score | 0.744624874 |
+
+The top ten span 0.000477 (0.745028417 → 0.744551693), and our reading sits
+0.0000095 below rank 7 and **0.0000018** below the strongest published recipe
+on the board — i.e. the structural member *is* that recipe, reproduced to
+1.8e-6, and the whole remaining gap to rank 1 is **0.000405**.
 
 Inverting the rule (`code/board_score.py` section 4) says exactly what a
 target public score requires, at the structural member's predicted public AUC
@@ -1269,12 +1278,12 @@ of 0.923447:
 | rank 12 | 0.744503098 | 0.223002 | 0.224694 |
 | rank 1 | 0.745028417 | 0.222481 | **0.224173** |
 
-So the structural member is worth **+0.0046** and leaves a further **0.0025 of
-OOF log loss** between it and rank 1. That residual is the only honest target
-left, and it is what the σ(x) experiment and the winner's-edge recon are for
-(§Round 12 below).
+So the structural member was worth **+0.0046** in expectation and delivered
+**+0.00669** on the board, leaving a further **0.0025 of OOF log loss** between
+it and rank 1. That residual is the only honest target left, and it is what the
+σ(x) experiment and the winner's-edge recon are for (§Round 12 below).
 
-## The pre-registered promotion rule (written before any new score is read)
+## The pre-registered promotion rule (written before any new score was read)
 
 Decisions are made on the **public** score and take effect on the **private**
 slots, because the public board is the only thing readable before 30 Nov. The
@@ -1295,12 +1304,38 @@ Slot 2 stays `submission_blend_gpu_r3.csv` unchanged in every branch (the
 policy the user chose: one known-good file always remains in the slots), and
 the private board of 30 Nov is the only verdict that decides the final ranking.
 
+### The rule, executed (27 Nov 2026)
+
+| reading | board ID | score | branch |
+|---|---|---|---|
+| `format_control` | `X1UvKSPq` | **0.737930402** | **exactly** the incumbent's score → the control passes: the contract, the write path and the board's determinism are confirmed, and the reading carries no model signal by construction |
+| `structural_alone` | `KRXU3enZ` | **0.744623096** | ≥ 0.738930402 by **+0.00569** → **promote into private slot 1** |
+
+Two measurements came out of the batch that were not predictions:
+
+* **The member reproduces the published recipe on the *board*.** The September
+  runner-up's public score was 0.744624874; we are 1.8e-6 away. The recon's
+  "ceiling" claim was an OOF inference and is now a board fact.
+* **The calibrated mapping missed it by +0.002082 — 2.81× its ±0.00074 band.**
+  The mapping was fitted on three *old-family* readings (poly3, r3, v6blend);
+  the structural member is a new family, so its offsets are different. Refit
+  with the new point included (`code/board_readings.py`), the offsets move
+  (`c_ll` −0.001692 → −0.002138, `c_auc` +0.000671 → +0.000848) and the
+  leave-one-out band widens to the structural point's own 0.002082. **The old
+  ±0.00074 band must not be quoted for the structural family**, and the
+  private estimate moves from 0.737378 to **≈0.739460** if the family bias
+  carries to the private split (the September analogue's own shift says
+  ≈0.73575).
+
 ## State
 
-The structural candidate is the current leading local candidate. The private
-slots are **unchanged** — `submission_blend_gpu_r3_poly3.csv` (slot 1,
-0.737930402) and `submission_blend_gpu_r3.csv` (slot 2, 0.737806961) — until
-the board confirms a structural candidate under the pre-registered rule above.
+The structural member alone is the leading candidate and the promotion rule
+has been executed: **private slot 1 = the `structural_alone` submission
+(`KRXU3enZ`, 0.744623096)**, **slot 2 = `submission_blend_gpu_r3.csv`**
+(unchanged). `structural_gated` and `structural_spare` remain unsubmitted; the
+gated blend's expectation under either mapping (0.742377 old / 0.742897 with
+the structural point) is below the member alone, and the out-of-fold evidence
+prefers the member alone on both written metrics.
 
 # Round 12 — the last 0.0025
 
@@ -1371,12 +1406,37 @@ treats the 30 Nov private board as the verdict.
 No public artefact explains the remaining gap: the October leader (0.745028417)
 is **+0.0004** above the strongest published recipe, and the only other October
 repositories found run isotonic-calibrated LightGBM/XGBoost blends at CV log
-loss 0.258 / AUC 0.897 — 2.5× our log loss. So the board batch is a real
-measurement, not a formality, and the pre-registered rule's threshold
-(poly3 + 0.001) is cleared by both the calibrated prediction (0.74254) and the
-September calibration (0.7446): the promotion decision does not depend on which
-one is right. A local run at their exact 50-seed list
-(`struct_lgb_pub_s50`) is committed so the ceiling claim has an artefact behind it.
+loss 0.258 / AUC 0.897 — 2.5× our log loss. A local run at their exact
+50-seed list (`struct_lgb_pub_s50`) is committed so the ceiling claim has an
+artefact behind it.
+
+**And the board has now confirmed it.** Our structural member scored
+**0.744623096** on 27 Nov — **1.8e-6** from their published public score of
+0.744624874. The recon's ceiling claim was an out-of-fold inference; it is now
+a board measurement, and the entire remaining gap to rank 1 is **0.000405**.
+
+## The last calibration idea, measured and closed
+
+One label-free way to lose board points without losing out-of-fold points is a
+*distribution* shift between the training periods and the test periods: the
+member is calibrated on the former, and a monotone (rank / quantile)
+recalibration of its test predictions would repair any such shift.
+`code/rank_calibration.py` prices it honestly — the mapping is applied to a
+held-out period's predictions using only the other periods' predictions, and
+the labels are used only to score:
+
+| | |
+|---|---|
+| test-vs-OOF quantile alignment | max \|Δ\| **0.0028** (at q = 0.9); the two distributions already agree |
+| leave-one-period-out log loss | 0.226639 → 0.226765 (**+0.000125**, worse) |
+| per period | −0.00007 / +0.00033 / +0.00015 / +0.00010 |
+| identity control (map the OOF onto itself) | −4.2e-07, i.e. the implementation is neutral |
+| what the mapping does to the test rows | max move 0.0104, mean shift −0.000009 |
+
+So the member's test predictions are already distribution-aligned and the
+recalibration **loses** 0.000125 of log loss out of fold. Closed — and
+consistent with the published recipe's own `mrank` variant landing 1.8e-6 from
+ours on the board. Artefact: `outputs/rank_calibration.json`.
 
 # Round 11 part 4 — the generator's definition space is closed too
 

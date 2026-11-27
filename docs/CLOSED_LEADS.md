@@ -1276,3 +1276,81 @@ sibling's rubric, and October's is still an assumption (see
 `docs/METRIC_AND_PANEL.md`).  The two spent slots are recorded here rather
 than discarded, because the failure was a contract error, not a model
 verdict.
+
+## 23. The board reading: the member reproduces the published recipe on the *board* (round 12, 27 Nov)
+
+The round-11 batch went out on 27 Nov after the schema fix (section 22).  Both
+readings are committed in `outputs/board_readings_r11.json`
+(`code/board_readings.py`):
+
+| reading | board ID | public score | |
+|---|---|---|---|
+| `format_control` | `X1UvKSPq` | **0.737930402** | **exactly** the incumbent's score - the control passes, so the contract, the write path and the board's determinism are confirmed and the reading carries no model signal by construction |
+| `structural_alone` | `KRXU3enZ` | **0.744623096** | **rank 8**; +0.006692694 over poly3; −0.000405321 to rank 1 |
+
+**The pre-registered rule (section 19) is executed**: the control matched, and
+the member cleared the +0.001 threshold by +0.00569, so it is promoted into
+**private slot 1**; slot 2 stays `submission_blend_gpu_r3.csv`.
+
+### What the reading proves about the recon
+
+The September runner-up published **public 0.744624874** for the recipe we
+reconstructed.  Our board reading is **0.744623096** - **1.8e-6** away.  The
+recon's ceiling claim was an out-of-fold inference (0.226641 / 0.922772 versus
+our 0.226639 / 0.922776); it is now a board fact, and the entire remaining gap
+to rank 1 is **0.000405**.  A local run at their exact 50-seed list
+(`struct_lgb_pub_s50`) had already shown the seed count buys nothing
+(+0.000002 of validation), so the seed-count and rounding noise explanation for
+that gap is the only one left - and it is not a mechanism.
+
+### What the reading says about the calibrated mapping
+
+The mapping (`code/board_score.py`) predicted 0.742541 for the member, with a
+leave-one-out band of ±0.000741 fitted on **three old-family readings**
+(poly3, r3, v6blend).  The member landed **+0.002082** above the prediction -
+**2.81 bands**.  Refitting with the new point included moves both offsets
+(`c_ll` −0.001692 → −0.002138, `c_auc` +0.000671 → +0.000848) and widens the
+leave-one-out band to the structural point's own 0.002082.
+
+The honest conclusion: **the OOF-to-public offsets are candidate-family
+dependent**.  The old band was an interpolation inside the family it was fitted
+on, and it must not be quoted for the structural family.  Consequences:
+
+* the private estimate for the member moves from 0.737378 to **≈0.739460** if
+  the family bias carries to the private split; the September analogue's own
+  shift (−0.008877) says ≈0.73575 instead.  The private number is therefore
+  uncertain *upward*, not downward;
+* the gated candidate's expectation is 0.742377 (old fit) or 0.742897 (with the
+  structural point) - below the member alone under either, which is the
+  out-of-fold ordering as well.
+
+### The last label-free calibration idea, closed
+
+A model can lose board points without losing out-of-fold points if its *test*
+prediction distribution differs from its out-of-fold one, because it is
+calibrated on the training periods.  `code/rank_calibration.py` prices the
+repair (rank / quantile mapping onto the training periods' distribution)
+leave-one-period-out, with the labels used only to score:
+
+| | |
+|---|---|
+| test-vs-OOF quantile alignment | max \|Δ\| **0.0028** (at q = 0.9) - already aligned |
+| held-out log loss | 0.226639 → 0.226765 (**+0.000125**, worse) |
+| per period | −0.00007 / +0.00033 / +0.00015 / +0.00010 |
+| identity control | −4.2e-07 (the implementation is neutral) |
+| effect on the test rows | max move 0.0104, mean shift −0.000009 |
+
+Closed, and consistent with the published recipe's own `mrank` variant landing
+1.8e-6 from ours on the board.
+
+### What is left
+
+Nothing inside the recipe: the generator's definition space is closed (parts
+4-5), the row-level noise is closed (section 20), the residual model's ceiling
+is the published one, the distribution is aligned (above), and the board
+confirms we are on that recipe.  The last **0.000405** to rank 1 is not
+reachable from any published method - no artefact describes a mechanism for it.
+The remaining days are for the private board, not for another modelling round.
+
+Artifacts: `outputs/board_readings_r11.json`, `outputs/rank_calibration.json`,
+`code/board_readings.py`, `code/rank_calibration.py`.
