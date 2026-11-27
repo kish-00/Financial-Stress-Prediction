@@ -49,11 +49,11 @@ All files live under `outputs/`.
 ## Submission validation
 
 Every submission CSV matches `data/SampleSubmission.csv` exactly:
-- The current competition schema is **`ID, TargetLogLoss, Target RAUC`**, and
-  both target columns must contain the *same* probability vector on every row.
-  The bundled `Data/SampleSubmission.csv` is an obsolete `ID, Target` template
-  and is used only for the canonical ID order; the historical baseline files
-  above still use the old shape and must be regenerated before uploading.
+- The current competition schema is **`ID, Target`** — one probability column.
+  The bundled `Data/SampleSubmission.csv` *is* that template and is the source
+  of the canonical ID order. Never write `ID,TargetLogLoss,Target RAUC`: that is
+  the sibling edition's multi-target rubric and this board rejects it
+  ("Submission is missing the following columns: Target").
 - Same set of `ID` values in the same order.
 - The target values are floats in `(0, 1)` — no NaNs, no hard rounding, no
   thresholds.

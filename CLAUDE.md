@@ -14,8 +14,11 @@ customers from 6 months of mobile-money transaction history.
   proxies*, never the platform score. Ship decisions use
   `code/ship_gate.py`, which evaluates the normalised score under every
   plausible denominator.
-* Submissions use the schema `ID,TargetLogLoss,Target RAUC`, with both target
-  columns carrying the identical probability vector.
+* Submissions use the schema `ID,Target`: one probability column. The board
+  rejects any file that lacks `Target` ("Submission is missing the following
+  columns: Target"). The schema `ID,TargetLogLoss,Target RAUC` belongs to the
+  sibling edition (AI4EAC's multi-target rubric) and must never be written for
+  this competition.
 * `code/check_submission.py` is the authoritative gate for any file that is
   about to be submitted.
 

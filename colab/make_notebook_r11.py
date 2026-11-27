@@ -16,7 +16,8 @@ Round 11 part 3 does five things, in this order:
      weight for the new member, and no Log Loss / ROC-AUC regression;
   5. builds the final blend with the *same* combiner and calibrator the gate
      judged (`prob` + `poly3`) and writes the four board files in the official
-     `ID,TargetLogLoss,Target RAUC` schema.
+     October schema, `ID,Target` - one probability column (the sibling
+     edition's `ID,TargetLogLoss,Target RAUC` form is rejected by this board).
 
 The structural correction (`struct_lgb_pub_s20`) is already committed and
 already clears the gate locally.  The notebook re-runs the same gate on the
@@ -39,7 +40,7 @@ sys.path.insert(0, str(HERE))
 
 from make_notebook import cell_code, cell_md, verify_cells  # noqa: E402
 
-BUILD = "2026-11-23.1"
+BUILD = "2026-11-27.2"
 
 MARKDOWN_HEAD = """# Financial Stress Prediction - round 11 GPU runner (part 3)
 
@@ -60,7 +61,7 @@ plausible normalisation denominators (0.569260... and 0.595).
 | 4 | build the seed averages | +0.0004..+0.0005 on a member |
 | 5 | exact ship gate: nested calibrated blend, 7 fixed seeds + 30 fresh seeds, >= +0.001 normalised board gain, positive simplex weight, no Log Loss / ROC-AUC regression | the only gate that decides a ship |
 | 6 | final blend with the **same** combiner + calibrator the gate judged (`prob` + `poly3`) | a gate that scores a different pipeline than the one that ships is worthless |
-| 7 | four board files in the official `ID,TargetLogLoss,Target RAUC` schema | format control, structural member alone, gated candidate, spare |
+| 7 | four board files in the official `ID,Target` schema (one probability column; the sibling edition's `ID,TargetLogLoss,Target RAUC` form is rejected by this board) | format control, structural member alone, gated candidate, spare |
 
 **Nothing else is asked of you.**  Open the notebook, set the runtime to GPU,
 run all, then copy `MyDrive/zindi-financial-stress/out/` back into the
@@ -76,7 +77,7 @@ environment is proven before anything is shipped.
 SETTINGS = '''# ------------------------------------------------------------------ settings
 REPO = "kish-00/Financial-Stress-Prediction"
 BRANCH = "v3"
-BUILD = "2026-11-23.1"
+BUILD = "2026-11-27.2"
 
 WORK_DIR = "/content/zindi"
 OUT_DIR = "/content/drive/MyDrive/zindi-financial-stress/out"
@@ -642,13 +643,24 @@ ref = P.read_submission_targets(f"{WORK_DIR}/submission_blend_gpu_r3_poly3.csv")
 assert np.array_equal(ref, format_control), (
     "the format control does not match the retained private slot")
 
+# Tail clip, applied here and in code/stage_r11_submissions.py and nowhere
+# else (the member artefacts stay unclipped: they feed the OOF metrics and the
+# blends).  A row at p = 1 - 1e-16 that turns out negative costs 36.7 nats, so
+# the clip removes an unbounded liability for 5e-4 nats per touched row.
+TAIL_CLIP = 0.0005
+
 for name, pred in [
     ("submission_r11_format_control.csv", format_control),
     ("submission_r11_structural_alone.csv", structural_alone),
     ("submission_r11_structural_gated.csv", gated),
     ("submission_r11_structural_spare.csv", spare),
 ]:
-    P.write_submission(ids, pred, OUT / name, sample_ids=ids)
+    moved = int(np.count_nonzero(
+        pred != np.clip(pred, TAIL_CLIP, 1.0 - TAIL_CLIP)))
+    if moved:
+        print(f"tail clip moved {moved} row(s) in {name}")
+    P.write_submission(ids, np.clip(pred, TAIL_CLIP, 1.0 - TAIL_CLIP),
+                       OUT / name, sample_ids=ids)
 
 subprocess.run(
     [sys.executable, "code/check_submission.py",

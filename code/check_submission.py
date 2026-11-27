@@ -8,17 +8,20 @@ only when every rule passes.
 Rules
 -----
 1. file exists and is readable as CSV
-2. exactly three columns, named ``ID``, ``TargetLogLoss``, ``Target RAUC``
-3. both target columns contain the same probability vector
+2. exactly two columns, named ``ID`` and ``Target`` (the October contract)
+3. target values are numeric and finite, with no missing values
 4. one row per test customer, no duplicates
 5. IDs identical to ``Data/SampleSubmission.csv`` *in the same order*
-6. target values are numeric, finite, with no missing values
-7. every probability strictly inside (0, 1)
-8. prediction mean close to the training base rate (calibration sanity)
-9. no constant / degenerate prediction column
+6. every probability strictly inside (0, 1)
+7. prediction mean close to the training base rate (calibration sanity)
+8. no constant / degenerate prediction column
 
-The bundled ``Data/SampleSubmission.csv`` still has the obsolete
-``ID,Target`` shape, but its ID order remains the canonical order.
+The October board rejects any file that lacks ``Target`` ("Submission is
+missing the following columns: Target"), and the bundled
+``Data/SampleSubmission.csv`` is exactly ``ID,Target``.  A file written as
+``ID,TargetLogLoss,Target RAUC`` fails rule 2 on purpose: that is the sibling
+edition's multi-target rubric and this board cannot score it (submission IDs
+oFKHML84 and rRm9yJfW were both rejected for exactly this reason).
 
 Usage
 -----
@@ -64,34 +67,28 @@ def check(path: Path) -> bool:
         fail(f"cannot read as CSV: {exc}")
         return False
 
-    # 2. exact current competition schema
+    # 2. exact current competition schema (October: ID,Target)
     if list(sub.columns) != P.SUBMISSION_COLUMNS:
+        extra = (
+            " - that is the sibling edition's multi-target rubric, which this "
+            "board cannot score" if list(sub.columns) == P.SIBLING_SUBMISSION_COLUMNS
+            else ""
+        )
         fail(
             f"columns are {list(sub.columns)}, expected "
-            f"{P.SUBMISSION_COLUMNS}"
+            f"{P.SUBMISSION_COLUMNS}{extra}"
         )
         return False
-    passed("columns are ID, TargetLogLoss, Target RAUC")
+    passed("columns are ID, Target")
 
-    # 3. both metric columns must carry the identical probability vector
-    ll_raw = pd.to_numeric(sub["TargetLogLoss"], errors="coerce")
-    rauc_raw = pd.to_numeric(sub["Target RAUC"], errors="coerce")
-    if ll_raw.isna().any() or rauc_raw.isna().any():
-        fail("one or both target columns contain non-numeric/missing values")
+    # 3. the single target column must be numeric
+    target_raw = pd.to_numeric(sub["Target"], errors="coerce")
+    if target_raw.isna().any():
+        fail("the Target column contains non-numeric/missing values")
         target = np.array([], dtype=float)
     else:
-        ll = ll_raw.to_numpy(dtype=float)
-        rauc = rauc_raw.to_numpy(dtype=float)
-        if np.array_equal(ll, rauc):
-            passed("TargetLogLoss and Target RAUC are identical on every row")
-            target = ll
-        else:
-            max_diff = float(np.max(np.abs(ll - rauc))) if len(ll) else np.inf
-            fail(
-                "the two target columns must contain identical probabilities; "
-                f"max difference is {max_diff:.12g}"
-            )
-            target = ll
+        passed("Target is numeric on every row")
+        target = target_raw.to_numpy(dtype=float)
 
     # 4. duplicates
     n_dup = int(sub["ID"].duplicated().sum())

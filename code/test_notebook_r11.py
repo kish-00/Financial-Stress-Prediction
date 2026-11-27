@@ -94,8 +94,18 @@ def main() -> int:
     for name in BOARD_FILES:
         assert name in joined, f"the notebook never writes {name}"
 
-    # the submission contract: three columns, identical target columns
-    assert "TargetLogLoss" in joined and "Target RAUC" in joined
+    # the submission contract: one target column, not the sibling edition's two.
+    # (The markdown may name the sibling schema to say it is rejected, so the
+    # negative check looks at the code cells - the only place a file is built.)
+    assert "ID,Target" in joined, (
+        "the notebook never states the October ID,Target contract")
+    code_joined = "\n".join("".join(c["source"]) for c in cells
+                            if c["cell_type"] == "code")
+    assert "TargetLogLoss" not in code_joined and "Target RAUC" not in code_joined, (
+        "the notebook's code still builds the sibling edition's three-column "
+        "schema, which the October board rejects")
+    assert "write_submission" in code_joined, (
+        "the notebook does not write board files through P.write_submission")
 
     # the exact gate parameters
     for token in ["GATE_SEEDS", "FRESH_SEEDS", "NORMALIZATION_DENOMINATORS",

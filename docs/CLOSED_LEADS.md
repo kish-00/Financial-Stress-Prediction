@@ -1200,3 +1200,79 @@ so they are not rank 1.
 
 Artifacts: `RESEARCH.md` section 2 (round-12 addition), this section,
 `outputs/metrics_struct_lgb_pub_s50.json`, `outputs/cv_struct_lgb_pub_s50.npz`.
+
+## 22. The submission schema was the sibling edition's (round 12, fixed 27 Nov)
+
+Three days of round 11 part 3 (20-23 Nov, commit `704d389`) wrote every
+submission file as
+
+    ID,TargetLogLoss,Target RAUC
+
+and rewrote `README.md` section 7 to call the bundled `ID,Target` sample
+"obsolete".  That was the **sibling** edition's contract.  Four pieces of
+evidence, in the order they were collected:
+
+1. **The board rejects it.**  Both round-11 board files came back "Submission
+   is missing the following columns: Target" (IDs `oFKHML84`,
+   `rRm9yJfW`).  A rejection costs a submission from the daily budget and
+   carries **no model signal** - the pre-registered rule says exactly that, so
+   no finding was read from either reading.
+2. **The sample submission is the template.**  `Data/SampleSubmission.csv` is
+   `ID,Target` with 30,000 rows - and it is what the pipeline has used since
+   the baseline for the canonical ID order.
+3. **The sibling's rubric is multi-target.**  The Zindi API for the closed
+   AI4EAC sibling returns `error_metric: "multi"`, metrics `TargetLogLoss`
+   (0.6) and `TargetRAUC` (0.4) - i.e. it *requires* two target columns.
+   `code/platform_metric_probe.py` read that rubric to measure
+   D = 0.595061; the schema came from the same source and was mis-applied
+   here.  October scores a single `Target` column instead.
+4. **The scored files were `ID,Target`.**  `git show
+   184284e:submission_blend_gpu_r3_poly3.csv` and `git show
+   e5ae9f9:submission_blend_gpu_r3.csv` - the files that scored 0.737930402
+   and 0.737806961 - are two-column, and their probability vectors are
+   **numerically identical** to the three-column versions (max |d| = 0.0,
+   same ID order, means 0.153199 / 0.152726).  Only the header changed, so
+   the board contract and the record disagree for three days and nothing
+   else.
+
+**What was fixed** (commit after `9f81cf9`):
+
+- `code/pipeline.py`: `SUBMISSION_COLUMNS = ["ID", "Target"]`; the sibling
+  form survives read-only as `SIBLING_SUBMISSION_COLUMNS`;
+  `write_submission` writes two columns again.
+- `code/check_submission.py`: the authoritative gate enforces the two-column
+  contract and **fails the sibling schema explicitly** (that is the rule that
+  would have stopped both rejections).
+- `code/test_submission_format.py`: the contract is now pinned in both
+  directions - the writer emits two columns, the gate rejects the sibling
+  form, and the reader still accepts it so the 20-23 Nov artefacts stay
+  auditable.
+- The two scored incumbents are restored to their `ID,Target` form; the four
+  round-11 board files and `submission_struct_lgb_pub_{s20,s50}.csv` are
+  restaged from the committed `.npz` artefacts with identical values.
+- `colab/make_notebook_r11.py` regenerated (build `2026-11-27.2`); the claim
+  is removed from `CLAUDE.md`, `README.md` section 7 and the round-12 file
+  table, `docs/OUTPUTS.md` and `financial_stress_baseline/README.md`.
+
+**Tail clip (same commit, submission hygiene only).**  `code/stage_r11_submissions.py`
+clips staged board files to `[0.0005, 0.9995]` - the bracket the incumbent,
+the gated blend and every probe already live inside.  The structural member
+alone carries no clip in the booster: 198 of its 30,000 test rows sit above
+0.9995 and its float maximum is 0.9999999999999999.  Log loss is unbounded for
+a confidently wrong row, so one such row that happens to be negative costs
+1.1e-3 of the whole board, while the clip costs 5e-4 nats if the row is right.
+The out-of-fold rows, where the labels are known, say the tail is almost
+surely all positives (178 rows >= 0.9999, **zero** negatives), so this is
+insurance against an unbounded loss, not a modelling change: it moves the
+member's log loss by <= 3e-6 and the member artefacts themselves stay raw.
+
+**Consequences.**  The round-12 board decision is unchanged and now
+measurable: the format control is the same prediction vector that already
+scored 0.737930402, so its expected reading is exactly that number, and the
+structural member's calibrated prediction (0.74254 +- 0.00074) is unaffected
+by a 3e-6 log-loss clip.  What is *not* available is new evidence about the
+platform's normalisation for October: D = 0.595061 was measured on the
+sibling's rubric, and October's is still an assumption (see
+`docs/METRIC_AND_PANEL.md`).  The two spent slots are recorded here rather
+than discarded, because the failure was a contract error, not a model
+verdict.

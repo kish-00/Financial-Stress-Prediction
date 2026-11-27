@@ -118,24 +118,32 @@ Per-fold LightGBM logloss ranged 0.265 – 0.275, indicating stable CV.
 
 ## 7. Submission format
 
-The current competition requires **three** columns:
+The October edition requires **two** columns:
 
 ```
-ID,TargetLogLoss,Target RAUC
+ID,Target
 ```
 
-Both target columns must contain the **same probability vector** on every row;
-they are separate columns only because Zindi evaluates Log Loss and ROC-AUC
-separately. The bundled `Data/SampleSubmission.csv` is an obsolete `ID,Target`
-template and is used only for the canonical ID order.
+A single probability column: the platform computes Log Loss and ROC-AUC from it
+internally. The bundled `Data/SampleSubmission.csv` **is** this template, and it
+is the source of the canonical ID order.
 
 Checks that every generated file must pass (`code/check_submission.py`):
-- exactly the three columns above, in that order;
-- the two target columns identical on every row;
+- exactly the two columns above, in that order;
 - 30,000 unique IDs matching `SampleSubmission.csv` **in order**;
-- finite probabilities strictly inside `(0, 1)` — no rounding, no thresholding;
+- finite probabilities strictly inside `(0, 1)` — no thresholding;
 - prediction mean close to the train base rate (0.15);
 - a non-degenerate target column.
+
+**Do not write `ID,TargetLogLoss,Target RAUC`.** That is the *sibling* edition's
+multi-target rubric (AI4EAC Liquidity Stress Early Warning Challenge, whose API
+rubric is `error_metric: "multi"` with metrics `TargetLogLoss` 0.6 +
+`TargetRAUC` 0.4). It was used here for three days (20–23 Nov, commit
+`704d389`) and every file written that way was rejected by this board:
+"Submission is missing the following columns: Target" (submission IDs `oFKHML84`
+and `rRm9yJfW`). The two files already on record — `poly3` (0.737930402) and the
+incumbent (0.737806961) — were uploaded in the `ID,Target` form and are
+restored to it, so the predictions and the board contract agree again.
 
 Predicted probability mean (≈ 0.14–0.15) is close to the train base rate
 (0.15), indicating reasonable calibration.
@@ -1160,12 +1168,13 @@ Evidence: `outputs/ship_gate_r11_structural.json`,
 
 ## The four board files
 
-All four use the official `ID,TargetLogLoss,Target RAUC` schema with identical
-target columns:
+All four use the official October schema `ID,Target` — one probability column
+(the sibling edition's `ID,TargetLogLoss,Target RAUC` form is rejected by this
+board; see §7):
 
 | file | content | expected board score |
 |---|---|---|
-| `submission_r11_format_control.csv` | the retained calibrated incumbent, unchanged (a reproducibility + format check against private slot 1) | **0.737930402** (exact: byte-identical to the file that already scored it) |
+| `submission_r11_format_control.csv` | the retained calibrated incumbent, unchanged (a reproducibility + format check against private slot 1) | **0.737930402** (exact: the same prediction vector as the file that already scored it) |
 | `submission_r11_structural_alone.csv` | the structural member on its own — **the primary candidate** | **0.74254 ± 0.00074** |
 | `submission_r11_structural_gated.csv` | the blend the exact gate cleared (structural + the three ML members, `prob` + `poly3`) | 0.74238 ± 0.00074 |
 | `submission_r11_structural_spare.csv` | halfway between the format control and the structural member | ≈ 0.74023 ± 0.00074 |
@@ -1180,7 +1189,10 @@ ROC-AUC 0.922776 vs 0.922680).
 
 `code/stage_r11_submissions.py` rebuilds all four from the committed
 artefacts, and `code/check_submission.py` validates every one of them before
-a slot is spent.
+a slot is spent. Staging also clips to `[0.0005, 0.9995]` — the bracket the
+incumbent and the gated blend already live inside — which is insurance against
+an unbounded log-loss tail, not a modelling change (`docs/CLOSED_LEADS.md`
+§22).
 
 ## What the board should say, and how noisy that is
 

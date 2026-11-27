@@ -384,3 +384,27 @@ interactions. Blending, calibration, weighting and clipping are exhausted
 LightGBM family as an initial score** is not: it clears the exact gate by
 +0.0038 normalised board score on every seed tested, against a required
 +0.001.
+
+## Which competition the normalisation constant was measured on (round 12, 27 Nov)
+
+`code/platform_metric_probe.py` solved for the platform's rule using the
+closed **AI4EAC sibling** (Liquidity Stress Early Warning), whose API exposes
+both raw and normalised scores per split for 50 ranked submissions:
+
+    board = 0.6 * (1 - LL/D) + 0.4 * AUC,   D = 0.595061 on both splits
+
+That constant therefore describes the **sibling's** rubric, which is a
+*multi-target* one (`error_metric: "multi"`, metrics `TargetLogLoss` 0.6 +
+`TargetRAUC` 0.4, hence that edition's `ID,TargetLogLoss,Target RAUC`
+submission schema).  The October competition scores a single `Target` column,
+and its own normalisation is unpublished and unverifiable without an
+authenticated session.
+
+Nothing in this repository's decision path depends on October sharing D: the
+OOF-to-public mapping in `code/board_score.py` is calibrated on our **five
+measured October board scores** (leave-one-out band +-0.00074), and
+`code/ship_gate.py` scores every candidate under the whole plausible
+denominator range rather than a single value.  D = 0.595061 is carried as the
+top of the ship gate's bracket, which is therefore conservative against a
+measured constant for the sibling and an assumption for this edition - a
+weaker basis than "measured", and recorded as such.

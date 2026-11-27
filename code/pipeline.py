@@ -28,12 +28,20 @@ OUT_DIR = ROOT / "outputs"
 TARGET = "liquidity_stress_next_30d"
 SEED = 42
 
-# The current competition page requires one probability in each of two
-# metric-specific target columns, and explicitly requires the two values to
-# be identical.  The bundled SampleSubmission.csv is from an older two-column
-# template, so it is used only as the source of the canonical ID order.
-SUBMISSION_COLUMNS = ["ID", "TargetLogLoss", "Target RAUC"]
-LEGACY_SUBMISSION_COLUMNS = ["ID", "Target"]
+# The October edition's submission contract is TWO columns: ``ID`` and a single
+# ``Target`` probability.  The board rejects any file that lacks ``Target``
+# ("Submission is missing the following columns: Target", seen on
+# submission IDs oFKHML84 and rRm9yJfW), and the bundled
+# ``Data/SampleSubmission.csv`` - the October sample - is exactly ``ID,Target``.
+#
+# The three-column form ``ID,TargetLogLoss,Target RAUC`` belongs to the *sibling*
+# edition (AI4EAC Liquidity Stress Early Warning Challenge, whose API rubric is
+# ``error_metric: "multi"`` with metrics ``TargetLogLoss`` 0.6 + ``TargetRAUC``
+# 0.4).  It was briefly used here in commit 704d389 and every file written that
+# way was rejected by the October board; it survives read-only below so the
+# historical files remain auditable.
+SUBMISSION_COLUMNS = ["ID", "Target"]
+SIBLING_SUBMISSION_COLUMNS = ["ID", "TargetLogLoss", "Target RAUC"]
 
 MONTHS = [f"m{i}" for i in range(1, 7)]
 CATEGORIES = [
@@ -784,50 +792,51 @@ def sigmoid(z):
 
 
 def write_submission(ids, pred, path: Path | str, sample_ids=None):
-    """Write the official three-column submission.
+    """Write the official October submission: ``ID,Target``.
 
-    The current competition requires ``ID,TargetLogLoss,Target RAUC``.  Both
-    target columns contain the *same* probability vector; they are separate
-    columns only because Zindi evaluates Log Loss and ROC-AUC separately.
+    The October edition scores a single probability column (the platform
+    computes Log Loss and ROC-AUC from it internally); the board rejects any
+    file missing ``Target``.  Do NOT write ``ID,TargetLogLoss,Target RAUC``
+    here - that is the sibling edition's multi-target rubric and the October
+    board rejects it.
 
     ``sample_ids`` reorders the rows onto the canonical SampleSubmission ID
-    order.  The bundled sample file is an obsolete two-column template, but
-    its ID order is still the canonical one.
+    order, which is what the bundled ``Data/SampleSubmission.csv`` (itself
+    ``ID,Target``) provides.
     """
     path = Path(path)
     pred = np.asarray(pred, dtype=float)
     sub = pd.DataFrame({
         "ID": np.asarray(ids),
-        "TargetLogLoss": pred,
-        "Target RAUC": pred.copy(),
+        "Target": pred,
     })
     if sample_ids is not None:
         sample_ids = np.asarray(sample_ids)
         sub = sub.set_index("ID").reindex(sample_ids).reset_index()
-        assert sub["TargetLogLoss"].notna().all(), "ID mismatch with SampleSubmission"
-        assert sub["Target RAUC"].notna().all(), "ID mismatch with SampleSubmission"
+        assert sub["Target"].notna().all(), "ID mismatch with SampleSubmission"
     sub.to_csv(path, index=False)
-    print(f"  -> {path} ({len(sub)} rows, mean={sub['TargetLogLoss'].mean():.4f})")
+    print(f"  -> {path} ({len(sub)} rows, mean={sub['Target'].mean():.4f})")
     return path
 
 
 def read_submission_targets(path: Path | str) -> np.ndarray:
-    """Read the probability vector from a current or historical submission.
+    """Read the probability vector from a current or sibling-edition file.
 
-    Current files use the official three-column format.  The legacy
-    ``ID,Target`` form is accepted only so the already-scored historical files
-    remain auditable; newly generated files always use the three-column form.
+    Current files use the official two-column ``ID,Target`` form.  The
+    sibling edition's ``ID,TargetLogLoss,Target RAUC`` form is accepted only so
+    the files written in that schema during 20 Nov - 23 Nov remain auditable;
+    newly generated files always use the October form.
     """
     df = pd.read_csv(Path(path))
     if list(df.columns) == SUBMISSION_COLUMNS:
+        return df["Target"].to_numpy(dtype=float)
+    if list(df.columns) == SIBLING_SUBMISSION_COLUMNS:
         ll = df["TargetLogLoss"].to_numpy(dtype=float)
         rauc = df["Target RAUC"].to_numpy(dtype=float)
         if not np.array_equal(ll, rauc):
             raise ValueError(f"{path}: the two target columns are not identical")
         return ll
-    if list(df.columns) == LEGACY_SUBMISSION_COLUMNS:
-        return df["Target"].to_numpy(dtype=float)
     raise ValueError(
         f"{path}: expected columns {SUBMISSION_COLUMNS} or "
-        f"{LEGACY_SUBMISSION_COLUMNS}, got {list(df.columns)}"
+        f"{SIBLING_SUBMISSION_COLUMNS}, got {list(df.columns)}"
     )
