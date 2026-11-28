@@ -714,14 +714,15 @@ Artifacts: `outputs/cv_struct_lgb_lopo_s42.npz`,
 `outputs/ship_gate_r11_structural.json`,
 `outputs/select_r11_structural_exact_gate.json`.
 
-### State
+### State at the end of §15
 
-The structural candidate is the current leading local candidate. The private
-slots are **unchanged** — `submission_blend_gpu_r3_poly3.csv` (slot 1,
-0.737930402) and `submission_blend_gpu_r3.csv` (slot 2, 0.737806961) — until
-the board confirms a structural candidate. Four board files are staged:
-`submission_r11_format_control.csv`, `submission_r11_structural_alone.csv`,
-`submission_r11_structural_gated.csv`, `submission_r11_structural_spare.csv`.
+Before board confirmation, the private slots were still the two pre-structural
+incumbent files: `submission_blend_gpu_r3_poly3.csv` (slot 1, 0.737930402) and
+`submission_blend_gpu_r3.csv` (slot 2, 0.737806961).  Four board files were
+staged: `submission_r11_format_control.csv`,
+`submission_r11_structural_alone.csv`,
+`submission_r11_structural_gated.csv`, and
+`submission_r11_structural_spare.csv`.  This state is superseded by §§23-24.
 
 ## 16. v6 window expansion — the last feature lever, closed
 
@@ -1297,11 +1298,12 @@ the member cleared the +0.001 threshold by +0.00569, so it is promoted into
 The September runner-up published **public 0.744624874** for the recipe we
 reconstructed.  Our board reading is **0.744623096** - **1.8e-6** away.  The
 recon's ceiling claim was an out-of-fold inference (0.226641 / 0.922772 versus
-our 0.226639 / 0.922776); it is now a board fact, and the entire remaining gap
-to rank 1 is **0.000405**.  A local run at their exact 50-seed list
+our 0.226639 / 0.922776); it became a board fact.  At that stage the remaining
+gap to rank 1 was **0.000405**; after the external batch it is **0.000235670**
+at O1's 0.744792747.  A local run at their exact 50-seed list
 (`struct_lgb_pub_s50`) had already shown the seed count buys nothing
 (+0.000002 of validation), so the seed-count and rounding noise explanation for
-that gap is the only one left - and it is not a mechanism.
+the pre-external gap was the only one left - and it is not a mechanism.
 
 ### What the reading says about the calibrated mapping
 
@@ -1348,9 +1350,114 @@ Closed, and consistent with the published recipe's own `mrank` variant landing
 Nothing inside the recipe: the generator's definition space is closed (parts
 4-5), the row-level noise is closed (section 20), the residual model's ceiling
 is the published one, the distribution is aligned (above), and the board
-confirms we are on that recipe.  The last **0.000405** to rank 1 is not
-reachable from any published method - no artefact describes a mechanism for it.
-The remaining days are for the private board, not for another modelling round.
+confirms we are on that recipe.  The pre-external **0.000405** gap to rank 1
+was not reachable from any published method - no artefact described a mechanism
+for it.  Section 24's external batch later reduced the public gap to
+**0.000235670**.  The remaining days are for the private board, not for another
+modelling round.
 
 Artifacts: `outputs/board_readings_r11.json`, `outputs/rank_calibration.json`,
 `code/board_readings.py`, `code/rank_calibration.py`.
+
+## 24. The external public-recipe batch (round 12, 27 Nov)
+
+The last public-recipe probes came from
+`Izzytech254/Financial-Stress-Prediction@a8c5a355c947aab777a029be303b7192a44541f3`.
+`code/external_candidate_evidence.py` owns the pinned commit and
+source/report/staged/manifest/board/raw-archive hashes;
+`code/stage_external_candidates.py` consumes those contracts.  The source and
+staged hashes, clip counts, similarities, and reported metrics are committed in
+the canonical manifest `outputs/external_candidates_izzytech254_a8c5a35.json`
+(SHA-256
+`90b2604f168940342ed4307bda4c41c296cf9a793a459007c6e90307502ff163`).
+
+The slot-2 decision rule is durable rather than a code constant only.
+`outputs/external_slot2_policy_a8c5a35.json` (SHA-256
+`0a9b3745a0ef14fe78c63b9f9a10fa66bbdbc5a379afdf041735a25992e664b5`) binds the
+candidate order, the board submission order, the selection order
+(`O1, B, drop_m5, drop_m5_all`), the `0.000050` O1-over-B transfer cutoff, the
+decision function, and the two fallback tiers.  It was finalized *after* the
+board readings, so it discloses that no durable pre-reading receipt was
+committed instead of claiming advance registration; it is evidence of the rule
+applied, not of its advance commitment.
+
+The candidate set and board order were registered before the batch: `drop_m5`,
+`drop_m5_all`, `O1`, then `B`, with one reading before spending the next slot.
+The confirmed readings are:
+
+| candidate | board ID | our public score | repository raw | Δ vs structural slot 1 |
+|---|---|---:|---:|---:|
+| `drop_m5_all` | `7m1qVWr9` | 0.744668836 | 0.744671189 | +0.000045740 |
+| `B` | `TBtBEFBP` | 0.744692265 | 0.744694601 | +0.000069169 |
+| `O1` | `YVgAtjSJ` | **0.744792747** | 0.744795320 | **+0.000169651** |
+
+The 2.3-2.6e-6 gaps to the repository's raw scores are consistent with the
+staging clip (201-217 moved tail rows); they are not model mismatches.  Board
+values are manual operator transcriptions because this edition's anonymous API
+returns 404; platform API receipts are not committed, and the canonical
+artefact records that evidence basis explicitly.  The earlier `drop_m5`
+submission was also read, but its screenshot was lost during the session
+resume; its exact transcription remains pending and cannot change the result
+because both `O1` and `B` clear the baseline and `O1` passes their registered
+comparison.  No independently authenticated board receipt exists for any
+reading, and none is claimed; that coverage limitation stayed open through the
+private reveal.
+
+### The published `drop_m5` recipe was reproduced exactly
+
+`code/structural_lgb.py` implements the pinned external mode: the four
+`m5_deposit_*` removals, the published 50-seed list, LightGBM's external seed
+semantics, fold-specific early stopping, and median-of-fold final tree counts.
+The 50-seed local run matches the external raw test vector with Pearson
+**1.000000000**, MAD **1.67e-16**, and maximum absolute difference **1.11e-15**,
+inside the strict `1e-12` vector tolerances.  OOF Log Loss matches to 3.3e-11
+and AUC is identical.  The raw archive is also compared directly with the
+pinned source CSV, and the local OOF metrics are recomputed from the committed
+NPZ.  This closes the provenance question for `drop_m5`: the external file is
+this exact structural residual recipe, not a mislabelled or stale artefact.
+The reproduction does not cover O1's blend construction; O1 is supported by
+its hash-pinned source vector and report plus the confirmed board reading.
+
+### Slot-2 decision
+
+The registered rule in `code/ship_gate.py` selects **O1**.  It clears slot 1
+on the board, which is the primary gate, and its observed board margin over
+`B` is **0.000100482**, above the registered **0.000050** transfer-haircut
+threshold for a public-feedback-selected weight.  The frozen repeated-CV
+comparison over `B` is positive on proxy (+0.0002216), Log Loss (+0.0001674),
+AUC (+0.0001319), and held-out date 3 (+0.0000415).  It is like-for-like within
+the external report and is supporting evidence.  Normalized OOF deltas against
+slot 1 are diagnostics only: the external repeated random-fold protocol is not
+comparable with slot 1's leave-one-period-out protocol and is not an
+eligibility gate against slot 1.  `B` remains the clean fallback because it is
+board-confirmed and clears slot 1.
+
+Final private slots:
+
+1. `submission_r11_structural_alone.csv` (`D8NBR4Zw`, 0.744623096; the
+   original committed reading is `KRXU3enZ` with the same score)
+2. `submission_external_O1.csv` (`YVgAtjSJ`, 0.744792747)
+
+Clean fallback: `submission_external_B.csv` (`TBtBEFBP`, 0.744692265).
+The gate report names the fallback ladder as explicit tiers — a clean external
+tier (`B`) and a last-resort local tier
+(`submission_blend_gpu_r3_poly3.csv`, 0.737930402) — so "no external candidate
+cleared slot 1" is never conflated with "the clean external fallback was used".
+The canonical board artifact
+`outputs/board_readings_external_a8c5a35.json` (SHA-256
+`2df4b232aa2c7c97b76d4e4149e01a964994635b4fee8556f8f323a127526676`) binds the
+canonical manifest through `source_manifest` and `source_manifest_sha256`.
+The gate rejects noncanonical or differently bound artifacts, and the decision
+output records both canonical paths and digests.
+
+The batch is closed.  No further modelling, blending, calibration, feature
+work, or ordinary board submissions are justified before the private reveal.
+
+Artifacts: `docs/EXTERNAL_BATCH_R12.md`,
+`outputs/external_slot2_policy_a8c5a35.json`,
+`outputs/board_readings_external_a8c5a35.json`,
+`outputs/ship_gate_external_slot2.json`,
+`outputs/reproduction_struct_lgb_external_dropm5_s50.json`,
+`code/external_candidate_evidence.py`,
+`code/stage_external_candidates.py`, `code/board_readings_external.py`,
+`code/check_external_reproduction.py`.

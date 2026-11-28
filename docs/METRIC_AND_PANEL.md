@@ -370,20 +370,26 @@ out of fold:
 
 Evidence: `outputs/ship_gate_r11_structural.json`.
 
-The structural candidate is therefore the current leading local candidate. The
-two retained private slots (`submission_blend_gpu_r3_poly3.csv`,
-`submission_blend_gpu_r3.csv`) are unchanged until the board confirms it.
+The structural candidate became private slot 1 after its board confirmation.
+The current private pair is `submission_r11_structural_alone.csv` (slot 1,
+board `D8NBR4Zw`, `0.744623096`; original committed reading `KRXU3enZ`,
+same score) and the
+externally sourced `submission_external_O1.csv` (slot 2, board `YVgAtjSJ`,
+`0.744792747`); see `docs/EXTERNAL_BATCH_R12.md`.  The slot-2 rule itself is
+durable evidence in `outputs/external_slot2_policy_a8c5a35.json`, which
+discloses that it was finalized after the board readings.
 
 ## Conclusion
 
 The metric is Log Loss 60% + ROC-AUC 40%, normalised by the platform with an
 unpublished denominator; the panel is real but inert for labels; the signal
 lives in the systematic per-series window transforms and in their
-interactions. Blending, calibration, weighting and clipping are exhausted
-(every such lever is worth ≤ 0.00005), but the **structural prior fed to the
-LightGBM family as an initial score** is not: it clears the exact gate by
-+0.0038 normalised board score on every seed tested, against a required
-+0.001.
+interactions.  The **structural prior fed to the LightGBM family as an initial
+score** cleared the exact gate by +0.0038 normalised board score on every seed
+tested, against a required +0.001, and became slot 1.  The later external
+batch selected O1 for slot 2.  Feature, blending, calibration, weighting,
+clipping, and further modelling levers are closed, with the private board as
+the remaining verdict.
 
 ## Which competition the normalisation constant was measured on (round 12, 27 Nov)
 

@@ -1,0 +1,124 @@
+{
+  "local_tag": "struct_lgb_external_dropm5_s50",
+  "candidate": "drop_m5",
+  "reproduction_scope": "drop_m5_only: this gate reproduces the pinned drop_m5 source vector, the local structural-residual recipe, and drop_m5 OOF metrics; it does not reproduce the O1 blend construction or O1's board score",
+  "source_commit": "a8c5a355c947aab777a029be303b7192a44541f3",
+  "source_file": "submission_v6_residual_dropm5.csv",
+  "source_sha256": "31e845bb7c49b004186a49207e487f4ef449b911d8bd656e897c57d6e1a3aa7e",
+  "local_npz": {
+    "file": "outputs/cv_struct_lgb_external_dropm5_s50.npz",
+    "sha256": "02e0c06b9d7b869e0daa1659552beaf9057fe61fac9fe289413424fa1ff48e76"
+  },
+  "local_metrics": {
+    "file": "outputs/metrics_struct_lgb_external_dropm5_s50.json",
+    "sha256": "d6606cf6d260a03c00252e68d9c5114e99344cc79279a0486a158d1ed4a5cde5"
+  },
+  "raw_archive": "outputs/external_izzytech254_a8c5a35_raw.npz",
+  "raw_archive_sha256": "1325076bda1fd5403ea18fa6663c38a7b03e9fdd229e6712de1b7948460135d2",
+  "local_config": {
+    "configs": [
+      "base",
+      "leaves",
+      "min_data",
+      "lr01",
+      "lr05"
+    ],
+    "seeds": [
+      909,
+      11,
+      22,
+      33,
+      44,
+      1001,
+      1002,
+      1003,
+      1004,
+      1005,
+      1006,
+      1007,
+      1008,
+      1009,
+      1010,
+      1011,
+      1012,
+      1013,
+      1014,
+      1015,
+      1016,
+      1017,
+      1018,
+      1019,
+      1020,
+      1021,
+      1022,
+      1023,
+      1024,
+      1025,
+      1026,
+      1027,
+      1028,
+      1029,
+      1030,
+      1031,
+      1032,
+      1033,
+      1034,
+      1035,
+      1036,
+      1037,
+      1038,
+      1039,
+      1040,
+      1041,
+      1042,
+      1043,
+      1044,
+      1045
+    ],
+    "rounds": [
+      17,
+      16,
+      17,
+      19,
+      7
+    ],
+    "drop_cols": [
+      "m5_deposit_volume",
+      "m5_deposit_total_value",
+      "m5_deposit_highest_amount",
+      "m5_deposit_agents"
+    ]
+  },
+  "metrics": {
+    "logloss": {
+      "local_recomputed": 0.2266878638424127,
+      "local_metrics_file": 0.2266878638424127,
+      "external": 0.2266878638097438,
+      "recomputed_vs_file_delta": 0.0,
+      "local_vs_external_delta": 3.2668923122258775e-11
+    },
+    "auc": {
+      "local_recomputed": 0.9227252549019608,
+      "local_metrics_file": 0.9227252549019608,
+      "external": 0.9227252549019608,
+      "recomputed_vs_file_delta": 0.0,
+      "local_vs_external_delta": 0.0
+    }
+  },
+  "test_vector": {
+    "pearson": 1.0,
+    "mad": 1.6701714700198082e-16,
+    "max_abs": 1.1102230246251565e-15
+  },
+  "checks": {
+    "raw_archive_matches_pinned_source_csv": true,
+    "local_metrics_match_recomputed_npz": true,
+    "test_vector_within_strict_tolerance": true
+  },
+  "gate": {
+    "metric_tolerance": 1e-08,
+    "max_vector_mad": 1e-12,
+    "max_vector_max_abs": 1e-12,
+    "passed": true
+  }
+}

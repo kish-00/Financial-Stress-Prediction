@@ -1,0 +1,58 @@
+{
+  "policy_id": "round12_external_slot2_a8c5a35",
+  "purpose": "Durable, hash-pinned record of the private slot-2 decision rule applied by code/ship_gate.py to the pre-registered round-12 external candidate batch.",
+  "source_repository": "Izzytech254/Financial-Stress-Prediction",
+  "source_commit": "a8c5a355c947aab777a029be303b7192a44541f3",
+  "candidate_order": [
+    "drop_m5",
+    "drop_m5_all",
+    "B",
+    "O1"
+  ],
+  "board_submission_order": [
+    "drop_m5",
+    "drop_m5_all",
+    "O1",
+    "B"
+  ],
+  "selection_order": [
+    "O1",
+    "B",
+    "drop_m5",
+    "drop_m5_all"
+  ],
+  "o1_over_b_min_board_gain": 5e-05,
+  "decision_function": "ship_gate._evaluate_external_slot2_decision",
+  "slot_1": {
+    "file": "submission_r11_structural_alone.csv",
+    "board_id": "D8NBR4Zw",
+    "original_board_id": "KRXU3enZ",
+    "board_public": 0.744623096
+  },
+  "fallback_tiers": {
+    "clean_external_fallback": {
+      "name": "B",
+      "file": "submission_external_B.csv",
+      "condition": "board-confirmed and clears slot 1; the clean external blend used when O1 is not selectable"
+    },
+    "last_resort_local_fallback": {
+      "file": "submission_blend_gpu_r3_poly3.csv",
+      "sha256": "64ae191ac5a3550b2b7a5eacd3707d51068ee76736141b712d5c9767f15b9602",
+      "board_public": 0.737930402,
+      "condition": "no registered external candidate clears slot 1; the known-good local incumbent is retained instead"
+    }
+  },
+  "eligibility": [
+    "board-confirmed public reading strictly above slot 1",
+    "O1 additionally requires strictly positive local evidence versus B on OOF proxy, Log Loss, AUC, and held-out date 3, and at least the registered o1_over_b_min_board_gain of board margin over B"
+  ],
+  "registration": {
+    "pre_reading_durable_receipt_committed": false,
+    "durable_artifact_finalized_after_board_readings": true
+  },
+  "limitations": [
+    "No durable pre-reading receipt was committed: this artefact was finalized after the board readings, so it binds the rule that was applied and discloses the temporal limitation rather than claiming advance registration.",
+    "Board values are manual operator transcriptions; no platform API receipt or screenshot is committed and no independent board authentication is claimed.",
+    "The O1-versus-B comparison is external-reported, frozen-CV evidence; it is not independently reproduced locally."
+  ]
+}

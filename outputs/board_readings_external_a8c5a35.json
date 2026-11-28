@@ -1,0 +1,73 @@
+{
+  "read_on": "2026-11-27",
+  "source_manifest": "outputs/external_candidates_izzytech254_a8c5a35.json",
+  "source_manifest_sha256": "90b2604f168940342ed4307bda4c41c296cf9a793a459007c6e90307502ff163",
+  "evidence_basis": {
+    "type": "manual_operator_transcription",
+    "platform_api_receipts_committed": false
+  },
+  "baseline_public": 0.744623096,
+  "baseline": {
+    "file": "submission_r11_structural_alone.csv",
+    "board_public": 0.744623096,
+    "board_id": "D8NBR4Zw",
+    "original_board_id": "KRXU3enZ",
+    "staged_sha256": "c62ba200a56eeccd847772d1ebf500d337321d3adf069e92686714a9c73f579c"
+  },
+  "baseline_evidence": {
+    "source_board_readings": "outputs/board_readings_r11.json",
+    "source_board_readings_sha256": "4c0c7fc7aa4e3e2695042ab61152f7db35c6686874555240876ffde99d7b9fe0",
+    "original_board_id": "KRXU3enZ",
+    "original_public_score": 0.744623096
+  },
+  "readings": {
+    "drop_m5_all": {
+      "file": "submission_external_drop_m5_all.csv",
+      "board_id": "7m1qVWr9",
+      "public_score": 0.744668836,
+      "staged_sha256": "6a2500504b682013ff9d04e58beecdb8d85ae371666b1add9fa832453cc18247"
+    },
+    "B": {
+      "file": "submission_external_B.csv",
+      "board_id": "TBtBEFBP",
+      "public_score": 0.744692265,
+      "staged_sha256": "75d55c081d1455add14f8d3d54f27d7dc7f4395e06b0df0282bc8a0132f482f7"
+    },
+    "O1": {
+      "file": "submission_external_O1.csv",
+      "board_id": "YVgAtjSJ",
+      "public_score": 0.744792747,
+      "staged_sha256": "60c231cdeb71ce05d1d7983df94320f0bb5e87dc8a37d25725207487ea25da0e"
+    }
+  },
+  "submitted_candidates": [
+    "B",
+    "O1",
+    "drop_m5",
+    "drop_m5_all"
+  ],
+  "submitted_count": 4,
+  "confirmed_count": 3,
+  "transcription_pending": [
+    "drop_m5"
+  ],
+  "decision_policy": {
+    "file": "outputs/external_slot2_policy_a8c5a35.json",
+    "policy_id": "round12_external_slot2_a8c5a35",
+    "sha256": "0a9b3745a0ef14fe78c63b9f9a10fa66bbdbc5a379afdf041735a25992e664b5",
+    "selection_order": [
+      "O1",
+      "B",
+      "drop_m5",
+      "drop_m5_all"
+    ],
+    "board_submission_order": [
+      "drop_m5",
+      "drop_m5_all",
+      "O1",
+      "B"
+    ],
+    "o1_over_b_min_board_gain": 5e-05
+  },
+  "note": "readings are manual operator transcriptions, not API receipts. The drop_m5 submission was made and scored, but its exact score/ID image was lost when the session was resumed; the missing row cannot change the O1 promotion because O1 and B both clear the baseline and O1 passes their registered comparison"
+}

@@ -1,0 +1,341 @@
+{
+  "read_on": "2026-11-27",
+  "baseline_public": 0.744623096,
+  "normalization_denominators": [
+    0.5692600484645235,
+    0.595
+  ],
+  "decision_policy": {
+    "file": "outputs/external_slot2_policy_a8c5a35.json",
+    "policy_id": "round12_external_slot2_a8c5a35",
+    "sha256": "0a9b3745a0ef14fe78c63b9f9a10fa66bbdbc5a379afdf041735a25992e664b5",
+    "selection_order": [
+      "O1",
+      "B",
+      "drop_m5",
+      "drop_m5_all"
+    ],
+    "board_submission_order": [
+      "drop_m5",
+      "drop_m5_all",
+      "O1",
+      "B"
+    ],
+    "o1_over_b_min_board_gain": 5e-05
+  },
+  "slot_1": {
+    "file": "submission_r11_structural_alone.csv",
+    "sha256": "c62ba200a56eeccd847772d1ebf500d337321d3adf069e92686714a9c73f579c",
+    "board_public": 0.744623096,
+    "unchanged": true
+  },
+  "selected_slot_2": {
+    "name": "O1",
+    "file": "submission_external_O1.csv",
+    "sha256": "60c231cdeb71ce05d1d7983df94320f0bb5e87dc8a37d25725207487ea25da0e",
+    "board_id": "YVgAtjSJ",
+    "source_file": "submission_O1.csv",
+    "source_sha256": "6e6055c885405f1111142f839a06c20b5c44fe95cbf97dd0e27d59da421b2294",
+    "staged_sha256": "60c231cdeb71ce05d1d7983df94320f0bb5e87dc8a37d25725207487ea25da0e",
+    "board_public": 0.744792747,
+    "reported_public": 0.74479532,
+    "oof_logloss": 0.2262318449159869,
+    "oof_auc": 0.9230440343137255,
+    "oof_proxy": 0.7410846608690328,
+    "minimum_oof_delta_vs_current": 0.0005181858367274694
+  },
+  "fallback_selected": false,
+  "fallback_tiers": {
+    "clean_external_fallback": {
+      "tier": "clean external blend fallback",
+      "name": "B",
+      "file": "submission_external_B.csv",
+      "sha256": "75d55c081d1455add14f8d3d54f27d7dc7f4395e06b0df0282bc8a0132f482f7",
+      "board_id": "TBtBEFBP",
+      "board_public": 0.744692265,
+      "selected": false
+    },
+    "last_resort_local_fallback": {
+      "tier": "last-resort local incumbent",
+      "file": "submission_blend_gpu_r3_poly3.csv",
+      "sha256": "64ae191ac5a3550b2b7a5eacd3707d51068ee76736141b712d5c9767f15b9602",
+      "board_public": 0.737930402,
+      "selected": false
+    }
+  },
+  "fallback": {
+    "file": "submission_blend_gpu_r3_poly3.csv",
+    "sha256": "64ae191ac5a3550b2b7a5eacd3707d51068ee76736141b712d5c9767f15b9602",
+    "board_public": 0.737930402
+  },
+  "selection_rule": "O1: board-confirmed, clears the structural member, retains strictly positive local evidence versus B, and clears the registered 0.000050 public-margin threshold over B",
+  "oof_vs_slot1_evidence_role": "supporting_only: external random-fold OOF gains versus slot 1's leave-one-period-out metrics are not protocol-comparable and cannot determine eligibility; O1-versus-B local evidence remains a strict eligibility check",
+  "o1_vs_b_evidence_basis": "external_reported: O1's advantage over B comes from the pinned external report's frozen repeated-CV comparison plus the two board readings; it is not independently reproduced locally, and the local reproduction gate covers drop_m5 only",
+  "board_evidence_basis": {
+    "type": "manual_operator_transcription",
+    "platform_api_receipts_committed": false,
+    "independent_board_authentication": "none: every public score is a manual operator transcription and no platform API receipt or screenshot is committed"
+  },
+  "o1_over_b_transfer_gate": {
+    "required_board_margin": 5e-05,
+    "observed_board_margin": 0.00010048200000001284,
+    "margin_passed": true
+  },
+  "submission_validation": {
+    "slot_1_sha256": "c62ba200a56eeccd847772d1ebf500d337321d3adf069e92686714a9c73f579c",
+    "fallback_sha256": "64ae191ac5a3550b2b7a5eacd3707d51068ee76736141b712d5c9767f15b9602",
+    "selected_sha256": "60c231cdeb71ce05d1d7983df94320f0bb5e87dc8a37d25725207487ea25da0e",
+    "check_submission_passed": true
+  },
+  "candidates": [
+    {
+      "name": "O1",
+      "source_file": "submission_O1.csv",
+      "source_sha256": "6e6055c885405f1111142f839a06c20b5c44fe95cbf97dd0e27d59da421b2294",
+      "staged_file": "submission_external_O1.csv",
+      "mechanism": "public-feedback calibrated blend: 0.80 K2 + 0.20 expanded logistic-interaction calibration",
+      "evidence_class": "public_feedback_blend",
+      "priority": 40,
+      "reported_public_status": "repo_verified_public_read",
+      "private_analogue": null,
+      "oof_proxy": 0.7410846608690328,
+      "oof_logloss": 0.2262318449159869,
+      "oof_auc": 0.9230440343137255,
+      "reported_public": 0.74479532,
+      "local_evidence_vs_B": {
+        "proxy": 0.00022158262852611799,
+        "logloss_gain": 0.0001674169399551173,
+        "auc_gain": 0.00013189705882354907,
+        "date3_delta": 4.145113617681773e-05
+      },
+      "source_url": "https://raw.githubusercontent.com/Izzytech254/Financial-Stress-Prediction/a8c5a355c947aab777a029be303b7192a44541f3/submission_O1.csv",
+      "source_digest_confirmed": "6e6055c885405f1111142f839a06c20b5c44fe95cbf97dd0e27d59da421b2294",
+      "local_evidence_source": "https://raw.githubusercontent.com/Izzytech254/Financial-Stress-Prediction/a8c5a355c947aab777a029be303b7192a44541f3/reports/submission_candidates_O.json",
+      "evidence_report_sha256": "b4f47436e1ca207f8bce47ddd75bd41ba0e3181b8e21eb632495c0efc2dd8437",
+      "staged_sha256": "60c231cdeb71ce05d1d7983df94320f0bb5e87dc8a37d25725207487ea25da0e",
+      "raw_stats": {
+        "mean": 0.14999959639105898,
+        "min": 0.000358279786171715,
+        "max": 0.9999959999999783
+      },
+      "staged_stats": {
+        "mean": 0.1499967712057798,
+        "min": 0.0005,
+        "max": 0.9995
+      },
+      "clip": {
+        "moved": 217,
+        "below": 6,
+        "above": 211
+      },
+      "similarity_to_current": {
+        "representation": "raw-to-raw",
+        "pearson": 0.999739711469,
+        "mad": 0.0030292012111888516,
+        "max_abs": 0.06203377926078779
+      },
+      "similarity_to_current_staged": {
+        "representation": "staged-to-staged",
+        "pearson": 0.999739680396,
+        "mad": 0.003028965274872495,
+        "max_abs": 0.06203377926078779
+      },
+      "normalized_oof_delta_vs_current": {
+        "0.5692600484645235": 0.0005367682058436962,
+        "0.595": 0.0005181858367274694
+      },
+      "board_public": 0.744792747,
+      "board_confirmed": true,
+      "board_eligible": true,
+      "minimum_oof_delta_vs_current": 0.0005181858367274694,
+      "oof_vs_slot1_non_regressive": true
+    },
+    {
+      "name": "B",
+      "source_file": "submission_B.csv",
+      "source_sha256": "5278fb77528a3701f733cef622b2c19c4df04d4321b893d1e581a98909ff4a2c",
+      "staged_file": "submission_external_B.csv",
+      "mechanism": "hash-verified equal-logit blend of two tuned LightGBM runs: the clean fallback blend",
+      "evidence_class": "clean_external_blend",
+      "priority": 30,
+      "reported_public_status": "repo_verified_public_read",
+      "private_analogue": null,
+      "oof_proxy": 0.7408630782405067,
+      "oof_logloss": 0.22639926185594203,
+      "oof_auc": 0.922912137254902,
+      "reported_public": 0.744694601,
+      "source_url": "https://raw.githubusercontent.com/Izzytech254/Financial-Stress-Prediction/a8c5a355c947aab777a029be303b7192a44541f3/submission_B.csv",
+      "source_digest_confirmed": "5278fb77528a3701f733cef622b2c19c4df04d4321b893d1e581a98909ff4a2c",
+      "local_evidence_source": "https://raw.githubusercontent.com/Izzytech254/Financial-Stress-Prediction/a8c5a355c947aab777a029be303b7192a44541f3/reports/baseline_verification.json",
+      "evidence_report_sha256": "96597c70d6e0cc802620a5a41a4c12d8369737121f5a7548439638383c516294",
+      "staged_sha256": "75d55c081d1455add14f8d3d54f27d7dc7f4395e06b0df0282bc8a0132f482f7",
+      "raw_stats": {
+        "mean": 0.14999899097764752,
+        "min": 0.00039987072749399536,
+        "max": 0.99999
+      },
+      "staged_stats": {
+        "mean": 0.14999640309693957,
+        "min": 0.0005,
+        "max": 0.9995
+      },
+      "clip": {
+        "moved": 201,
+        "below": 3,
+        "above": 198
+      },
+      "similarity_to_current": {
+        "representation": "raw-to-raw",
+        "pearson": 0.99986638965,
+        "mad": 0.002004888701919712,
+        "max_abs": 0.04499537147409072
+      },
+      "similarity_to_current_staged": {
+        "representation": "staged-to-staged",
+        "pearson": 0.999866379698,
+        "mad": 0.0020048538788039853,
+        "max_abs": 0.04499537147409072
+      },
+      "normalized_oof_delta_vs_current": {
+        "0.5692600484645235": 0.00030755195438836314,
+        "0.595": 0.00029660320820135144
+      },
+      "board_public": 0.744692265,
+      "board_confirmed": true,
+      "board_eligible": true,
+      "minimum_oof_delta_vs_current": 0.00029660320820135144,
+      "oof_vs_slot1_non_regressive": true
+    },
+    {
+      "name": "drop_m5",
+      "source_file": "submission_v6_residual_dropm5.csv",
+      "source_sha256": "31e845bb7c49b004186a49207e487f4ef449b911d8bd656e897c57d6e1a3aa7e",
+      "staged_file": "submission_external_dropm5.csv",
+      "mechanism": "published structural residual variant: remove the four m5_deposit_* raw columns",
+      "evidence_class": "published_recipe",
+      "priority": 20,
+      "reported_public_alternate": 0.744678,
+      "reported_public_status": "repo_inconsistent",
+      "private_analogue": {
+        "source": "September runner-up: same four-column removal",
+        "public_delta": 5.3e-05,
+        "private_delta": 5.4e-05
+      },
+      "oof_proxy": 0.7404972981190259,
+      "oof_logloss": 0.2266878638097438,
+      "oof_auc": 0.9227252549019608,
+      "reported_public": 0.744632428,
+      "source_url": "https://raw.githubusercontent.com/Izzytech254/Financial-Stress-Prediction/a8c5a355c947aab777a029be303b7192a44541f3/submission_v6_residual_dropm5.csv",
+      "source_digest_confirmed": "31e845bb7c49b004186a49207e487f4ef449b911d8bd656e897c57d6e1a3aa7e",
+      "local_evidence_source": "https://raw.githubusercontent.com/Izzytech254/Financial-Stress-Prediction/a8c5a355c947aab777a029be303b7192a44541f3/reports/v6_residual_dropm5.json",
+      "evidence_report_sha256": "b7af3493f262453faef40518178607b31bf6c0db8421792febc01ecd45f96384",
+      "staged_sha256": "0ee5133e1de2671946283f460db13c9452af266bfb94e16418c2981773ec8035",
+      "raw_stats": {
+        "mean": 0.14999999999999983,
+        "min": 0.00038981533566929147,
+        "max": 0.9999999999939909
+      },
+      "staged_stats": {
+        "mean": 0.14999739348012792,
+        "min": 0.0005,
+        "max": 0.9995
+      },
+      "clip": {
+        "moved": 201,
+        "below": 3,
+        "above": 198
+      },
+      "similarity_to_current": {
+        "representation": "raw-to-raw",
+        "pearson": 0.999968660679,
+        "mad": 0.0010402446003578431,
+        "max_abs": 0.012812182756805734
+      },
+      "similarity_to_current_staged": {
+        "representation": "staged-to-staged",
+        "pearson": 0.999968658342,
+        "mad": 0.0010402325283382595,
+        "max_abs": 0.012812182756805734
+      },
+      "normalized_oof_delta_vs_current": {
+        "0.5692600484645235": -7.138739991896514e-05,
+        "0.595": -6.917691327945619e-05
+      },
+      "board_public": null,
+      "board_confirmed": false,
+      "board_eligible": false,
+      "minimum_oof_delta_vs_current": -7.138739991896514e-05,
+      "oof_vs_slot1_non_regressive": false
+    },
+    {
+      "name": "drop_m5_all",
+      "source_file": "submission_v9_drop_m5_all_s50.csv",
+      "source_sha256": "ae54b2cb49dbaf353dc66fe9301a897b9cbf139e9c83e393cb330034631e5730",
+      "staged_file": "submission_external_drop_m5_all.csv",
+      "mechanism": "published robustness variant: remove all 29 m5_* raw columns",
+      "evidence_class": "published_recipe",
+      "priority": 10,
+      "reported_public_status": "repo_reported",
+      "private_analogue": null,
+      "oof_proxy": 0.7404651265479008,
+      "oof_logloss": 0.22671715006222065,
+      "oof_auc": 0.9227186568627451,
+      "reported_public": 0.744671189,
+      "source_url": "https://raw.githubusercontent.com/Izzytech254/Financial-Stress-Prediction/a8c5a355c947aab777a029be303b7192a44541f3/submission_v9_drop_m5_all_s50.csv",
+      "source_digest_confirmed": "ae54b2cb49dbaf353dc66fe9301a897b9cbf139e9c83e393cb330034631e5730",
+      "local_evidence_source": "https://raw.githubusercontent.com/Izzytech254/Financial-Stress-Prediction/a8c5a355c947aab777a029be303b7192a44541f3/reports/v9_drop_m5_all_s50.json",
+      "evidence_report_sha256": "abc52193b1f4587e170b7fd6f866e78ada2cf384214ecc24c1fac4f54cf452ff",
+      "staged_sha256": "6a2500504b682013ff9d04e58beecdb8d85ae371666b1add9fa832453cc18247",
+      "raw_stats": {
+        "mean": 0.14999999999999983,
+        "min": 0.0003914652939850174,
+        "max": 0.9999999999938962
+      },
+      "staged_stats": {
+        "mean": 0.1499973934590214,
+        "min": 0.0005,
+        "max": 0.9995
+      },
+      "clip": {
+        "moved": 202,
+        "below": 4,
+        "above": 198
+      },
+      "similarity_to_current": {
+        "representation": "raw-to-raw",
+        "pearson": 0.999967842689,
+        "mad": 0.0010431178360900376,
+        "max_abs": 0.013994925082354892
+      },
+      "similarity_to_current_staged": {
+        "representation": "staged-to-staged",
+        "pearson": 0.999967840292,
+        "mad": 0.0010431061606386385,
+        "max_abs": 0.013994925082354892
+      },
+      "normalized_oof_delta_vs_current": {
+        "0.5692600484645235": -0.0001048943210300024,
+        "0.595": -0.00010134848440457311
+      },
+      "board_public": 0.744668836,
+      "board_confirmed": true,
+      "board_eligible": true,
+      "minimum_oof_delta_vs_current": -0.0001048943210300024,
+      "oof_vs_slot1_non_regressive": false
+    }
+  ],
+  "external_reproduction": {
+    "artifact_file": "outputs/reproduction_struct_lgb_external_dropm5_s50.json",
+    "artifact_sha256": "57a10be3bc52801ed3cab77c7adc848ad7ba2e44d1e97a6f4edb76710fd2d953",
+    "reproduced_candidate": "drop_m5",
+    "scope": "drop_m5_only: this gate reproduces the pinned drop_m5 source vector, the local structural-residual recipe, and drop_m5 OOF metrics; it does not reproduce the O1 blend construction or O1's board score",
+    "selected_slot_2_candidate": "O1",
+    "selected_candidate_reproduced_locally": false
+  },
+  "external_artifacts": {
+    "manifest_file": "outputs/external_candidates_izzytech254_a8c5a35.json",
+    "manifest_sha256": "90b2604f168940342ed4307bda4c41c296cf9a793a459007c6e90307502ff163",
+    "board_readings_file": "outputs/board_readings_external_a8c5a35.json",
+    "board_readings_sha256": "2df4b232aa2c7c97b76d4e4149e01a964994635b4fee8556f8f323a127526676"
+  }
+}

@@ -24,3 +24,11 @@ Thumbs.db
 kaggle/dataset/
 kaggle.json
 .gstack/
+
+# round-12 external-candidate runtime state: the shared repository lock, the
+# recoverable transaction journal, and the recoverable copy-backed staging
+# directories.  None of them carry evidence and none should be committed.
+.external_candidates.lock
+.external_candidates.transaction.json
+.external-backup-*
+.external-stage-*

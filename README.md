@@ -1251,37 +1251,42 @@ for the constant (`code/platform_metric_probe.py`):
   0.595" was arithmetic on a single row; all 50 rows give 0.595061, and the 1e-5
   difference changes no decision.)
 
-## Where we stand on the board (read 27 Nov 2026, after the round-11 batch)
+## Where we stand on the board (read 27 Nov 2026, after the external batch)
 
 | | public |
 |---|---|
 | competition closes / private board reveals | **30 Nov 2026** |
-| our best (`submission_r11_structural_alone.csv`, board `KRXU3enZ`) | **0.744623096** |
-| our rank | **8** |
+| our best (`submission_external_O1.csv`, board `YVgAtjSJ`) | **0.744792747** |
+| observed leaderboard position for that score | **rank 3 at the snapshot** |
 | rank 1 (`clearout`) | **0.745028417** |
-| rank 7 (`Chipistay_1`) | 0.744632616 |
+| rank 2 (`Ethan233`) | 0.744989859 |
+| rank 3 before O1 (`AliHezaveh`) | 0.744731646 |
 | the published September recipe's public score | 0.744624874 |
 
-The top ten span 0.000477 (0.745028417 → 0.744551693), and our reading sits
-0.0000095 below rank 7 and **0.0000018** below the strongest published recipe
-on the board — i.e. the structural member *is* that recipe, reproduced to
-1.8e-6, and the whole remaining gap to rank 1 is **0.000405**.
+O1 is **0.000235670** behind rank 1 and **0.000061101** above the observed
+rank-3 score.  The structural member remains the private slot-1 choice by the
+user's pre-registered strategy, while O1 replaces the weak old incumbent in
+private slot 2.  The public split is fixed, so these are exact measurements on
+a noisy subset rather than estimates of the private score.
 
-Inverting the rule (`code/board_score.py` section 4) says exactly what a
-target public score requires, at the structural member's predicted public AUC
-of 0.923447:
+The following inversion is a **pre-external-batch snapshot**. At that point,
+inverting the rule (`code/board_score.py` section 4) said exactly what a target
+public score required at the structural member's predicted public AUC of
+0.923447:
 
 | target | public score | required public LL | required **OOF LL** |
 |---|---:|---:|---:|
-| our best | 0.737930402 | 0.229520 | 0.231212 |
+| poly3 incumbent (pre-external snapshot) | 0.737930402 | 0.229520 | 0.231212 |
 | rank 15 | 0.743777708 | 0.223721 | 0.225413 |
 | rank 12 | 0.744503098 | 0.223002 | 0.224694 |
 | rank 1 | 0.745028417 | 0.222481 | **0.224173** |
 
 So the structural member was worth **+0.0046** in expectation and delivered
 **+0.00669** on the board, leaving a further **0.0025 of OOF log loss** between
-it and rank 1. That residual is the only honest target left, and it is what the
-σ(x) experiment and the winner's-edge recon are for (§Round 12 below).
+it and rank 1. That residual was the honest target left at that stage, and it
+is what the σ(x) experiment and the winner's-edge recon were for (§Round 12
+below).  After the external batch, O1 scored 0.744792747 and reduced our best
+public gap to rank 1 to **0.000235670**.
 
 ## The pre-registered promotion rule (written before any new score was read)
 
@@ -1329,22 +1334,28 @@ Two measurements came out of the batch that were not predictions:
 
 ## State
 
-The structural member alone is the leading candidate and the promotion rule
-has been executed: **private slot 1 = the `structural_alone` submission
-(`KRXU3enZ`, 0.744623096)**, **slot 2 = `submission_blend_gpu_r3.csv`**
-(unchanged). `structural_gated` and `structural_spare` remain unsubmitted; the
-gated blend's expectation under either mapping (0.742377 old / 0.742897 with
-the structural point) is below the member alone, and the out-of-fold evidence
-prefers the member alone on both written metrics.
+The structural member remains the private slot-1 choice by the pre-registered
+strategy: **private slot 1 = `submission_r11_structural_alone.csv`**
+(`D8NBR4Zw`, 0.744623096; the original committed round-11 reading
+`KRXU3enZ` records the same score).  The external batch then replaced the weak
+old slot-2 incumbent:
+**slot 2 = `submission_external_O1.csv`** (`YVgAtjSJ`, 0.744792747), selected
+by `outputs/ship_gate_external_slot2.json` over the clean fallback `B`.
+`structural_gated` and `structural_spare` remain retired; the gated blend's
+expectation under either mapping (0.742377 old / 0.742897 with the structural
+point) is below the member alone, and the out-of-fold evidence prefers the
+member alone on both written metrics.
 
-# Round 12 — the last 0.0025
+# Round 12 — the pre-external 0.0025 target
 
-Five days to the 30 Nov close, 0.007098 between our best and rank 1, and a
-measured claim that the structural member is worth **+0.0046** of it.  What is
-left is priced by `code/board_score.py` section 4: **0.0025 of OOF log loss**,
-and it is the only number left to chase.  The GPU round stays closed: the gated
-blend is 0.6σ from the member alone, the OOF prefers the member alone, and the
-prior is already at its Bayes ceiling for the S→P map (§Round 11 part 5).
+At the start of round 12 there were five days to the 30 Nov close, 0.007098
+between the then-best incumbent and rank 1, and a measured claim that the
+structural member was worth **+0.0046** of it.  `code/board_score.py` section
+4 priced the remaining target as **0.0025 of OOF log loss**.  The GPU round
+stayed closed: the gated blend was 0.6σ from the member alone, the OOF
+preferred the member alone, and the prior was already at its Bayes ceiling for
+the S→P map (§Round 11 part 5).  The later external batch superseded this
+snapshot and selected O1 for slot 2.
 
 ## The σ(x) experiment ran first, and closed the last generator hypothesis
 
@@ -1411,9 +1422,11 @@ loss 0.258 / AUC 0.897 — 2.5× our log loss. A local run at their exact
 artefact behind it.
 
 **And the board has now confirmed it.** Our structural member scored
-**0.744623096** on 27 Nov — **1.8e-6** from their published public score of
-0.744624874. The recon's ceiling claim was an out-of-fold inference; it is now
-a board measurement, and the entire remaining gap to rank 1 is **0.000405**.
+**0.744623096** on 27 Nov, **1.8e-6** from their published public score of
+0.744624874. The recon's ceiling claim was an out-of-fold inference; it became
+a board measurement.  At that stage the remaining gap to rank 1 was
+**0.000405**; after the external batch it is **0.000235670** at O1's
+0.744792747.
 
 ## The last calibration idea, measured and closed
 
@@ -1550,3 +1563,86 @@ on both seeds, so the final model keeps the v4 feature context (1602
 features). The notebook asserts this decision from the same committed report,
 so the GPU round cannot silently re-admit a part the ablation rejected.
 Analysis: `docs/CLOSED_LEADS.md` §16, `RESEARCH.md` §8.
+
+## Round 12 external batch: O1 promoted into private slot 2
+
+The final external audit found a pinned October repository with an independently
+reconstructed structural residual recipe, two published feature-drop variants,
+and two blend candidates.  We did not accept its repository-reported scores.
+`code/external_candidate_evidence.py` owns the pinned commit and the
+source/report/staged/manifest/board/raw-archive hashes;
+`code/stage_external_candidates.py` consumes those contracts, stages the raw
+vectors through the October writer, and validates them on our own board.
+
+| candidate | board ID | our public score | Δ vs structural slot 1 | result |
+|---|---|---:|---:|---|
+| `drop_m5_all` | `7m1qVWr9` | 0.744668836 | +0.000045740 | clears public baseline; local OOF slightly regressive |
+| `B` | `TBtBEFBP` | 0.744692265 | +0.000069169 | qualified clean fallback |
+| `O1` | `YVgAtjSJ` | **0.744792747** | **+0.000169651** | **promoted to slot 2** |
+
+The table lists confirmed readings only.  These are manual operator
+transcriptions because this edition's anonymous API returns 404; platform API
+receipts are not committed, and the canonical artefact records that evidence
+basis explicitly.  `drop_m5` was submitted and scored, but its exact board ID
+and score transcription remains pending; the canonical board artifact records
+three confirmed readings and four submitted candidates.  That omission cannot
+change the O1/B result.
+
+`O1` clears slot 1 on the board, which is the primary gate, and retains a
+**0.000100482** board margin over `B`, above the registered **0.000050**
+transfer-haircut threshold for its public-feedback-selected weight.  Its frozen
+repeated-CV evidence over `B` is positive on proxy, Log Loss, AUC, and held-out
+date 3.  That comparison is like-for-like within the external report and is
+supporting evidence.  Normalized OOF deltas against slot 1 are diagnostics only:
+the external repeated random-fold protocol is not comparable with slot 1's
+leave-one-period-out protocol and is not an eligibility gate against slot 1.
+
+The external `drop_m5` recipe was also reproduced locally.  The raw prediction
+vector matches the pinned source within the strict `1e-12` vector tolerances
+(Pearson 1.000000000, MAD `1.67e-16`, maximum absolute difference
+`1.11e-15`), while OOF Log Loss differs by 3.3e-11 and AUC is identical.  This
+reproduction is scoped to `drop_m5`; it does not reproduce O1's blend.  O1 is
+supported by its hash-pinned source vector and report plus the confirmed board
+reading.  No duplicate submission is needed.
+
+The durable slot-2 decision policy is
+`outputs/external_slot2_policy_a8c5a35.json` (SHA-256
+`0a9b3745a0ef14fe78c63b9f9a10fa66bbdbc5a379afdf041735a25992e664b5`).  It binds
+the candidate order, the board submission order, the selection order
+(`O1, B, drop_m5, drop_m5_all`), the `0.000050` O1-over-B transfer cutoff, the
+decision function, and the two fallback tiers.  It was finalized *after* the
+board readings, so it discloses that no durable pre-reading receipt was
+committed (`registration.pre_reading_durable_receipt_committed: false`) instead
+of claiming advance registration.  Board readings, the reproduction report, and
+the gate report are updated through two-phase workflows — generate a candidate,
+inspect its payload digest, pin that digest, then regenerate the canonical
+artefact — and a failed or noncanonical reproduction run is redirected to a
+`.diagnostic` file rather than replacing committed evidence.
+
+Final private slots:
+
+1. `submission_r11_structural_alone.csv` (`D8NBR4Zw`, 0.744623096; the
+   original committed reading is `KRXU3enZ` with the same score)
+2. `submission_external_O1.csv` (`YVgAtjSJ`, 0.744792747)
+
+Clean fallback: `submission_external_B.csv` (`TBtBEFBP`, 0.744692265).
+Last-resort local fallback: `submission_blend_gpu_r3_poly3.csv`
+(0.737930402), retained only if no registered external candidate clears slot 1.
+
+The canonical external manifest is
+`outputs/external_candidates_izzytech254_a8c5a35.json` (SHA-256
+`90b2604f168940342ed4307bda4c41c296cf9a793a459007c6e90307502ff163`).
+The canonical board artifact is `outputs/board_readings_external_a8c5a35.json`
+(SHA-256
+`2df4b232aa2c7c97b76d4e4149e01a964994635b4fee8556f8f323a127526676`) and
+binds that manifest through `source_manifest` and `source_manifest_sha256`.
+The gate rejects noncanonical or differently bound artifacts;
+`outputs/ship_gate_external_slot2.json` records both canonical paths and
+digests, the durable policy digest, the two fallback tiers, the
+external-reported basis of the O1-versus-B evidence
+(`selected_candidate_reproduced_locally: false`), and the `drop_m5`-only scope
+of the local reproduction artifact.
+
+The batch is closed; no further modelling or ordinary submissions are
+justified.  Full record: `docs/EXTERNAL_BATCH_R12.md`,
+`docs/CLOSED_LEADS.md` §24, `RESEARCH.md` §9.
