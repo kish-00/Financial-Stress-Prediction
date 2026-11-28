@@ -81,12 +81,38 @@ by an unverified payload.
 * **Gate report** — `code/ship_gate.py` compares the freshly evaluated report
   with the *complete* committed report field by field and refuses to overwrite
   it unless `--external-force` records a deliberate, documented promotion.
+* **Durable policy** — `--external-policy-out` writes a *candidate* only; it
+  refuses the canonical path outright, so promoting a changed rule always
+  begins with editing `EV.SLOT2_POLICY_SHA256` in
+  `code/external_candidate_evidence.py`.  The gate then loads the committed
+  policy, verifies its pinned SHA-256 and every bound field, and refuses to
+  report a digest for an artefact it never authenticated.
 * **Manifest** — `code/stage_external_candidates.py --offline` installs the
   four vectors, the raw archive, and the manifest transactionally from pinned
   cache, then validates every installed hash inside the transaction.  A
   legitimate manifest-digest change is acknowledged with
   `--restage-board-binding`, which obliges the operator to regenerate the board
   artefact before the gate is run again.
+
+## Transcription sanity
+
+A board score is a number a human read off a screen, while the registered
+decision rules turn on differences of order `1e-4`.  The gate therefore
+reconciles every decision-relevant reading — the selected candidate, and `B`,
+which anchors the O1-over-B transfer haircut — against the
+repository-reported score the manifest already pins, and rejects a reading that
+has lost or gained a digit (`0.99`, `0.7`, `0.74469`).  A deliberately off
+reading for a candidate that is never selected is a legitimate selection-rule
+probe and is not second-guessed.  The bound is `1e-4`, against the `2.3-2.6e-6`
+disagreement the staging clip actually produces, so it cannot reject a
+legitimate reading.
+
+**What the transcriptions are.** The margin, the frozen CV comparison, and the
+eligibility decisions are external-reported evidence: they come from the pinned
+external report plus manual operator board readings, not from an independently
+reproduced local run.  The only local reproduction in this chain is scoped to
+`drop_m5`; it does not rebuild O1's blend, and
+`report["selected_candidate_reproduced_locally"]` is therefore `false`.
 
 ## Slot 1
 
@@ -192,10 +218,12 @@ against slot 1.
 **What the O1-versus-B evidence is.**  O1's advantage over `B` rests on two
 things: the pinned external report's frozen repeated-CV comparison (reported by
 that repository, not recomputed from its training artefacts) and the two board
-readings above.  It is *external-reported / frozen-CV* evidence, not an
-independently reproduced local result.  The only local reproduction in this
-chain is scoped to `drop_m5`; it does not rebuild O1's blend, and
-`report["selected_candidate_reproduced_locally"]` is therefore `false`.
+readings above, and those readings are manual operator transcriptions rather
+than authenticated platform receipts.  It is *external-reported / frozen-CV*
+evidence, not an independently reproduced local result.  The only local
+reproduction in this chain is scoped to `drop_m5`; it does not rebuild O1's
+blend, and `report["selected_candidate_reproduced_locally"]` is therefore
+`false`.
 
 The exact local `drop_m5` reproduction passed: its raw test vector has Pearson
 1.000000000, MAD `1.67e-16`, and maximum absolute difference `1.11e-15`

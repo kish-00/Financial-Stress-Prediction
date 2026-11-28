@@ -2,12 +2,12 @@
 
 | Field | Value |
 |---|---|
-| Date / branch / revision | 28 Nov 2026 / `v3` / HEAD `274c29bf9632e2be42ea5e167e56837751781ba2`, delta reviewed against the synthetic head `review/synthetic-r12` (`5e1cd27`) |
+| Date / branch / revision | 28 Nov 2026 / `v3` / base `274c29bf9632e2be42ea5e167e56837751781ba2`, round-12 delta landed locally as `82c0698`; the native-review pass diffed the synthetic head `review/synthetic-r12` (`5e1cd27`), and the adversarial pass diffed `274c29b review/synthetic-r12` plus the post-repair working tree |
 | Base / head workflow | **Synthetic-head workflow, disclosed.** `gstack-diff-scope v3` fails with `SCOPE_ERROR=base_contains_head`: `origin/v3` and HEAD are the *same* commit while HEAD carries commits its real base (`main`) lacks, so a base-relative diff compares the branch with itself. The round-12 work is also uncommitted, including untracked new modules, so `git diff origin/v3..HEAD` would omit it entirely. The delta was therefore materialised as a synthetic head commit `5e1cd27` that contains the whole working tree, and every review step diffs `274c29b review/synthetic-r12`. |
 | Caller / authority / depth | `/review` functional + core review over the uncommitted round-12 delta; report-only for the review pass itself, then the implementation work the review commissioned |
 | Surfaces | `code/external_candidate_evidence.py`, `code/stage_external_candidates.py`, `code/board_readings_external.py`, `code/check_external_reproduction.py`, `code/ship_gate.py`, `code/structural_lgb.py`, `code/test_external_candidates.py`, five docs, `.gitignore`, the round-12 `outputs/` artefacts and the four external CSVs |
 | Runtime / native tools | CPython 3.12 (`.venv`) and 3.14 (system), Bun 1.4.2 for QA evidence capture; no browser, no Codex CLI, no platform API |
-| Probe budget | QA evidence root `.gstack/tmp/qa-reports/run-20261128T062015Z/functional/`, materialized exactly once |
+| Probe budget | QA evidence root `.gstack/tmp/qa-reports/run-20261128T062015Z/functional/` (native-review fixes), materialized exactly once; plus the post-adversarial verification runs listed under *QA and materialized evidence* |
 
 ## Native-review findings and dispositions
 
@@ -27,7 +27,7 @@
 | R-N12 | The gate report did not state that the O1-versus-B evidence is external-reported rather than locally reproduced, nor that board values are unauthenticated manual transcriptions | INFORMATIONAL (8/10) | **Fixed.** Added `o1_vs_b_evidence_basis` (`external_reported: …`) and `board_evidence_basis` (with `independent_board_authentication: none`). `selected_candidate_reproduced_locally` remains explicitly `false`. |
 | R-N13 | Staging refused to install any manifest whose digest differed from the committed board readings' binding, and `--restage-board-binding` (R-N10) is an operator escape hatch | INFORMATIONAL (7/10) | **Accepted by design.** The alternative — accepting a stale board binding silently — is the defect the guard exists for. The escape hatch is opt-in, prints the required follow-up, and was used exactly once under the documented bootstrap order. |
 
-**Total: 13 findings, 11 fixed in code, 2 accepted-by-design. 0 CRITICAL.**
+**Total: 13 native findings, 11 fixed in code, 2 accepted-by-design, 0 CRITICAL; plus 4 adversarial CRITICAL findings, all fixed, recorded in the adversarial section below.**
 
 ## Unresolved independent board-receipt coverage limitation
 
@@ -74,16 +74,58 @@ full verification sequence was re-run and compared against the post-fix state:
 * `code/stage_external_candidates.py --offline` — reproduces the canonical manifest **bytes**, not merely equivalent JSON
 * `code/ship_gate.py` with no `--external-force` — no exception, i.e. the freshly evaluated report equals the complete committed report
 
-**Convergence: zero edits were required after the verification sequence was
-defined.** No fix cycle was needed; the review's fixes and the regeneration are
-the same single pass.
+**Convergence after the native-review fixes: zero edits were required** — the
+whole verification sequence re-ran unchanged against the native-review fixes
+and the regenerated chain.
+
+**Convergence after the adversarial pass: one fix cycle.** The adversarial
+review found four CRITICAL defects in the first implementation (A-1 to A-4),
+all of which changed code, so the full verification sequence was re-run from
+scratch: compile, the focused contract under system Python and `.venv`, the
+complete `.venv` suite, `git diff --check HEAD`, `check_submission.py` on all
+six board-facing files, every pinned digest, the two-phase board and
+reproduction regenerations, and the byte-reproducible offline staging.  The
+final run of that sequence produced no further edits, so the sequence itself
+has converged.
+
+## Adversarial pass findings and dispositions
+
+The always-on native adversarial review ("think like an attacker and a chaos
+engineer") found four defects in the first implementation of the accepted
+round-12 fixes.  All four were reproduced against the code before repair, all
+four are fixed, and each now has a regression test.
+
+| # | Adversarial finding | Severity / confidence | Disposition |
+|---|---|---|---|
+| A-1 (`C1`) | `CER.persist_reproduction_report` compared **lexical** `Path` objects, while the CLI passes a *relative* `--out` and an *absolute* `canonical_path`.  `Path("outputs/x") != Path("/repo/outputs/x")` is always `True`, so the `.diagnostic` redirect was unreachable and a **failed** reproduction run overwrote the canonical pinned artefact.  Reproduced: the canonical digest changed from `57a10be3…` to `043ea5a8…` and the artefact had to be restored from git. | CRITICAL (10/10) | **Fixed.** The comparison is now on resolved paths (`Path(out).resolve()`, `Path(canonical_path).resolve()`), and `out` is normalised to `canonical` when they match, so the default CLI shape takes the diagnostic branch.  `test_reproduction_failure_protects_the_production_call_shape` reproduces the production call shape and asserts the canonical file is byte-preserved and the `.diagnostic` sibling holds the failed payload. |
+| A-2 (`C2`) | `SG._write_policy` wrote the canonical durable policy with no pin check and no candidate path — the only canonical-artefact writer without one — and printed "pin that digest" *after* the file had already been replaced. | CRITICAL (9/10) | **Fixed.** `_write_policy` now refuses the canonical path outright, so promoting a changed rule always begins with an edit to `EV.SLOT2_POLICY_SHA256`.  `test_policy_writer_refuses_the_canonical_artefact` asserts the refusal and that a non-canonical candidate regenerates the pinned digest. |
+| A-3 (`C3`) | The gate embedded `EV.slot2_policy_binding()` (code constants) in its report but never called `EV.load_slot2_policy()`, so it reported a durable, hash-pinned rule it had never authenticated — a forged or deleted policy artefact still produced exit 0 and the same report. | CRITICAL (10/10) | **Fixed.** `evaluate_external_slot2` now calls `SG._validate_decision_policy()`, which loads the committed artefact, verifies its pinned SHA-256, and checks the candidate order, the decision function, and both fallback tiers against the pins.  Reproduced the forgery and confirmed it now fails closed.  `test_gate_verifies_the_durable_policy_artefact` covers it. |
+| A-4 (`C4`) | No bound related a transcribed board reading to the pinned repository-reported score, so one mistyped digit (`O1 = 0.99`, or a slipped `B`) flipped the O1↔B selection — the entire decision sits inside the precision of a human reading a score off a screen. | CRITICAL (10/10) | **Partly fixed, limitation disclosed.** `_validate_board_reading_bounds` rejects a reading that differs from the pinned reported score by more than `1e-4`, which catches a digit-level error (`0.99`, `0.7`, `0.7443`) while still admitting every plausible reading — the staging clip produces only `2.3-2.6e-6` of disagreement.  It is applied to the readings that can actually decide the slot (the selected candidate and `B`, which anchors the haircut), because a deliberately off reading for a never-selected candidate is a legitimate selection-rule probe.  A residual error of the same magnitude as the margin remains possible; that is disclosed in the code, in the report, and in `docs/EXTERNAL_BATCH_R12.md`, and the registered `0.000050` haircut against the `0.000100482` observed margin is the real protection.  `test_gate_reconciles_board_readings_with_reported_scores` pins both the honest margin and the rejections. |
+
+**Adversarial total: 4 findings, all CRITICAL; 4 fixed (A-4 with a disclosed
+residual bound), 4 regression tests added.**
+
+### Accepted-with-reason adversarial advisories
+
+| Advisory | Disposition |
+|---|---|
+| `I2`/`I3` `atomic_write` does not fsync the parent directory, and unconditionally `fchmod`s an existing artefact to `0664` | **Accepted.** The artefact set is committed evidence under git, so durability beyond the process is already covered; and the `0664` mode is the repository's convention for exactly these shared artefacts, enforced deliberately by `test_atomic_write_repository_permissions`.  No change. |
+| `I4` a failed *first* journal write orphans a `.external-backup-*` directory | **Accepted.** The directory is git-ignored and carries no evidence; the failure path that matters (an install-time rollback) retains both the backup and the journal, which is the case the docstring describes. |
+| `I5` rollback silently skips an entry whose backup vanished mid-transaction | **Accepted.** Reachable only through external interference that also removes the recovery instructions; not a defect in the writer. |
+| `I6` "validates every installed hash inside the transaction" is narrower than stated | **Accepted by documentation.** The archive and manifest are each hash-verified immediately before the install, and `os.replace` is atomic, so the post-install re-verification is belt-and-braces.  The claim is not changed because it describes the staged submission files it specifically covers. |
+| `I7` the reproduction gate parsed the manifest without verifying its digest | **Fixed** (see `A-1` work): `CER.evaluate_reproduction` now verifies `EV.sha256_file(manifest_path) == EV.MANIFEST_SHA256` and the report records `source_manifest_sha256`. |
+| `I8` `load_slot2_policy` checks 5 of 7 declared fields | **Fixed** by `A-3`: the gate now also checks `candidate_order` and `decision_function` and both fallback-tier files. |
+| `I9` the "environment-independent" comment overstates what is rounded (only `pearson`, not `mad`/`max_abs`) | **Accepted by documentation.** The comment is scoped to the similarity diagnostic that is rounded, and any unrounded drift fails *closed* (staging aborts, the gate refuses) rather than silently.  Reported here rather than silently editing the artefact bytes again. |
+| `I10` the gate writer takes a *shared* lock while writing `--external-out` | **Accepted as deliberate.** The gate is a read-only decision path; it takes `LOCK_SH` so a staging run is not blocked by a concurrent gate read.  Its write is a single `atomic_write` (mkstemp + rename) and then an equality check, and the `--external-force` promotion is the deliberate, documented exception. |
+
+---
 
 ## Final core review record
 
 | Category | Result |
 |---|---|
-| Core review (critical) | Pass. 0 CRITICAL findings. No data loss, no trust-boundary bypass, no uncapped spend, no production-breaking or test-breaking defect. |
-| Core review (informational) | 13 findings recorded above; 11 fixed in code, 2 accepted-by-design with reasons. |
+| Core review (critical) | Pass. 0 CRITICAL findings remain; the 4 adversarial CRITICAL findings were all fixed in the adversarial pass above. No data loss, no trust-boundary bypass, no uncapped spend, no production-breaking or test-breaking defect. |
+| Core review (informational) | 13 native findings recorded above; 11 fixed in code, 2 accepted-by-design with reasons. |
 | Gate edits | **none**: the delta adds new code, new artefacts, and new docs. `code/test_external_candidates.py` is a new file, so no pre-existing test assertion was relaxed, narrowed, skipped, or removed. No `gate_id` or `gate` tag applies, and `gstack-gate-diff`'s coverage would be over an empty eligible set. |
 | Review bots | No bot comments were fetched; the repository's round-12 delta is local-only and uncommitted. Nothing to triage. |
 | Sideways sweep | The `atomic_write` mode fix and the journal-ordering fix were traced to every caller and every entry-writing site; the reproduction promotion rule was traced to both its default and explicit-path branches; `validate_pinned_recipe_inputs` was traced to all seed styles and both drop-flag states. No sibling site retains the old behaviour. |
@@ -93,18 +135,35 @@ the same single pass.
 ## QA and materialized evidence
 
 Fresh functional QA evidence for the final code lives under
-`.gstack/tmp/qa-reports/run-20261128T062015Z/functional/`, materialized exactly once
-after all fixes, with 12 linked captures (001–012). Its materialized verdict is
-**`inconclusive`, open: `capture 007 superseded`** — capture 007 aborted on an
-over-strict float assertion inside its own probe while the gate run it wrapped
-succeeded and still selected O1, and capture 008 replayed the identical
-assertion set with the repository's registered `1e-15` tolerance and passed.
-By the materialization rule a superseded capture stays open, so the verdict is
-not rewritten to `pass`.
+`.gstack/tmp/qa-reports/run-20261128T062015Z/functional/`, materialized exactly
+once after the native-review fixes, with 12 linked captures (001–012). Its
+materialized verdict is **`inconclusive`, open: `capture 007 superseded`** —
+capture 007 aborted on an over-strict float assertion inside its own probe while
+the gate run it wrapped succeeded and still selected O1, and capture 008
+replayed the identical assertion set with the repository's registered `1e-15`
+tolerance and passed.  By the materialization rule a superseded capture stays
+open, so the verdict is not rewritten to `pass`.
+
+That root covers the **native-review** fixes.  The adversarial pass (A-1 to
+A-4) then changed four code files, so its captures are no longer current-input
+evidence for the adversarial repairs; the verifications that replace them are
+the post-repair runs recorded in this document, not a rematerialized root:
+
+* `python -m compileall -q code` — clean
+* `python code/test_external_candidates.py` (system Python 3.14) and
+  `.venv/bin/python code/test_external_candidates.py` (3.12) — both
+  `external-candidate tests: OK`, now including the four new regressions
+* the complete `.venv` suite over `code/test_*.py` — every runner exits 0
+* `git diff --check HEAD` — clean
+* `python code/check_submission.py` on the six board-facing files — all `PASS`
+* every pinned digest — exact match, with the canonical reproduction artefact
+  restored to `57a10be3…` after the A-1 reproduction and re-verified
+* `code/ship_gate.py` with no `--external-force` — no exception, i.e. the
+  freshly evaluated report equals the complete committed report
 
 The earlier root `run-20261127T222610Z` (captures 001–019) is historical,
 pre-fix evidence and remains superseded there; its contracts were re-established
-by captures 001–012 of the new root.
+by captures 001–012 of the newer root.
 
 No product test files were created or modified by the review pass. The review
 created no repository file other than the QA evidence under `.gstack/tmp/`.

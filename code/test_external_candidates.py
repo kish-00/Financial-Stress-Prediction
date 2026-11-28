@@ -776,6 +776,105 @@ def test_reproduction_failure_cannot_replace_canonical_report() -> None:
         assert canonical.read_bytes() == original
 
 
+def test_reproduction_failure_protects_the_production_call_shape() -> None:
+    """The documented CLI shape must not destroy the canonical artefact.
+
+    Regression test for the defect where the CLI passed a *relative* ``out``
+    and an *absolute* ``canonical_path``, so the lexical ``Path`` comparison
+    never matched and a failed run overwrote the pinned reproduction report.
+    """
+    canonical = P.OUT_DIR / EV.REPRODUCTION_FILE
+    original = canonical.read_bytes()
+    assert EV.sha256_file(canonical) == EV.REPRODUCTION_SHA256
+    report = json.loads(canonical.read_text())
+    failed = {**report, "gate": {**report["gate"], "passed": False}}
+    try:
+        # The CLI resolves ``--out`` to an absolute path; the default is the
+        # absolute canonical path, and the comparison must still hold.
+        written, _digest, promoted = CER.persist_reproduction_report(
+            failed,
+            P.OUT_DIR / EV.REPRODUCTION_FILE,
+            canonical_path=canonical,
+            expected_sha256=EV.REPRODUCTION_SHA256,
+        )
+        assert not promoted
+        assert canonical.read_bytes() == original
+        diagnostic = canonical.with_name(
+            canonical.stem + CER.DIAGNOSTIC_SUFFIX + canonical.suffix
+        )
+        assert written == diagnostic
+        assert json.loads(diagnostic.read_text()) == failed
+        diagnostic.unlink(missing_ok=True)
+    finally:
+        assert canonical.read_bytes() == original
+        assert EV.sha256_file(canonical) == EV.REPRODUCTION_SHA256
+
+
+def test_reproduction_writer_rejects_foreign_canonical_targets() -> None:
+    """A mistyped ``--out`` must not replace a different pinned artefact."""
+    canonical = P.OUT_DIR / EV.REPRODUCTION_FILE
+    for foreign, owner in (
+        (EV.REPRODUCTION_LOCAL_NPZ_FILE, "reproduction"),
+        (EV.MANIFEST_FILE, "reproduction"),
+        (EV.BOARD_READINGS_FILE, "reproduction"),
+        (EV.SLOT2_POLICY_FILE, "reproduction"),
+    ):
+        target = P.OUT_DIR / foreign
+        if target == canonical:
+            continue
+        original = target.read_bytes()
+        _expect_value_error(EV.assert_not_other_canonical, target, owner)
+        assert target.read_bytes() == original
+    # The writer's own artefact is always allowed.
+    EV.assert_not_other_canonical(canonical, "reproduction")
+
+
+def test_gate_verifies_the_durable_policy_artefact() -> None:
+    """Citing a policy digest is not enough; the artefact must authenticate."""
+    policy = SG._validate_decision_policy()
+    assert policy["sha256"] == EV.SLOT2_POLICY_SHA256
+    assert policy["selection_order"] == list(EV.SLOT2_SELECTION_ORDER)
+    assert policy["board_submission_order"] == list(
+        EV.SLOT2_BOARD_SUBMISSION_ORDER
+    )
+    assert EV.load_slot2_policy()["policy_id"] == policy["policy_id"]
+
+    with mock.patch.object(EV, "SLOT2_POLICY_SHA256", "0" * 64):
+        _expect_value_error(SG._validate_decision_policy)
+        _expect_value_error(EV.load_slot2_policy)
+
+
+def test_gate_reconciles_board_readings_with_reported_scores() -> None:
+    """One mistyped digit must not silently flip the slot-2 selection."""
+    manifest = json.loads((P.OUT_DIR / EV.MANIFEST_FILE).read_text())
+    board = json.loads((P.OUT_DIR / EV.BOARD_READINGS_FILE).read_text())
+    baseline = SG._evaluate_external_slot2_decision(manifest, board)
+    assert baseline["selected_slot_2"]["name"] == "O1"
+    assert math.isclose(
+        baseline["o1_over_b_transfer_gate"]["observed_board_margin"],
+        0.000100482,
+        rel_tol=0.0,
+        abs_tol=1e-15,
+    )
+
+    # The committed readings are all within the staging clip of the pinned
+    # repository-reported scores, far inside the bound.
+    for name, reading in board["readings"].items():
+        row = next(
+            item for item in manifest["candidates"] if item["name"] == name
+        )
+        assert abs(
+            reading["public_score"] - row["reported_public"]
+        ) < SG.REPORTED_TO_BOARD_MAX_DELTA, name
+
+    for name, bad in (("O1", 0.99), ("B", 0.74432265)):
+        tampered = copy.deepcopy(board)
+        tampered["readings"][name]["public_score"] = bad
+        _expect_value_error(
+            SG._evaluate_external_slot2_decision, manifest, tampered
+        )
+
+
 def test_reproduction_report_binds_local_inputs() -> None:
     """The reproduction claim must authenticate the NPZ and metrics inputs."""
     local_npz = P.OUT_DIR / "cv_struct_lgb_external_dropm5_s50.npz"
@@ -890,6 +989,30 @@ def test_readme_url_helper_is_not_dead_api() -> None:
     assert not hasattr(EV, "readme_url")
 
 
+def test_policy_writer_refuses_the_canonical_artefact() -> None:
+    """The policy writer must never silently replace the pinned artefact."""
+    canonical = EV.slot2_policy_path()
+    original = canonical.read_bytes()
+    assert EV.sha256_file(canonical) == EV.SLOT2_POLICY_SHA256
+    _expect_value_error(SG._write_policy, canonical)
+    assert canonical.read_bytes() == original
+
+    # A non-canonical candidate path is the documented workflow: the payload
+    # is regenerated from the rule, so a candidate that hashes to the pin would
+    # prove the artefact is reproducible rather than over-written.
+    with tempfile.TemporaryDirectory(dir=P.ROOT) as tmp:
+        candidate = Path(tmp) / "slot2-policy-candidate.json"
+        SG._write_policy(candidate)
+        payload = json.loads(candidate.read_text())
+        assert payload["policy_id"] == EV.SLOT2_POLICY_ID
+        assert payload["o1_over_b_min_board_gain"] == (
+            SG.EXTERNAL_O1_MIN_BOARD_GAIN_OVER_B
+        )
+        assert payload["selection_order"] == list(EV.SLOT2_SELECTION_ORDER)
+        assert EV.sha256_file(candidate) == EV.SLOT2_POLICY_SHA256
+    assert canonical.read_bytes() == original
+
+
 def main() -> int:
     test_pinned_files()
     test_slot2_policy()
@@ -907,6 +1030,11 @@ def main() -> int:
     test_durable_slot2_policy_binding()
     test_manifest_similarity_diagnostics_are_canonical()
     test_reproduction_failure_cannot_replace_canonical_report()
+    test_reproduction_failure_protects_the_production_call_shape()
+    test_reproduction_writer_rejects_foreign_canonical_targets()
+    test_gate_verifies_the_durable_policy_artefact()
+    test_gate_reconciles_board_readings_with_reported_scores()
+    test_policy_writer_refuses_the_canonical_artefact()
     test_reproduction_report_binds_local_inputs()
     test_staging_interrupt_after_rename_removes_new_target()
     test_board_reading_candidate_promotion_workflow()

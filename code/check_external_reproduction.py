@@ -83,25 +83,30 @@ def persist_reproduction_report(
     Promotion requires both a passing gate and an exact payload digest equal to
     the pinned canonical digest.  Anything else - a failed gate, or a passing
     gate whose payload differs - is a diagnostic run: when the requested output
-    path *is* the canonical path, the run is redirected to a sibling diagnostic
-    file so the committed artefact is preserved; when the caller asked for an
-    explicit non-canonical path, that path is used as given.
+    path *resolves to* the canonical path, the run is redirected to a sibling
+    diagnostic file so the committed artefact is preserved; when the caller
+    asked for an explicit non-canonical path, that path is used as given.
+
+    The comparison is on **resolved** paths, never on lexical ``Path`` objects,
+    so a relative ``outputs/...`` request still recognises the canonical
+    artefact it names.
 
     Returns ``(written_path, digest, promoted)``.
     """
-    out = Path(out)
-    canonical = Path(canonical_path) if canonical_path is not None else out
+    out = Path(out).resolve()
+    if canonical_path is None:
+        canonical = out
+    else:
+        canonical = Path(canonical_path).resolve()
     payload = (json.dumps(report, indent=2) + "\n").encode()
     digest = hashlib.sha256(payload).hexdigest()
     promotable = bool(_gate_passed(report) and digest == expected_sha256)
 
     if promotable:
         EV.atomic_write(canonical, payload)
-        if out != canonical:
-            EV.atomic_write(out, payload)
         return canonical, digest, True
 
-    target = out if out != canonical else _diagnostic_path(out)
+    target = _diagnostic_path(canonical) if out == canonical else out
     EV.atomic_write(target, payload)
     return target, digest, False
 
@@ -165,6 +170,12 @@ def evaluate_reproduction(
     source = manifest.get("source")
     if not isinstance(source, dict):
         raise ValueError("external manifest is missing source provenance")
+    manifest_sha = EV.sha256_file(manifest_path)
+    if manifest_sha != EV.MANIFEST_SHA256:
+        raise ValueError(
+            "external manifest SHA-256 does not match the independently pinned "
+            f"value; expected {EV.MANIFEST_SHA256}, got {manifest_sha}"
+        )
     if source.get("repository") != EV.REPOSITORY:
         raise ValueError("external manifest source repository is not pinned")
     if source.get("commit") != EV.COMMIT:
@@ -311,6 +322,12 @@ def evaluate_reproduction(
         "local_tag": local_metrics["tag"],
         "candidate": candidate,
         "reproduction_scope": REPRODUCTION_SCOPE,
+        "source_manifest": (
+            str(manifest_path.relative_to(P.ROOT))
+            if manifest_path.is_relative_to(P.ROOT)
+            else str(manifest_path)
+        ),
+        "source_manifest_sha256": manifest_sha,
         "source_commit": manifest["source"]["commit"],
         "source_file": EV.SOURCE_FILES[candidate],
         "source_sha256": EV.SOURCE_SHA256[candidate],
@@ -354,7 +371,7 @@ def main() -> int:
                     default=DEFAULT_METRIC_TOLERANCE)
     ap.add_argument(
         "--out",
-        default=f"outputs/reproduction_{LOCAL_TAG}.json",
+        default=str(P.OUT_DIR / f"reproduction_{LOCAL_TAG}.json"),
         help="write the report here; the default path is the canonical "
              "artefact, which is replaced only by a passing report whose "
              "payload digest equals the pinned digest",
@@ -369,8 +386,10 @@ def main() -> int:
         metric_tolerance=args.metric_tolerance,
     )
 
-    out = Path(args.out)
+    out = Path(args.out).resolve()
     canonical_path = P.OUT_DIR / f"reproduction_{args.local_tag}.json"
+    if out != canonical_path:
+        EV.assert_not_other_canonical(out, "reproduction")
     written, digest, promoted = persist_reproduction_report(
         report,
         out,

@@ -78,6 +78,16 @@ DEFAULT_FRESH_SEEDS = [
 # external candidate clears it, the known-good calibrated incumbent remains
 # the only board-confirmed fallback.
 EXTERNAL_O1_MIN_BOARD_GAIN_OVER_B = 0.000050
+# A manual operator transcription of a board score is only trustworthy if it is
+# reconcilable with the pinned repository-reported score.  The staging clip
+# moves 201-217 tail rows and the observed disagreement is 2.3-2.6e-6, so a
+# legitimate reading sits within ~1e-5 of the pinned reported score, while a
+# transcription that has dropped or gained a digit differs by >= 1e-4.  The
+# bound is set at 1e-4: it cannot reject a legitimate reading (including the
+# selection-rule probes the contract tests exercise), but it catches the
+# digit-level error class that the 0.000050 transfer haircut would otherwise
+# absorb silently.
+REPORTED_TO_BOARD_MAX_DELTA = 1e-04
 EXTERNAL_FALLBACK_FILE = "submission_blend_gpu_r3_poly3.csv"
 EXTERNAL_FALLBACK_PUBLIC_SCORE = 0.737930402
 EXTERNAL_FALLBACK_SHA256 = (
@@ -719,6 +729,96 @@ def _validate_external_evidence(candidate: dict) -> None:
     EV.assert_values_match(name, candidate, expected)
 
 
+def _validate_decision_policy() -> dict:
+    """Bind the durable policy the gate cites, not just its digest constant.
+
+    `EV.slot2_policy_binding()` is only a set of code constants, so the gate
+    must also load the committed artefact and verify its pinned SHA-256 and
+    declared fields.  Without this the report would assert a durable rule that
+    was never authenticated on disk.
+    """
+    policy = EV.load_slot2_policy()
+    binding = EV.slot2_policy_binding()
+    if policy.get("policy_id") != binding["policy_id"]:
+        raise ValueError("durable slot-2 policy ID does not match the pin")
+    if list(policy.get("candidate_order", ())) != list(EV.CANDIDATE_NAMES):
+        raise ValueError("durable slot-2 policy candidate order is not pinned")
+    if policy.get("decision_function") != SLOT2_DECISION_FUNCTION:
+        raise ValueError("durable slot-2 policy names another decision function")
+    tiers = policy.get("fallback_tiers")
+    if not isinstance(tiers, dict) or set(tiers) != {
+        "clean_external_fallback", "last_resort_local_fallback"
+    }:
+        raise ValueError("durable slot-2 policy does not bind both fallback tiers")
+    if tiers["clean_external_fallback"].get("file") != EV.STAGED_FILES["B"]:
+        raise ValueError(
+            "durable slot-2 policy clean external fallback is not B's staged file"
+        )
+    if tiers["last_resort_local_fallback"].get("file") != EXTERNAL_FALLBACK_FILE:
+        raise ValueError(
+            "durable slot-2 policy last-resort local fallback is not the pinned "
+            "known-good file"
+        )
+    return {
+        "policy_id": binding["policy_id"],
+        "file": binding["file"],
+        "sha256": binding["sha256"],
+        "selection_order": binding["selection_order"],
+        "board_submission_order": binding["board_submission_order"],
+        "o1_over_b_min_board_gain": binding["o1_over_b_min_board_gain"],
+    }
+
+
+def _validate_board_reading_bounds(
+    by_name: dict, readings: dict, selected: dict | None
+) -> None:
+    """Reject a gross mistranscription of a *decision-relevant* board reading.
+
+    A board score is a number a human read off a screen.  The registered
+    decision rules - clearing slot 1, and the O1-over-B transfer haircut - turn
+    on differences of order 1e-4, which is the same scale as a hand
+    transcription, so a reading that has lost or gained an entire digit must be
+    rejected rather than absorbed.
+
+    The check covers the readings that can actually decide the slot: the
+    selected candidate, and ``B``, which anchors the O1-over-B transfer
+    haircut.  A deliberately off reading for a candidate that is never selected
+    is a legitimate selection-rule probe and is left alone; the report still
+    records every reading verbatim.
+
+    The bound is deliberately **loose**: it catches the digit-level error class
+    (>= 1e-4, where a legitimate reading differs from the pinned
+    repository-reported score by only the staging clip, 2.3-2.6e-6).  It limits,
+    and does not remove, the transcription risk - an error of the same magnitude
+    as the decision margin remains possible, which is why the registered
+    0.000050 haircut against the 0.000100482 observed margin is recorded
+    explicitly in the report.
+    """
+    names: set[str] = {"B"}
+    if selected is not None:
+        names.add(selected["name"])
+    for name in sorted(names):
+        candidate = by_name.get(name)
+        reading = readings.get(name)
+        if not isinstance(candidate, dict) or not isinstance(reading, dict):
+            continue
+        reported = candidate.get("reported_public")
+        if reported is None:
+            continue
+        bound = _finite_float(
+            reading.get("public_score"), f"{name} board public score"
+        )
+        if abs(bound - _finite_float(reported, f"{name} reported score")) > (
+            REPORTED_TO_BOARD_MAX_DELTA
+        ):
+            raise ValueError(
+                f"{name}: board reading {bound:.9f} is more than "
+                f"{REPORTED_TO_BOARD_MAX_DELTA:.9f} from the pinned "
+                f"repository-reported score {reported:.9f}; a transcription "
+                "this far off cannot be reconciled with the staging clip"
+            )
+
+
 def _local_evidence_ok(candidate: dict) -> bool:
     """O1's board-selected weight must be strictly positive on every metric."""
     evidence = candidate.get("local_evidence_vs_B")
@@ -893,6 +993,11 @@ def _evaluate_external_slot2_decision(manifest: dict, board: dict) -> dict:
                 )
             break
 
+    # A reading that actually decides the slot must be reconcilable with the
+    # pinned repository-reported score; a deliberately off reading for a
+    # candidate that is never selected is a legitimate selection-rule probe and
+    # is not second-guessed here.
+    _validate_board_reading_bounds(by_name, readings, selected)
     submission_validation = _validate_selected_submissions(selected)
     b_reading = readings.get("B") if "B" in by_name else None
     fallback_tiers = {
@@ -1005,6 +1110,7 @@ def evaluate_external_slot2(
     _validate_manifest_binding(manifest, board, manifest_path)
     _validate_board_binding(board, board_path)
     reproduction = _validate_reproduction_binding()
+    _validate_decision_policy()
     report = _evaluate_external_slot2_decision(manifest, board)
     selected = report.get("selected_slot_2")
     selected_name = selected["name"] if selected is not None else None
@@ -1183,16 +1289,34 @@ def _load_pool(tags: list[str], extra_dirs: list[str] | None,
 
 
 def _write_policy(policy_path: Path) -> int:
+    """Generate the durable slot-2 policy into an inspectable candidate file.
+
+    The canonical policy is pinned evidence like any other artefact, so this
+    writer is *never* allowed to replace it silently: the caller must write to
+    a non-canonical path, inspect the digest, update ``EV.SLOT2_POLICY_SHA256``,
+    and only then promote it.  Promoting a changed payload therefore always
+    begins with a code edit that changes the pin, so a stale pin can never
+    silently accept a different durable rule.
+    """
     EV.load_readme()
     payload = (json.dumps(slot2_policy_payload(), indent=2) + "\n").encode()
-    EV.atomic_write(Path(policy_path), payload)
-    digest = EV.sha256_file(Path(policy_path))
-    print(f"wrote {policy_path}")
+    target = Path(policy_path).resolve()
+    if target == EV.slot2_policy_path():
+        raise ValueError(
+            f"{target} is the pinned canonical slot-2 policy; write a "
+            "non-canonical candidate instead, then update "
+            "EV.SLOT2_POLICY_SHA256 in code/external_candidate_evidence.py "
+            "before promoting it"
+        )
+    EV.atomic_write(target, payload)
+    digest = EV.sha256_file(target)
+    print(f"wrote {target}")
     print(f"policy sha256: {digest}")
     print(
-        "pin that digest as EV.SLOT2_POLICY_SHA256 in "
-        "code/external_candidate_evidence.py before the manifest, board, "
-        "reproduction, and gate artefacts are regenerated"
+        "inspect this candidate, then pin that digest as "
+        "EV.SLOT2_POLICY_SHA256 in code/external_candidate_evidence.py and "
+        "promote the payload before regenerating the manifest, board, "
+        "reproduction, and gate artefacts"
     )
     return 0
 

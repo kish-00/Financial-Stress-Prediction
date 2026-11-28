@@ -386,6 +386,46 @@ def values_for_candidate(name: str, report: dict) -> dict:
     raise KeyError(f"unknown external candidate {name!r}")
 
 
+def canonical_artifact_paths() -> dict[str, Path]:
+    """Every committed evidence file whose bytes are independently pinned."""
+    return {
+        "manifest": REPO_ROOT / "outputs" / MANIFEST_FILE,
+        "slot2_policy": REPO_ROOT / "outputs" / SLOT2_POLICY_FILE,
+        "board_readings": REPO_ROOT / "outputs" / BOARD_READINGS_FILE,
+        "raw_archive": REPO_ROOT / "outputs" / RAW_ARCHIVE_FILE,
+        "reproduction": REPO_ROOT / "outputs" / REPRODUCTION_FILE,
+        "reproduction_local_npz": (
+            REPO_ROOT / "outputs" / REPRODUCTION_LOCAL_NPZ_FILE
+        ),
+        "reproduction_local_metrics": (
+            REPO_ROOT / "outputs" / REPRODUCTION_LOCAL_METRICS_FILE
+        ),
+        "current_metrics": REPO_ROOT / "outputs" / CURRENT_METRICS_FILE,
+        "current_board_readings": (
+            REPO_ROOT / "outputs" / CURRENT_BOARD_READINGS_FILE
+        ),
+    }
+
+
+def assert_not_other_canonical(target: Path, owner: str) -> None:
+    """Reject a write aimed at a *different* piece of pinned evidence.
+
+    Each writer legitimately replaces exactly one named artefact.  This guard
+    stops a mistyped or careless ``--out`` from silently replacing another
+    artefact whose bytes are independently pinned: the pins would fail closed,
+    but only after the evidence had already been destroyed.  ``owner`` names the
+    artefact this writer is allowed to replace.
+    """
+    target = Path(target).resolve()
+    for label, canonical in canonical_artifact_paths().items():
+        if label == owner or target != canonical:
+            continue
+        raise ValueError(
+            f"{target} is the pinned {label} artefact, which this writer does "
+            f"not own; refusing to replace it (this writer owns {owner})"
+        )
+
+
 def slot2_policy_path() -> Path:
     """The committed, hash-pinned durable slot-2 decision-policy artefact."""
     return REPO_ROOT / "outputs" / SLOT2_POLICY_FILE
