@@ -1,0 +1,370 @@
+{
+  "round": 13,
+  "protocol": {
+    "source": "external repository's frozen repeated CV",
+    "folds": "5-fold x 3 seeds (42/2026/7)",
+    "baseline_candidate": "B",
+    "baseline_oof_proxy": 0.740863078,
+    "baseline_public_score": 0.744694601,
+    "oof_metric": "0.6*(1-LogLoss/0.595)+0.4*AUC"
+  },
+  "rows": [
+    {
+      "candidate": "E1",
+      "family": "model_blend",
+      "oof_delta_vs_B": -4.519820671844421e-06,
+      "board_score": 0.744693992,
+      "board_delta_vs_B": -6.089999999847606e-07,
+      "transfer_ratio": 0.13473985899007881,
+      "verdict": "no_positive_oof_gain",
+      "source_token": "`0.744693992`"
+    },
+    {
+      "candidate": "E2",
+      "family": "model_blend",
+      "oof_delta_vs_B": -4.3287626037780136e-05,
+      "board_score": 0.744678116,
+      "board_delta_vs_B": -1.6484999999955008e-05,
+      "transfer_ratio": 0.38082476469297244,
+      "verdict": "no_positive_oof_gain",
+      "source_token": "`0.744678116`"
+    },
+    {
+      "candidate": "E3",
+      "family": "model_blend",
+      "oof_delta_vs_B": -7.45697397465106e-05,
+      "board_score": 0.744675143,
+      "board_delta_vs_B": -1.945799999991671e-05,
+      "transfer_ratio": 0.2609369439408191,
+      "verdict": "no_positive_oof_gain",
+      "source_token": "`0.744675143`"
+    },
+    {
+      "candidate": "F1",
+      "family": "clip_control",
+      "oof_delta_vs_B": 1.7684062923351007e-05,
+      "board_score": 0.744692858,
+      "board_delta_vs_B": -1.7429999999984958e-06,
+      "transfer_ratio": -0.09856332266817162,
+      "verdict": "does_not_transfer",
+      "source_token": "`0.744692858`"
+    },
+    {
+      "candidate": "F2",
+      "family": "regularized_logistic_calibration",
+      "oof_delta_vs_B": 1.2031395394518363e-05,
+      "board_score": 0.744702799,
+      "board_delta_vs_B": 8.198000000070316e-06,
+      "transfer_ratio": 0.6813839734504458,
+      "verdict": "transfers",
+      "source_token": "`0.744702799`"
+    },
+    {
+      "candidate": "F3",
+      "family": "regularized_logistic_calibration",
+      "oof_delta_vs_B": 1.351863732279579e-05,
+      "board_score": 0.744704184,
+      "board_delta_vs_B": 9.583000000090713e-06,
+      "transfer_ratio": 0.7088732222981815,
+      "verdict": "transfers",
+      "source_token": "`0.744704184`"
+    },
+    {
+      "candidate": "G1",
+      "family": "regularized_logistic_calibration",
+      "oof_delta_vs_B": 2.5825809450874537e-05,
+      "board_score": 0.744711831,
+      "board_delta_vs_B": 1.723000000009023e-05,
+      "transfer_ratio": 0.6671620509268015,
+      "verdict": "transfers",
+      "source_token": "`0.744711831`"
+    },
+    {
+      "candidate": "H1",
+      "family": "regularized_logistic_calibration",
+      "oof_delta_vs_B": 5.827398042657084e-05,
+      "board_score": 0.74472404,
+      "board_delta_vs_B": 2.9439000000075488e-05,
+      "transfer_ratio": 0.5051825837977658,
+      "verdict": "transfers",
+      "source_token": "`0.744724040`"
+    },
+    {
+      "candidate": "I1",
+      "family": "regularized_logistic_calibration",
+      "oof_delta_vs_B": 8.61065858611676e-05,
+      "board_score": 0.744733669,
+      "board_delta_vs_B": 3.906800000008648e-05,
+      "transfer_ratio": 0.4537167466269893,
+      "verdict": "transfers",
+      "source_token": "`0.744733669`"
+    },
+    {
+      "candidate": "K2",
+      "family": "moderate_logistic_interaction",
+      "oof_delta_vs_B": 0.00015665359437777582,
+      "board_score": 0.744780206,
+      "board_delta_vs_B": 8.560499999998861e-05,
+      "transfer_ratio": 0.546460490357783,
+      "verdict": "transfers",
+      "source_token": "| K2 | 0.744780206 |"
+    },
+    {
+      "candidate": "L1",
+      "family": "moderate_logistic_interaction",
+      "oof_delta_vs_B": 0.00015920091498189404,
+      "board_score": 0.744777292,
+      "board_delta_vs_B": 8.26910000000236e-05,
+      "transfer_ratio": 0.5194128438861553,
+      "verdict": "transfers",
+      "source_token": "| L1 | 0.744777292 |"
+    },
+    {
+      "candidate": "L2",
+      "family": "moderate_logistic_interaction",
+      "oof_delta_vs_B": 0.0001609841280918456,
+      "board_score": 0.744778268,
+      "board_delta_vs_B": 8.3667000000065e-05,
+      "transfer_ratio": 0.5197220433577826,
+      "verdict": "transfers",
+      "source_token": "| L2 | 0.744778268 |"
+    },
+    {
+      "candidate": "M1",
+      "family": "high_weight_expanded_interaction",
+      "oof_delta_vs_B": 0.00028308921089681416,
+      "board_score": 0.744707523,
+      "board_delta_vs_B": 1.2922000000026301e-05,
+      "transfer_ratio": 0.04564638814418245,
+      "verdict": "does_not_transfer_at_family_level",
+      "source_token": "| M1 | 0.744707523 |"
+    },
+    {
+      "candidate": "M2",
+      "family": "high_weight_expanded_interaction",
+      "oof_delta_vs_B": 0.00031654240429512814,
+      "board_score": 0.744659467,
+      "board_delta_vs_B": -3.513399999999223e-05,
+      "transfer_ratio": -0.11099302817967814,
+      "verdict": "does_not_transfer",
+      "source_token": "| M2 | 0.744659467 |"
+    },
+    {
+      "candidate": "M3",
+      "family": "high_weight_expanded_interaction",
+      "oof_delta_vs_B": 0.00034138395306781977,
+      "board_score": 0.744548276,
+      "board_delta_vs_B": -0.0001463250000000027,
+      "transfer_ratio": -0.42862295865129196,
+      "verdict": "does_not_transfer",
+      "source_token": "| M3 | 0.744548276 |"
+    },
+    {
+      "candidate": "N1",
+      "family": "moderate_logistic_interaction",
+      "oof_delta_vs_B": 0.00017402232159968722,
+      "board_score": 0.744782951,
+      "board_delta_vs_B": 8.835000000007032e-05,
+      "transfer_ratio": 0.5076934912022752,
+      "verdict": "transfers",
+      "source_token": "| N1 | 0.744782951 |"
+    },
+    {
+      "candidate": "N2",
+      "family": "moderate_logistic_interaction",
+      "oof_delta_vs_B": 0.00019079128247379007,
+      "board_score": 0.744792129,
+      "board_delta_vs_B": 9.752800000006889e-05,
+      "transfer_ratio": 0.5111763951451335,
+      "verdict": "transfers",
+      "source_token": "| N2 | 0.744792129 |"
+    },
+    {
+      "candidate": "O1",
+      "family": "moderate_logistic_interaction",
+      "oof_delta_vs_B": 0.00022158262852611799,
+      "board_score": 0.74479532,
+      "board_delta_vs_B": 0.00010071900000008238,
+      "transfer_ratio": 0.45454375494155946,
+      "verdict": "transfers",
+      "source_token": "`0.744795320`"
+    },
+    {
+      "candidate": "C",
+      "family": "v8_structural_blend",
+      "oof_delta_vs_B": 0.000518241,
+      "board_score": 0.744365653,
+      "board_delta_vs_B": -0.00032894799999994007,
+      "transfer_ratio": -0.6347394358993983,
+      "verdict": "does_not_transfer",
+      "source_token": "| C | 0.744365653 |"
+    },
+    {
+      "candidate": "D",
+      "family": "v8_structural_blend",
+      "oof_delta_vs_B": 0.000620754,
+      "board_score": 0.744325022,
+      "board_delta_vs_B": -0.00036957900000000876,
+      "transfer_ratio": -0.5953711131946129,
+      "verdict": "does_not_transfer",
+      "source_token": "| D | 0.744325022 |"
+    },
+    {
+      "candidate": "A",
+      "family": "rank_isotonic",
+      "oof_delta_vs_B": 0.00038331,
+      "board_score": 0.743551,
+      "board_delta_vs_B": -0.001143600999999994,
+      "transfer_ratio": -2.9834885601732126,
+      "verdict": "does_not_transfer",
+      "source_token": "but scored `0.743551` vs B `0.744695`"
+    }
+  ],
+  "families": [
+    {
+      "family": "clip_control",
+      "members": [
+        "F1"
+      ],
+      "measured_transfer_ratio_min": -0.09856332266817162,
+      "measured_transfer_ratio_median": -0.09856332266817162,
+      "measured_transfer_ratio_max": -0.09856332266817162,
+      "verdict": "does_not_transfer"
+    },
+    {
+      "family": "high_weight_expanded_interaction",
+      "members": [
+        "M1",
+        "M2",
+        "M3"
+      ],
+      "measured_transfer_ratio_min": -0.42862295865129196,
+      "measured_transfer_ratio_median": -0.11099302817967814,
+      "measured_transfer_ratio_max": 0.04564638814418245,
+      "verdict": "does_not_transfer"
+    },
+    {
+      "family": "model_blend",
+      "members": [
+        "E1",
+        "E2",
+        "E3"
+      ],
+      "measured_transfer_ratio_min": null,
+      "measured_transfer_ratio_median": null,
+      "measured_transfer_ratio_max": null,
+      "verdict": "no_positive_oof_gain"
+    },
+    {
+      "family": "moderate_logistic_interaction",
+      "members": [
+        "K2",
+        "L1",
+        "L2",
+        "N1",
+        "N2",
+        "O1"
+      ],
+      "measured_transfer_ratio_min": 0.45454375494155946,
+      "measured_transfer_ratio_median": 0.5152946195156444,
+      "measured_transfer_ratio_max": 0.546460490357783,
+      "verdict": "transfers_at_low_or_moderate_dose"
+    },
+    {
+      "family": "rank_isotonic",
+      "members": [
+        "A"
+      ],
+      "measured_transfer_ratio_min": -2.9834885601732126,
+      "measured_transfer_ratio_median": -2.9834885601732126,
+      "measured_transfer_ratio_max": -2.9834885601732126,
+      "verdict": "does_not_transfer"
+    },
+    {
+      "family": "regularized_logistic_calibration",
+      "members": [
+        "F2",
+        "F3",
+        "G1",
+        "H1",
+        "I1"
+      ],
+      "measured_transfer_ratio_min": 0.4537167466269893,
+      "measured_transfer_ratio_median": 0.6671620509268015,
+      "measured_transfer_ratio_max": 0.7088732222981815,
+      "verdict": "transfers"
+    },
+    {
+      "family": "v8_structural_blend",
+      "members": [
+        "C",
+        "D"
+      ],
+      "measured_transfer_ratio_min": -0.6347394358993983,
+      "measured_transfer_ratio_median": -0.6150552745470056,
+      "measured_transfer_ratio_max": -0.5953711131946129,
+      "verdict": "does_not_transfer"
+    }
+  ],
+  "selection_rule": "Do not rank by OOF gain. Apply the measured transfer ratio of the candidate's mechanism family; treat an unknown family as zero. The regularized logistic family transferred at 0.45-0.71, while rank/isotonic, high-weight expanded interactions, and the v8 structural blends transferred at zero or below.",
+  "source": {
+    "repository": "Izzytech254/Financial-Stress-Prediction",
+    "commit": "a8c5a355c947aab777a029be303b7192a44541f3",
+    "final_report_file": "reports/FINAL_REPORT.md",
+    "final_report_sha256": "eff78104ff03f41e8052ad8123fddf29d582a29668dc848deed4b0ddaecc2526",
+    "final_report_raw_url": "https://raw.githubusercontent.com/Izzytech254/Financial-Stress-Prediction/a8c5a355c947aab777a029be303b7192a44541f3/reports/FINAL_REPORT.md",
+    "pinned_reports": [
+      {
+        "file": "reports/submission_candidates_N.json",
+        "sha256": "ee653f8c3221323685b90bc688577d65fec5aca7b2f5ce4113732e6123e50a70",
+        "raw_url": "https://raw.githubusercontent.com/Izzytech254/Financial-Stress-Prediction/a8c5a355c947aab777a029be303b7192a44541f3/reports/submission_candidates_N.json"
+      },
+      {
+        "file": "reports/submission_candidates_O.json",
+        "sha256": "b4f47436e1ca207f8bce47ddd75bd41ba0e3181b8e21eb632495c0efc2dd8437",
+        "raw_url": "https://raw.githubusercontent.com/Izzytech254/Financial-Stress-Prediction/a8c5a355c947aab777a029be303b7192a44541f3/reports/submission_candidates_O.json"
+      },
+      {
+        "file": "reports/submission_candidates_E.json",
+        "sha256": "08b450a089cce879eff1271c54925742795383cfcf1c16a8d3b2ccf1e1e522bc",
+        "raw_url": "https://raw.githubusercontent.com/Izzytech254/Financial-Stress-Prediction/a8c5a355c947aab777a029be303b7192a44541f3/reports/submission_candidates_E.json"
+      },
+      {
+        "file": "reports/submission_candidates_F.json",
+        "sha256": "7118475c6d068685d388519167af940621c82372154a0fea5cb66f75b6602846",
+        "raw_url": "https://raw.githubusercontent.com/Izzytech254/Financial-Stress-Prediction/a8c5a355c947aab777a029be303b7192a44541f3/reports/submission_candidates_F.json"
+      },
+      {
+        "file": "reports/submission_candidates_G.json",
+        "sha256": "b247420547b951f538e29b718ba712b514fb53e7f5cecc8f9562eae51cb8a460",
+        "raw_url": "https://raw.githubusercontent.com/Izzytech254/Financial-Stress-Prediction/a8c5a355c947aab777a029be303b7192a44541f3/reports/submission_candidates_G.json"
+      },
+      {
+        "file": "reports/submission_candidates_H.json",
+        "sha256": "8b17b7c859634d0eb5514f55387fc04714390dd38ad1776945fd66063391a922",
+        "raw_url": "https://raw.githubusercontent.com/Izzytech254/Financial-Stress-Prediction/a8c5a355c947aab777a029be303b7192a44541f3/reports/submission_candidates_H.json"
+      },
+      {
+        "file": "reports/submission_candidates_I.json",
+        "sha256": "f1a11135dd781139147fe589dec8893854cc59c2d12e82f864f918dbb52ccd7a",
+        "raw_url": "https://raw.githubusercontent.com/Izzytech254/Financial-Stress-Prediction/a8c5a355c947aab777a029be303b7192a44541f3/reports/submission_candidates_I.json"
+      },
+      {
+        "file": "reports/submission_candidates_K.json",
+        "sha256": "256710b4b4e4589c628d5a9a659aa25714371c511e1ca1ce75509bb8b4b96262",
+        "raw_url": "https://raw.githubusercontent.com/Izzytech254/Financial-Stress-Prediction/a8c5a355c947aab777a029be303b7192a44541f3/reports/submission_candidates_K.json"
+      },
+      {
+        "file": "reports/submission_candidates_L.json",
+        "sha256": "afd8c66ff45843b9d7f44ad6e169c2e241d8f52eae6284b05bd6e21c46ee945c",
+        "raw_url": "https://raw.githubusercontent.com/Izzytech254/Financial-Stress-Prediction/a8c5a355c947aab777a029be303b7192a44541f3/reports/submission_candidates_L.json"
+      },
+      {
+        "file": "reports/submission_candidates_M.json",
+        "sha256": "979e2351660384a6de4d9990cfc7417c5ca0b470c7dd1a62d399c06f7effb8ba",
+        "raw_url": "https://raw.githubusercontent.com/Izzytech254/Financial-Stress-Prediction/a8c5a355c947aab777a029be303b7192a44541f3/reports/submission_candidates_M.json"
+      }
+    ]
+  },
+  "limitations": "The OOF numbers and public scores are the external author's transcriptions. The transfer ratios are like-for-like only within this repository's frozen protocol; they are not universal priors."
+}

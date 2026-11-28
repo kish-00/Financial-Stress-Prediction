@@ -1,0 +1,42 @@
+{
+  "data": {
+    "username": "zaher-m",
+    "avatar": "https://api.zindi.world/fallbacks/avatar/thumb.default.png",
+    "big_avatar": "https://api.zindi.world/fallbacks/avatar/w400.default.png",
+    "bio_text": null,
+    "points": 245,
+    "rank": 2514,
+    "best_rank": 2421,
+    "created_at": "2026-09-10T22:35:02.598Z",
+    "country": "Egypt",
+    "countrycode": "eg",
+    "count_of_competitions": 4,
+    "count_of_hackathons": 0,
+    "count_of_discussions": 0,
+    "count_of_submissions": 34,
+    "user_medals_summary_gold_count": 0,
+    "user_medals_summary_silver_count": 0,
+    "user_medals_summary_bronze_count": 1,
+    "title": null,
+    "open_to_teaming_up": false,
+    "hashid": "r9tGVXB",
+    "is_verified": false,
+    "bio_approved": false,
+    "primary_affiliation_title": null,
+    "has_avatar": false,
+    "profile_qr_code": {
+      "url": "https://zindi-private-release.s3.eu-west-2.amazonaws.com/uploads/user/profile_qr_code/131414/qr_b7e9f8adabac949195b720260911-1-jeq41x.svg?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Credential=AKIAZF6GMQOOWFPUAZPE%2F20261128%2Feu-west-2%2Fs3%2Faws4_request&X-Amz-Date=20261128T132150Z&X-Amz-Expires=900&X-Amz-SignedHeaders=host&X-Amz-Signature=cff34a43a5ac7a78158d9a60e30ac7f7cbee3a0ebac45b82d6391cc9621254e2"
+    },
+    "first_name": null,
+    "last_name": null,
+    "staff": false,
+    "affiliations": [],
+    "social_affiliations": [
+      {
+        "profile_type": "github",
+        "profile_link": "https://github.com/zaher-m",
+        "id": 9637
+      }
+    ]
+  }
+}

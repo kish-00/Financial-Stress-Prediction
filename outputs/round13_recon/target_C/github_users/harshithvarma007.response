@@ -1,0 +1,30 @@
+HTTP/2.0 200 OK
+Access-Control-Allow-Origin: *
+Access-Control-Expose-Headers: ETag, Link, Location, Retry-After, X-GitHub-OTP, X-RateLimit-Limit, X-RateLimit-Remaining, X-RateLimit-Used, X-RateLimit-Resource, X-RateLimit-Reset, X-OAuth-Scopes, X-Accepted-OAuth-Scopes, X-Poll-Interval, X-GitHub-Media-Type, X-GitHub-SSO, X-GitHub-Request-Id, Deprecation, Sunset, Warning
+Cache-Control: private, max-age=60, s-maxage=60
+Content-Security-Policy: default-src 'none'
+Content-Type: application/json; charset=utf-8
+Date: Sat, 28 Nov 2026 12:38:30 GMT
+Etag: W/"41802c8b6a5609de1a6e7c4b5840ead4baf9110aa99a85331665ae8556a5a962"
+Last-Modified: Thu, 08 Oct 2026 10:05:27 GMT
+Referrer-Policy: origin-when-cross-origin, strict-origin-when-cross-origin
+Server: github.com
+Strict-Transport-Security: max-age=31536000; includeSubdomains; preload
+Vary: Accept, Authorization, Cookie, X-GitHub-OTP,Accept-Encoding, Accept, X-Requested-With
+X-Accepted-Oauth-Scopes: 
+X-Content-Type-Options: nosniff
+X-Frame-Options: deny
+X-Github-Api-Version-Selected: 2022-11-28
+X-Github-Edge-Region: southafricanorth
+X-Github-Media-Type: github.v3; format=json
+X-Github-Request-Id: D1AC:6F62F:106776C:1B939B4:6B0ACB46
+X-Oauth-Client-Id: 178c6fc778ccc68e1d6a
+X-Oauth-Scopes: delete_repo, gist, read:org, repo, workflow
+X-Ratelimit-Limit: 5000
+X-Ratelimit-Remaining: 4986
+X-Ratelimit-Reset: 1795870346
+X-Ratelimit-Resource: core
+X-Ratelimit-Used: 14
+X-Xss-Protection: 0
+
+{"login":"Harshithvarma007","id":112501476,"node_id":"U_kgDOBrSi5A","avatar_url":"https://avatars.githubusercontent.com/u/112501476?v=4","gravatar_id":"","url":"https://api.github.com/users/Harshithvarma007","html_url":"https://github.com/Harshithvarma007","followers_url":"https://api.github.com/users/Harshithvarma007/followers","following_url":"https://api.github.com/users/Harshithvarma007/following{/other_user}","gists_url":"https://api.github.com/users/Harshithvarma007/gists{/gist_id}","starred_url":"https://api.github.com/users/Harshithvarma007/starred{/owner}{/repo}","subscriptions_url":"https://api.github.com/users/Harshithvarma007/subscriptions","organizations_url":"https://api.github.com/users/Harshithvarma007/orgs","repos_url":"https://api.github.com/users/Harshithvarma007/repos","events_url":"https://api.github.com/users/Harshithvarma007/events{/privacy}","received_events_url":"https://api.github.com/users/Harshithvarma007/received_events","type":"User","user_view_type":"public","site_admin":false,"name":"N Sai Harshith Varma","company":"Conlfuent","blog":"https://harshithvarma.in/","location":null,"email":null,"hireable":null,"bio":null,"twitter_username":null,"public_repos":20,"public_gists":0,"followers":1,"following":1,"created_at":"2022-08-30T15:51:10Z","updated_at":"2026-10-08T10:05:27Z"}

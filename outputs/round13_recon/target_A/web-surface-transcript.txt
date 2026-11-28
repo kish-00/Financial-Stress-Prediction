@@ -1,0 +1,1117 @@
+
+====================================================================================================
+TIME 1795866900624 STATUS completed
+python - <<'PY'
+import requests
+q='liquidity_stress_next_30d'
+r=requests.get('https://api.github.com/search/code',params={'q':q},headers={'Accept':'application/vnd.github+json','User-Agent':'round13-recon'},timeout=30)
+print(r.status_code)
+print(r.text[:3000])
+PY
+
+====================================================================================================
+TIME 1795867024829 STATUS completed
+set -e
+mkdir -p /tmp/opencode/round13/A
+cd /tmp/opencode/round13/A
+git clone -q https://github.com/AbderrahmaneTB/financial-stress-prediction-2nd-place.git runnerup-context
+cd runnerup-context
+git rev-parse HEAD
+git log --all --oneline --decorate --date=iso --format='%H %ad %an %s' | head -30
+find . -maxdepth 2 -type f -not -path './.git/*' -print | sort
+
+====================================================================================================
+TIME 1795867098451 STATUS completed
+python - <<'PY'
+import requests
+urls=[
+'https://zindi.world/competitions/financial-stress-prediction-challenge-2026-09-01/leaderboard',
+'https://zindi.world/competitions/financial-stress-prediction-challenge-2026-09-01',
+'https://zindi.world/competitions/financial-stress-prediction-challenge-2026-09-01/discussions',
+'https://zindi.africa/competitions/financial-stress-prediction-challenge-2026-09-01/leaderboard',
+]
+for u in urls:
+ try:
+  r=requests.get(u,timeout=30,headers={'User-Agent':'Mozilla/5.0'})
+  print('\nURL',u,'status',r.status_code,'len',len(r.content),'final',r.url)
+  print(r.text[:500].replace('\n',' '))
+ except Exception as e: print(u,e)
+PY
+
+====================================================================================================
+TIME 1795867167347 STATUS completed
+python - <<'PY'
+import requests,re
+u='https://zindi.world/competitions/financial-stress-prediction-challenge-2026-09-01/leaderboard'
+r=requests.get(u,headers={'User-Agent':'Mozilla/5.0'},timeout=30)
+open('/tmp/opencode/round13/A/zindi_sept_leaderboard_20261128.html','wb').write(r.content)
+print(r.status_code,len(r.content))
+print(r.text)
+PY
+
+====================================================================================================
+TIME 1795867245077 STATUS completed
+python - <<'PY'
+import requests,json
+base='https://api.zindi.world/v1'
+slug='financial-stress-prediction-challenge-2026-09-01'
+urls=[
+ f'{base}/competitions/{slug}',
+ f'{base}/competitions/{slug}/participations?page=0&per_page=100',
+ f'{base}/competitions/{slug}/leaderboard?page=0&per_page=100',
+ f'{base}/competitions/{slug}/discussions?page=0&per_page=100',
+ f'{base}/competitions?search=financial-stress-prediction-challenge-2026-09-01',
+ f'{base}/competitions?page=0&per_page=100&search=financial%20stress',
+]
+for u in urls:
+ try:
+  r=requests.get(u,timeout=30,headers={'User-Agent':'round13-recon'})
+  print('\n',r.status_code,len(r.content),u)
+  print(r.text[:1200])
+ except Exception as e:print(e)
+PY
+
+====================================================================================================
+TIME 1795867301623 STATUS completed
+python - <<'PY'
+import requests,json,re
+from pathlib import Path
+for page in range(0,10):
+ u=f'https://api.zindi.world/v1/competitions?page={page}&per_page=100'
+ r=requests.get(u,timeout=30,headers={'User-Agent':'round13-recon'})
+ data=r.json().get('data',[])
+ hits=[]
+ for x in data:
+  s=json.dumps(x).lower()
+  if 'financial' in s or 'stress' in s or 'liquidity' in s or '2026-09-01' in s:
+   hits.append(x)
+ if hits:
+  print('PAGE',page)
+  for x in hits: print(json.dumps(x,indent=2))
+ print('page',page,'n',len(data),'hits',len(hits))
+PY
+
+====================================================================================================
+TIME 1795867378203 STATUS completed
+python - <<'PY'
+import requests,json,urllib.parse
+urls=[
+ 'https://web.archive.org/cdx/search/cdx?url=zindi.world/competitions/financial-stress-prediction-challenge-2026-09-01*&output=json&filter=statuscode:200&filter=mimetype:text/html&collapse=digest',
+ 'https://web.archive.org/cdx/search/cdx?url=zindi.africa/competitions/financial-stress-prediction-challenge-2026-09-01*&output=json&filter=statuscode:200&collapse=digest',
+ 'https://web.archive.org/cdx/search/cdx?url=api.zindi.world/v1/competitions/financial-stress-prediction-challenge-2026-09-01*&output=json&filter=statuscode:200&collapse=digest',
+ 'https://arquivo.pt/textsearch?versionHistory='+urllib.parse.quote('https://zindi.world/competitions/financial-stress-prediction-challenge-2026-09-01/leaderboard')+'&maxItems=50',
+]
+for i,u in enumerate(urls):
+ try:
+  r=requests.get(u,timeout=60,headers={'User-Agent':'Mozilla/5.0 round13-recon'})
+  open(f'webarchive_{i}.txt','wb').write(r.content)
+  print('\n',i,r.status_code,len(r.content),r.url, r.text[:2000])
+ except Exception as e:print(i,e)
+PY
+
+====================================================================================================
+TIME 1795867378208 STATUS completed
+python - <<'PY'
+import requests
+queries=[
+ '"financial-stress-prediction-challenge-2026-09-01"',
+ '"liquidity_stress_next_30d"',
+ '"Financial Stress Prediction Challenge (September Edition)"',
+ '"Financial Stress Prediction Challenge" "September Edition"',
+ '"September Edition" "financial stress"',
+]
+for q in queries:
+ u='https://grep.app/api/search'
+ r=requests.get(u,params={'q':q},timeout=30,headers={'User-Agent':'round13-recon'})
+ print('\nQUERY',q,r.status_code,len(r.content))
+ print(r.text[:5000])
+PY
+
+====================================================================================================
+TIME 1795867378212 STATUS completed
+python - <<'PY'
+import requests,re,urllib.parse
+queries=[
+ 'financial-stress-prediction-challenge-2026-09-01',
+ '"financial stress prediction" zindi september',
+ 'liquidity_stress_next_30d',
+ '"Financial Stress Prediction Challenge"',
+ 'topic:zindi financial stress',
+]
+for i,q in enumerate(queries):
+ u='https://github.com/search?'+urllib.parse.urlencode({'q':q,'type':'repositories'})
+ r=requests.get(u,timeout=45,headers={'User-Agent':'Mozilla/5.0'})
+ open(f'github_repo_search_{i}.html','wb').write(r.content)
+ print('\nQUERY',q,r.status_code,len(r.content),r.url)
+ # extract repo hrefs and titles rough
+ hits=[]
+ for m in re.finditer(r'href="(/[^/\"?#]+/[^/\"?#]+)"',r.text):
+  x=m.group(1)
+  if x.count('/')==2 and x not in hits and not any(z in x for z in ['/login','/signup','/features','/topics','/marketplace','/pricing','/search','/about','/orgs','/collections','/sponsors','/settings','/notifications','/pulls','/issues']): hits.append(x)
+ print(hits[:50])
+PY
+
+====================================================================================================
+TIME 1795867475422 STATUS completed
+python - <<'PY'
+import requests,json,urllib.parse,re
+queries=[
+ '"Financial Stress Prediction Challenge"',
+ '"Financial Stress Prediction" zindi',
+ 'liquidity stress zindi',
+ 'financial stress zindi',
+ 'financial-stress-prediction',
+ 'September Edition zindi',
+]
+for i,q in enumerate(queries):
+ for typ in ['repositories','code']:
+  u='https://github.com/search?'+urllib.parse.urlencode({'q':q,'type':typ})
+  r=requests.get(u,timeout=60,headers={'User-Agent':'Mozilla/5.0'})
+  fn=f'gh_{typ}_{i}.html'; open(fn,'wb').write(r.content)
+  print('\n',typ,q,r.status_code,len(r.content))
+  # find embedded payload names / result hrefs
+  names=[]
+  for pat in [r'"repo":{"repository":\{"name":"([^"]+)','"repoName":"([^"]+)','"path":"([^"]+)"']:
+   for m in re.finditer(pat,r.text):
+    x=m.group(1)
+    if x not in names:names.append(x)
+  print(names[:100])
+PY
+
+====================================================================================================
+TIME 1795867475425 STATUS completed
+python - <<'PY'
+import requests,json,urllib.parse
+# GitHub GraphQL impossible no auth; use public repo search API and users API, rate status
+for path,params in [
+ ('/search/repositories',{'q':'"Financial Stress Prediction Challenge"','per_page':100}),
+ ('/search/repositories',{'q':'financial stress zindi','per_page':100}),
+ ('/search/repositories',{'q':'liquidity stress zindi','per_page':100}),
+ ('/search/users',{'q':'Abdo_VDL','per_page':10}),
+ ('/users/Abdo_VDL/repos',{'per_page':100}),
+]:
+ r=requests.get('https://api.github.com'+path,params=params,timeout=30,headers={'Accept':'application/vnd.github+json','User-Agent':'round13-recon'})
+ print('\n',path,r.status_code,r.headers.get('x-ratelimit-remaining'),r.url)
+ print(r.text[:1000])
+PY
+
+====================================================================================================
+TIME 1795867805422 STATUS completed
+B="$HOME/.claude/skills/gstack/browse/dist/browse"
+"$B" goto "https://zindi.world/competitions/financial-stress-prediction-challenge-2026-09-01/leaderboard"
+"$B" wait --networkidle || true
+"$B" url
+"$B" text
+"$B" network
+"$B" console --errors
+"$B" screenshot /tmp/opencode/round13/A/zindi_sept_leaderboard_browser.png
+"$B" closetab
+
+====================================================================================================
+TIME 1795867986758 STATUS completed
+python - <<'PY'
+import requests,json,urllib.parse,time
+queries=[
+ '"Financial Stress Prediction Challenge"',
+ 'financial stress zindi',
+ 'liquidity stress zindi',
+ 'financial-stress-prediction',
+ 'September Edition zindi',
+ 'topic:zindi stress',
+ 'topic:financial-stress',
+ 'topic:liquidity-stress',
+ 'zindi winner',
+]
+out={}
+for q in queries:
+ r=requests.get('https://api.github.com/search/repositories',params={'q':q,'per_page':100},timeout=30,headers={'Accept':'application/vnd.github+json','User-Agent':'round13-recon'})
+ print('\n',q,r.status_code,r.headers.get('x-ratelimit-remaining'))
+ if r.status_code==200:
+  j=r.json();out[q]=j
+  print('total',j['total_count'])
+  for x in j['items']:
+   print(x['full_name'],'created',x['created_at'],'updated',x['updated_at'],'desc',x['description'],'fork',x['fork'])
+ else: print(r.text[:200])
+ time.sleep(7)
+open('github_api_repo_search.json','w').write(json.dumps(out,indent=2))
+PY
+
+====================================================================================================
+TIME 1795867986760 STATUS completed
+python - <<'PY'
+import requests,json,urllib.parse,time
+queries=[
+ '"financial-stress-prediction-challenge-2026-09-01"',
+ '"liquidity_stress_next_30d"',
+ '"Financial Stress Prediction Challenge (September Edition)"',
+ '"Financial Stress Prediction Challenge"',
+ '"m5_deposit_agents"',
+ '"v14_all_MZF_s50_avg5_mrank"',
+]
+for q in queries:
+ r=requests.get('https://api.github.com/search/code',params={'q':q,'per_page':100},timeout=30,headers={'Accept':'application/vnd.github+json','User-Agent':'round13-recon'})
+ print('\n',q,r.status_code,r.headers.get('x-ratelimit-remaining'))
+ print(r.text[:1500])
+ time.sleep(7)
+PY
+
+====================================================================================================
+TIME 1795868112512 STATUS completed
+python - <<'PY'
+import requests,json,urllib.parse,time
+queries=[
+ '"Financial Stress Prediction Challenge" in:readme',
+ '"Financial Stress Prediction Challenge" in:description',
+ '"liquidity stress" zindi in:readme',
+ '"financial stress" zindi in:readme',
+ '"September Edition" zindi in:readme',
+ '"2026-09-01" zindi in:readme',
+ '"liquidity_stress_next_30d" in:readme',
+ '"0.735" "financial stress" in:readme',
+ '"1st place" "financial stress" zindi in:readme',
+]
+out={}
+for q in queries:
+ r=requests.get('https://api.github.com/search/repositories',params={'q':q,'per_page':100},timeout=30,headers={'Accept':'application/vnd.github+json','User-Agent':'round13-recon'})
+ print('\n',q,r.status_code,r.headers.get('x-ratelimit-remaining'))
+ if r.status_code==200:
+  j=r.json();out[q]=j
+  print('total',j['total_count'])
+  for x in j['items']:
+   print(x['full_name'],'created',x['created_at'],'updated',x['updated_at'],'desc',x['description'],'fork',x['fork'])
+ else: print(r.text[:200])
+ time.sleep(7)
+open('github_api_repo_search_readme.json','w').write(json.dumps(out,indent=2))
+PY
+
+====================================================================================================
+TIME 1795868112517 STATUS completed
+python - <<'PY'
+import requests,json,time
+users=['Abdo_VDL','AbderrahmaneTB','clearout','Ethan233','Alihezaveh','Alikelzaveth','linoadeeb','Irnoaebeh','Summit','harshithvarma007','Chipistay_1','NathanielC','shalini_1506','Sharruk_S','mohboc','taiki34']
+for u in users:
+ for endpoint in [f'https://github.com/{u}.png?size=460',f'https://api.github.com/users/{u}']:
+  r=requests.get(endpoint,timeout=30,headers={'User-Agent':'round13-recon'})
+  if 'api.github' in endpoint:
+   print(u,r.status_code,r.headers.get('x-ratelimit-remaining'), (r.json().get('name'),r.json().get('bio'),r.json().get('blog'),r.json().get('company'),r.json().get('location')) if r.status_code==200 else r.text[:100])
+  else:
+   open(f'github_avatar_{u}.png','wb').write(r.content)
+   print(u,'avatar',r.status_code,len(r.content))
+  time.sleep(2)
+PY
+
+====================================================================================================
+TIME 1795868112522 STATUS completed
+python - <<'PY'
+import requests,json
+for u in ['AbderrahmaneTB','Abdo_VDL']:
+ for path in [f'https://api.github.com/users/{u}',f'https://api.github.com/users/{u}/repos?per_page=100',f'https://api.github.com/users/{u}/events/public?per_page=100']:
+  r=requests.get(path,timeout=30,headers={'User-Agent':'round13-recon'})
+  print(path,r.status_code,r.headers.get('x-ratelimit-remaining'))
+  if r.status_code==200: print(r.text[:4000])
+PY
+
+====================================================================================================
+TIME 1795868488792 STATUS completed
+set -eu
+mkdir -p candidates
+repos='
+RockieRaheem/Financial-Stress-Prediction-Challenge
+Anik-Chowdhury/ZIndi-Beginner-Track-Financial-Stress-Prediction-Challenge-August-Edition-
+taiki34/financial-stress-prediction-study
+Chrisolande/liquidity
+Chrisolande/final_submission
+raybesiga/scuba
+khalwaniev/financial-stress-prediction
+NeelM47/financial-stress-prediction
+irene2024hub/Financial-Stress-Prediction-using-Machine-Learning
+HeroVoltsy/FinancialStressPrediction
+Rudolf-Staline/financial-stress-prediction
+Sharruk/financial-stress-prediction
+GeovanioH/Financial-Stress-Prediction-Challenge
+kiptoolangz-rizzy/Financial-Stress-Prediction-Challenge
+esalimbacyberhub-lgtm/liquidity-stress-prediction
+coleRodneyMigisha/zindi-financial-stress-prediction
+amkkoussay/amkkoussay
+Ogoun09gerbad/Home_Challenge_Zindi
+'
+for repo in $repos; do
+  name=$(printf '%s' "$repo" | tr '/' '__')
+  if [ ! -e "candidates/$name/.git" ]; then
+    echo "CLONE $repo"
+    git clone --quiet --depth 1 "https://github.com/$repo.git" "candidates/$name" || echo "FAILED $repo"
+  fi
+done
+for d in candidates/*; do
+  [ -d "$d/.git" ] || continue
+  sha=$(git -C "$d" rev-parse HEAD)
+  dt=$(git -C "$d" log -1 --format='%cI')
+  echo "$d $sha $dt"
+done
+
+====================================================================================================
+TIME 1795868674738 STATUS completed
+python - <<'PY'
+import requests,re
+u='https://zindi-app.lon1.digitaloceanspaces.com/static-site/production/bundles/index.Cr2aEaPl.js'
+r=requests.get(u,timeout=60)
+open('zindi_index_bundle.js','wb').write(r.content)
+print(r.status_code,len(r.content))
+t=r.text
+for pat in [r'https://api[^"\']+',r'/v1/[A-Za-z0-9_/?{}=&.-]+',r'participations',r'fullCompetitions',r'community']:
+ print('\nPAT',pat)
+ vals=[]
+ for m in re.finditer(pat,t,re.I):
+  x=m.group(0)
+  if x not in vals: vals.append(x)
+ print(vals[:100])
+PY
+
+====================================================================================================
+TIME 1795868674760 STATUS completed
+python - <<'PY'
+import requests
+base=['https://api.zindi.world/v1','https://api.zindi.world/api/v1','https://zindi.world/api/v1','https://api.zindi.africa/v1']
+paths=['/competitions','/competitions?page=0&per_page=100','/competitions/?page=0&per_page=100','/community/leaderboard','/competitions/financial-stress-prediction-challenge-2026-09-01/leaderboard','/competitions/financial-stress-prediction-challenge-2026-09-01/participations?page=0&per_page=100']
+for b in base:
+ for p in paths:
+  try:
+   r=requests.get(b+p,timeout=20,headers={'Accept':'application/json','User-Agent':'Mozilla/5.0'})
+   print(r.status_code,len(r.content),r.url,r.text[:150].replace('\n',' '))
+  except Exception as e:print('ERR',b+p,e)
+PY
+
+====================================================================================================
+TIME 1795868762350 STATUS completed
+python - <<'PY'
+import requests,json,urllib.parse,re
+base='https://api.zindi.world/v1/competitions'
+for params in [
+ {'page':0,'per_page':100}, {'page':1,'per_page':100}, {'page':2,'per_page':100},
+ {'search':'financial stress','page':0,'per_page':100},
+ {'q':'financial stress','page':0,'per_page':100},
+ {'filter':'financial stress','page':0,'per_page':100},
+ {'limit':100,'offset':0},
+]:
+ r=requests.get(base,params=params,timeout=30,headers={'Accept':'application/json','User-Agent':'Mozilla/5.0'})
+ print('\n',r.status_code,r.url,'len',len(r.content))
+ try:
+  j=r.json();print('keys',j.keys(),'meta',j.get('meta'),'count',j.get('count'),'data',len(j.get('data',[])))
+  for x in j.get('data',[]):
+   s=json.dumps(x).lower()
+   if 'financial' in s or 'stress' in s or 'liquidity' in s: print(x.get('id'),x.get('title'),x.get('status'),x.get('end_time'))
+ except Exception as e:print(r.text[:500],e)
+PY
+
+====================================================================================================
+TIME 1795869193051 STATUS completed
+python - <<'PY'
+import requests,json,time
+users=['RockieRaheem','Anik-Chowdhury','Chrisolande','taiki34','khalwaniev','raybesiga','NeelM47','Rudolf-Staline','Sharruk','irene2024hub','HeroVoltsy']
+for u in users:
+ for suffix in ['', '/events/public?per_page=100']:
+  r=requests.get('https://api.github.com/users/'+u+suffix,timeout=30,headers={'Accept':'application/vnd.github+json','User-Agent':'round13-recon'})
+  print('\n',u,suffix,r.status_code,r.headers.get('x-ratelimit-remaining'))
+  if r.status_code==200:
+   j=r.json()
+   if isinstance(j,list):
+    for e in j:
+     print(e.get('created_at'),e.get('type'),e.get('repo',{}).get('name'),repr(e.get('payload',{}).get('commits',[{}])[0].get('message','')[:200]))
+   else:
+    print({k:j.get(k) for k in ['name','bio','blog','company','location','twitter_username','created_at','updated_at','public_repos','followers']})
+  time.sleep(2)
+PY
+
+====================================================================================================
+TIME 1795869357977 STATUS completed
+python - <<'PY'
+import requests,json,re,os
+allc=[]
+for page in range(6):
+ r=requests.get('https://api.zindi.world/v1/competitions',params={'page':page,'per_page':100},timeout=30,headers={'Accept':'application/json','User-Agent':'Mozilla/5.0'})
+ j=r.json();allc+=j['data'];print(page,len(j['data']))
+print('total',len(allc))
+open('zindi_competitions_all_pages.json','w').write(json.dumps(allc,indent=2))
+for x in allc:
+ s=json.dumps(x).lower()
+ if any(k in s for k in ['financial stress','liquidity stress','liquidity-stress','financial-stress']):
+  print(json.dumps({k:x.get(k) for k in ['id','title','end_time','start_time','status','has_finished','is_active']},indent=2))
+PY
+
+====================================================================================================
+TIME 1795869584589 STATUS completed
+python - <<'PY'
+import requests,json,urllib.parse
+users=['Abdo_VDL','AbderrahmaneTB','clearout','Ethan233','Alihezaveh','Alikelzaveth','linoadeeb','Irnoaebeh','Summit','harshithvarma007','Chipistay_1','NathanielC','shalini_1506','mohboc','taiki34']
+base='https://api.zindi.world/v1'
+for u in users:
+ for path in [f'/users/{u}',f'/users/{u}/participations?page=0&per_page=1000&sort=rank']:
+  r=requests.get(base+path,timeout=30,headers={'Accept':'application/json','User-Agent':'Mozilla/5.0'})
+  print('\n',u,path,r.status_code,len(r.content),r.headers.get('x-ratelimit-remaining'))
+  print(r.text[:1200].replace('\n',' '))
+PY
+
+====================================================================================================
+TIME 1795869770340 STATUS completed
+python - <<'PY'
+import requests,json,urllib.parse,os
+base='https://api.zindi.world/v1'
+slug='financial-stress-prediction-challenge-2026-09-01'
+paths=[
+ f'/competitions/{slug}/participations', f'/competitions/{slug}/leaderboard',f'/competitions/{slug}/leaderboard_entries',f'/leaderboard/{slug}',f'/leaderboard_entries/{slug}',f'/participations?competition={slug}',f'/competitions/{slug}/submissions',f'/competitions/{slug}/discussions',f'/competition-participations/{slug}',f'/competitions/{slug}',f'/users/Abdo_VDL/participations'
+]
+for p in paths:
+ try:
+  r=requests.get(base+p,timeout=30,headers={'Accept':'application/json','User-Agent':'Mozilla/5.0'})
+  print(p, r.status_code, len(r.content), r.text[:300].replace('\n',' '))
+ except Exception as e:print(p,e)
+PY
+
+====================================================================================================
+TIME 1795869770342 STATUS completed
+python - <<'PY'
+import requests,json,time
+users=['RockieRaheem','Anik-Chowdhury','Chrisolande','taiki34','khalwaniev','raybesiga','NeelM47','Rudolf-Staline','Sharruk','irene2024hub','HeroVoltsy']
+for u in users:
+ r=requests.get(f'https://api.github.com/users/{u}',timeout=30,headers={'Accept':'application/vnd.github+json','User-Agent':'round13-recon'})
+ if r.status_code==200:
+  j=r.json();print(json.dumps({'login':u,'name':j.get('name'),'bio':j.get('bio'),'blog':j.get('blog'),'twitter':j.get('twitter_username'),'created_at':j.get('created_at'),'updated_at':j.get('updated_at'),'public_repos':j.get('public_repos')},ensure_ascii=False))
+ time.sleep(2.2)
+PY
+
+====================================================================================================
+TIME 1795870879269 STATUS completed
+python - <<'PY'
+import requests,json,os
+u='Abdo_VDL'; r=requests.get(f'https://api.zindi.world/v1/users/{u}/participations',timeout=60,headers={'Accept':'application/json','User-Agent':'Mozilla/5.0'})
+print(r.status_code,len(r.content),r.headers.get('x-ratelimit-remaining'))
+open('zindi_Abdo_VDL_participations.json','wb').write(r.content)
+j=r.json(); d=j.get('data',[]); print('n',len(d))
+for x in d:
+ print(json.dumps({k:x.get(k) for k in ['id','competition_id','competition','title','best_public_score','best_private_score','public_rank','private_rank','rank','created_at','updated_at','submission_count','submission_id','is_team']},ensure_ascii=False))
+PY
+
+====================================================================================================
+TIME 1795870879273 STATUS completed
+python - <<'PY'
+import requests
+r=requests.get('https://api.github.com/rate_limit',timeout=30,headers={'Accept':'application/vnd.github+json','User-Agent':'round13-recon'})
+print(r.status_code,r.text[:2000])
+PY
+
+====================================================================================================
+TIME 1795870879276 STATUS completed
+python - <<'PY'
+import requests,json
+for u in ['RockieRaheem','Anik-Chowdhury','Chrisolande','taiki34','khalwaniev','raybesiga','NeelM47','Rudolf-Staline','Sharruk','irene2024hub','HeroVoltsy']:
+ r=requests.get(f'https://api.github.com/users/{u}',timeout=30,headers={'Accept':'application/vnd.github+json','User-Agent':'round13-recon'})
+ print(u,r.status_code,len(r.content),r.headers.get('x-ratelimit-remaining'))
+ if r.status_code==200:
+  j=r.json();print(json.dumps({k:j.get(k) for k in ['login','name','bio','blog','twitter_username','created_at','updated_at','public_repos']},ensure_ascii=False))
+PY
+
+====================================================================================================
+TIME 1795870879279 STATUS completed
+python - <<'PY'
+import requests,json
+base='https://api.zindi.world/v1'
+for u in ['clearout','Ethan233','Alihezaveh','Alikelzaveth','linoadeeb','Irnoaebeh','Summit','harshithvarma007','Chipistay_1','NathanielC','shalini_1506','mohboc']:
+ r=requests.get(f'{base}/users/{u}',timeout=30,headers={'Accept':'application/json','User-Agent':'Mozilla/5.0'})
+ print(u,r.status_code,len(r.content))
+ if r.status_code==200:
+  j=r.get('data',{}); print(json.dumps({k:j.get(k) for k in ['username','name','bio_text','points','rank','best_rank','created_at','count_of_competitions','count_of_submissions','github_url','twitter','linkedin','website']},ensure_ascii=False))
+PY
+
+====================================================================================================
+TIME 1795871070898 STATUS completed
+python - <<'PY'
+import requests,json,time
+base='https://api.zindi.world/v1'
+users=['clearout','Ethan233','Alihezaveh','Alikelzaveth','linoadeeb','Irnoaebeh','Summit','harshithvarma007','Chipistay_1','NathanielC','shalini_1506','mohboc','taiki34']
+for u in users:
+ try:
+  r=requests.get(f'{base}/users/{u}',timeout=30,headers={'Accept':'application/json','User-Agent':'Mozilla/5.0'})
+  print(u,r.status_code,len(r.content))
+  if r.status_code==200:
+   j=r.json().get('data',{}); print(json.dumps({k:j.get(k) for k in ['username','name','bio_text','points','rank','best_rank','created_at','count_of_competitions','count_of_submissions','github_url','twitter','linkedin','website']},ensure_ascii=False))
+ except Exception as e:print(u,type(e).__name__,e)
+PY
+
+====================================================================================================
+TIME 1795871070901 STATUS completed
+python - <<'PY'
+import requests,json
+for u in ['RockieRaheem','Anik-Chowdhury','Chrisolande','taiki34','khalwaniev','raybesiga','NeelM47','Rudolf-Staline','Sharruk','irene2024hub','HeroVoltsy']:
+ for endpoint in [f'https://github.com/{u}.json',f'https://api.github.com/users/{u}']:
+  r=requests.get(endpoint,timeout=30,headers={'Accept':'application/vnd.github+json','User-Agent':'Mozilla/5.0'})
+  print(u,endpoint,r.status_code,len(r.content))
+  if r.status_code==200:
+   j=r.json();
+   if endpoint.endswith('.json'): j=json.loads(j['content'])
+   print(json.dumps({k:j.get(k) for k in ['login','name','bio','blog','twitter_username','created_at','updated_at','public_repos']},ensure_ascii=False));break
+PY
+
+====================================================================================================
+TIME 1795871202077 STATUS completed
+python - <<'PY'
+import requests,json,urllib.parse
+base='https://api.zindi.world/v1'
+slug='financial-stress-prediction-challenge-2026-09-01'
+ids=['235206','19']
+queries=[
+ '/competitions/235206', '/competitions/235206/participations','/competitions/235206/leaderboard','/competitions/235206/rankings',
+ '/participations/235206','/participation/235206','/leaderboard?competition_id=235206','/leaderboard?competition_id='+slug,
+ '/users?query='+urllib.parse.quote('financial stress')+'&leaderboard_type=competition',
+ '/users?query='+urllib.parse.quote('financial stress'),
+ '/competitions?include_hidden=true&per_page=1000','/competitions?status=all&per_page=1000',
+]
+for p in queries:
+ r=requests.get(base+p,timeout=30,headers={'Accept':'application/json','User-Agent':'Mozilla/5.0'})
+ print(p,r.status_code,len(r.content),r.text[:500].replace('\n',' '))
+PY
+
+====================================================================================================
+TIME 1795871202081 STATUS completed
+python - <<'PY'
+import requests,json
+for u in ['Abdo_VDL','clearout','Ethan233','AliHezaveh','mohboc','Summit','harshithvarma007','NathanielC','shalini_1506']:
+ r=requests.get(f'https://api.zindi.world/v1/users/{u}/participations',timeout=60,headers={'Accept':'application/json','User-Agent':'Mozilla/5.0'})
+ print('\n',u,r.status_code,len(r.content))
+ if r.status_code==200:
+  for x in r.json().get('data',[]):
+   c=x.get('competition') or {}
+   if 'financial-stress' in str(c.get('id')) or 'Financial Stress' in str(c.get('title')):
+    print(json.dumps({k:x.get(k) for k in ['id','best_public_score','best_private_score','public_rank','private_rank','submission_count','created_at','updated_at']},ensure_ascii=False),json.dumps({k:c.get(k) for k in ['id','title','start_time','end_time','entries_close_at']},ensure_ascii=False))
+PY
+
+====================================================================================================
+TIME 1795871412942 STATUS completed
+python - <<'PY'
+import requests,json
+for path in ['/users','/users?page=0&per_page=10','/users?page=1&per_page=10','/users?page=0&per_page=100']:
+ r=requests.get('https://api.zindi.world/v1'+path,timeout=30,headers={'Accept':'application/json','User-Agent':'Mozilla/5.0'})
+ print(path,r.status_code,len(r.content),r.text[:300].replace('\n',' '))
+PY
+
+====================================================================================================
+TIME 1795871412944 STATUS completed
+python - <<'PY'
+import requests,re
+u='https://zindi.world/competitions/financial-stress-prediction-challenge-2026-09-01'
+r=requests.get(u,timeout=60,headers={'User-Agent':'Mozilla/5.0'})
+open('zindi_sept_retry.html','wb').write(r.content)
+print(r.status_code,len(r.content),r.url)
+for x in sorted(set(re.findall(r'<script[^>]+src=["\']([^"\']+)',r.text))):print(x)
+PY
+
+====================================================================================================
+TIME 1795871523874 STATUS completed
+python - <<'PY'
+import requests,json,urllib.parse
+base='https://api.zindi.world/v1/competitions/financial-stress-prediction-challenge-2026-09-01/participations'
+variants=['', '?page=0&per_page=50','?page=0&per_page=50&metric_type=&metric_id=&metric_order=','?per_page=300','?page=1&per_page=50','?page=0&per_page=50&sort=rank','?competition_id=financial-stress-prediction-challenge-2026-09-01']
+for q in variants:
+ for hdr in [False,True]:
+  h={'Accept':'application/json','User-Agent':'Mozilla/5.0'}
+  if hdr:h.update({'X-Requested-With':'XMLHttpRequest','Referer':'https://zindi.world/'})
+  r=requests.get(base+q,timeout=30,headers=h)
+  print(q,'ajax' if hdr else 'plain',r.status_code,len(r.content),r.text[:300].replace('\n',' '))
+PY
+
+====================================================================================================
+TIME 1795871523880 STATUS completed
+python - <<'PY'
+import requests,json
+for slug in ['liquidity-stress-early-warning-challenge','financial-stress-prediction-challenge-2026-10-09','financial-stress-prediction-challenge-2026-08-01','financial-stress-prediction-challenge-2026-07-01']:
+ u=f'https://api.zindi.world/v1/competitions/{slug}/participations?page=0&per_page=5'
+ r=requests.get(u,timeout=30,headers={'Accept':'application/json','User-Agent':'Mozilla/5.0'})
+ print(slug,r.status_code,len(r.content),r.text[:200].replace('\n',' '))
+PY
+
+====================================================================================================
+TIME 1795871523882 STATUS completed
+python - <<'PY'
+import requests,json
+u='https://api.zindi.world/v1/users'
+r=requests.get(u,params={'page':0,'per_page':100},timeout=30,headers={'Accept':'application/json','User-Agent':'Mozilla/5.0'})
+print(r.status_code,len(r.content));j=r.json();print(j.get('meta'));print([x['username'] for x in j['data'][:20]])
+open('zindi_users_page0_100.json','w').write(json.dumps(j,indent=2))
+PY
+
+====================================================================================================
+TIME 1795871523886 STATUS completed
+python - <<'PY'
+import requests,json
+for u in ['mohboc','taiki34','RockieRaheem','Anik-Chowdhury','Chrisolande','khalwaniev','raybesiga','NeelM47','Rudolf-Staline','Sharruk','irene2024hub','HeroVoltsy']:
+ for spelling in [u,u.lower(),u.replace('-','')]:
+  r=requests.get(f'https://api.zindi.world/v1/users/{spelling}/participations?page=0&per_page=1000&sort=rank',timeout=60,headers={'Accept':'application/json','User-Agent':'Mozilla/5.0'})
+  if r.status_code==200:
+   found=[]
+   for x in r.json().get('data',[]):
+    c=x.get('competition') or {}
+    if c.get('id')=='financial-stress-prediction-challenge-2026-09-01':
+     found.append({k:x.get(k) for k in ['id','best_public_score','best_private_score','public_rank','private_rank','submission_count','created_at','updated_at']})
+   print(u,'=>',spelling,'found=',found)
+   break
+ else: print(u,'not found')
+PY
+
+====================================================================================================
+TIME 1795871716234 STATUS completed
+python - <<'PY'
+import requests,json,urllib.parse
+base='https://api.zindi.world/v1/users'
+variants=[
+ {'page':0,'per_page':100,'leaderboard_type':'competition'},
+ {'page':0,'per_page':100,'leaderboard_type':'competition','competition_id':'financial-stress-prediction-challenge-2026-09-01'},
+ {'page':0,'per_page':100,'leaderboard_type':'competition','competitionId':'financial-stress-prediction-challenge-2026-09-01'},
+ {'page':0,'per_page':100,'competition_id':'financial-stress-prediction-challenge-2026-09-01'},
+ {'page':0,'per_page':100,'query':'Abdo_VDL'},
+ {'page':0,'per_page':100,'query':'Abdo'},
+ {'page':0,'per_page':100,'country':'dz'},
+]
+for v in variants:
+ r=requests.get(base,params=v,timeout=30,headers={'Accept':'application/json','User-Agent':'Mozilla/5.0'})
+ try:j=r.json();names=[x.get('username') for x in j.get('data',[])];m=j.get('meta')
+ except: names=[];m=r.text[:100]
+ print(v,r.status_code,len(r.content),'meta',m,'names',names[:10])
+PY
+
+====================================================================================================
+TIME 1795871716238 STATUS completed
+python - <<'PY'
+import requests,json
+for path in ['/leaderboards','/leaderboard','/competitions/financial-stress-prediction-challenge-2026-09-01/leaderboard/','/competitions/financial-stress-prediction-challenge-2026-09-01/leaderboard?page=0&per_page=50','/competitions/financial-stress-prediction-challenge-2026-09-01/participations?page=0&per_page=50&sort=rank']:
+ for domain in ['https://api.zindi.world/v1','https://api.zindi.africa/v1','https://api.zindi.world/api/v1']:
+  r=requests.get(domain+path,timeout=20,headers={'Accept':'application/json','User-Agent':'Mozilla/5.0'})
+  print(domain+path,r.status_code,len(r.content),r.text[:120].replace('\n',' '))
+PY
+
+====================================================================================================
+TIME 1795871832573 STATUS completed
+python - <<'PY'
+import requests,json,time
+base='https://api.zindi.world/v1/users'
+slug='financial-stress-prediction-challenge-2026-09-01'
+all=[]
+for p in range(4):
+ r=requests.get(base,params={'page':p,'per_page':100,'competition_id':slug},timeout=60,headers={'Accept':'application/json','User-Agent':'Mozilla/5.0'})
+ print('page',p,r.status_code,len(r.content),r.headers.get('x-ratelimit-remaining'))
+ open(f'zindi_sept_users_rank_page{p}.json','wb').write(r.content)
+ j=r.json();all += j.get('data',[]); print(j.get('meta'))
+ time.sleep(.5)
+print('total',len(all))
+for i,x in enumerate(all[:20]):print(i+1,json.dumps(x,ensure_ascii=False))
+open('zindi_sept_competition_users_all.json','w').write(json.dumps(all,indent=2,ensure_ascii=False))
+PY
+
+====================================================================================================
+TIME 1795871832582 STATUS completed
+python - <<'PY'
+import requests,json
+for u in ['hamzalal','james_mayen','Rahmat9009','DamonC','meganomaly','DengJokAkuany','Zithobe','loGan7','Deysholey','Satoshi']:
+ r=requests.get(f'https://api.zindi.world/v1/users/{u}',timeout=30,headers={'Accept':'application/json','User-Agent':'Mozilla/5.0'})
+ print('\n',u,r.status_code,len(r.content))
+ if r.status_code==200:
+  j=r.json().get('data',{}); print(json.dumps({k:j.get(k) for k in ['username','name','bio_text','points','rank','best_rank','created_at','count_of_competitions','count_of_submissions','github_url','twitter','linkedin','website','primary_affiliation_title']},ensure_ascii=False))
+PY
+
+====================================================================================================
+TIME 1795871832589 STATUS completed
+python - <<'PY'
+import requests,json
+slug='financial-stress-prediction-challenge-2026-09-01'
+for u in ['hamzalal','james_mayen','Rahmat9009','DamonC','meganomaly','DengJokAkuany','Zithobe','loGan7','Deysholey','Satoshi','Abdo_VDL']:
+ r=requests.get(f'https://api.zindi.world/v1/users/{u}/participations?page=0&per_page=1000&sort=rank',timeout=60,headers={'Accept':'application/json','User-Agent':'Mozilla/5.0'})
+ found=[]
+ if r.status_code==200:
+  for x in r.json().get('data',[]):
+   c=x.get('competition') or {}
+   if c.get('id')==slug:found.append(x)
+ print('\n',u,r.status_code,'found',len(found))
+ for x in found:print(json.dumps({k:x.get(k) for k in ['id','best_public_score','best_private_score','public_rank','private_rank','submission_count','created_at','updated_at','best_public_submitted_at','best_private_submitted_at','best_private_submission_public_score','best_public_scoring_rubric','best_private_scoring_rubric','best_private_submission_private_scoring_rubric','best_private_submission_public_scoring_rubric']},ensure_ascii=False))
+PY
+
+====================================================================================================
+TIME 1795871995957 STATUS completed
+python - <<'PY'
+import requests,json,time,concurrent.futures,os
+slug='financial-stress-prediction-challenge-2026-09-01'
+users=[x['username'] for x in json.load(open('zindi_sept_competition_users_all.json'))]
+base='https://api.zindi.world/v1/users'
+def one(u):
+ try:
+  r=requests.get(f'{base}/{u}/participations',params={'page':0,'per_page':1000,'sort':'rank'},timeout=60,headers={'Accept':'application/json','User-Agent':'Mozilla/5.0'})
+  if r.status_code!=200:return {'username':u,'status':r.status_code,'error':r.text[:200]}
+  ds=r.json().get('data',[]); hits=[x for x in ds if (x.get('competition') or {}).get('id')==slug]
+  return {'username':u,'status':r.status_code,'hit':hits[0] if hits else None}
+ except Exception as e:return {'username':u,'status':'ERR','error':repr(e)}
+out=[]
+with concurrent.futures.ThreadPoolExecutor(max_workers=12) as ex:
+ for i,z in enumerate(ex.map(one,users),1):
+  out.append(z)
+  if i%25==0:print(i,'hits',sum(bool(x.get('hit')) for x in out),'errors',sum(x['status']!='200' for x in out))
+open('zindi_sept_participations_by_user.json','w').write(json.dumps(out,indent=2,ensure_ascii=False))
+hits=[x['hit'] for x in out if x.get('hit')]
+print('done users',len(out),'hits',len(hits),'errors',sum(x['status']!=200 for x in out))
+print('\nPRIVATE TOP')
+for x in sorted(hits,key=lambda x:(x.get('private_rank') is None,x.get('private_rank') or 999999))[:30]:
+ print(x.get('private_rank'),x.get('public_rank'),x.get('best_private_score'),x.get('best_public_score'),x.get('submission_count'),next(y['username'] for y in out if y.get('hit') is x))
+print('\nPUBLIC TOP')
+for x in sorted(hits,key=lambda x:(x.get('public_rank') is None,x.get('public_rank') or 999999))[:30]:
+ print(x.get('public_rank'),x.get('private_rank'),x.get('best_public_score'),x.get('best_private_score'),x.get('submission_count'),next(y['username'] for y in out if y.get('hit') is x))
+PY
+
+====================================================================================================
+TIME 1795872109614 STATUS completed
+python - <<'PY'
+import requests,json
+for u in ['zaher-m','Deysholey','Arcieeh','devinaasa','Abdo_VDL']:
+ r=requests.get(f'https://api.zindi.world/v1/users/{u}',timeout=30,headers={'Accept':'application/json','User-Agent':'Mozilla/5.0'})
+ open(f'zindi_profile_{u}.json','w').write(json.dumps(r.json(),indent=2,ensure_ascii=False))
+ print('\n###',u,r.status_code); print(json.dumps(r.json().get('data',{}),indent=2,ensure_ascii=False)[:10000])
+PY
+
+====================================================================================================
+TIME 1795872109629 STATUS completed
+python - <<'PY'
+import requests
+base='https://api.zindi.world/v1'
+paths=['/users/zaher-m/teams','/users/zaher-m/participations/235','/users/zaher-m','/competitions/financial-stress-prediction-challenge-2026-09-01/my_team','/users/zaher-m/my_team','/teams?user_username=zaher-m','/users/zaher-m/participations?competition_id=financial-stress-prediction-challenge-2026-09-01','/users?competition_id=financial-stress-prediction-challenge-2026-09-01&query=zaher']
+for p in paths:
+ r=requests.get(base+p,timeout=30,headers={'Accept':'application/json','User-Agent':'Mozilla/5.0'})
+ print(p,r.status_code,len(r.content),r.text[:500].replace('\n',' '))
+PY
+
+====================================================================================================
+TIME 1795872109637 STATUS completed
+python - <<'PY'
+import requests,json
+queries=['"zaher-m"','"zaher m" zindi','"financial-stress-prediction-challenge-2026-09-01"','"Beginner Track: Financial Stress Prediction Challenge (September Edition)"','"0.735756159"','"0.744620606"']
+for q in queries:
+ r=requests.get('https://api.github.com/search/repositories',params={'q':q,'per_page':100},timeout=60,headers={'Accept':'application/vnd.github+json','User-Agent':'round13-recon'})
+ print('\n',q,r.status_code,len(r.content),r.headers.get('x-ratelimit-remaining'))
+ if r.status_code==200:
+  j=r.json();print('total',j.get('total_count'))
+  for x in j.get('items',[]):print(x['full_name'],x['html_url'],x.get('description'))
+PY
+
+====================================================================================================
+TIME 1795872196487 STATUS completed
+python - <<'PY'
+import requests,json,time
+h={'Accept':'application/vnd.github+json','User-Agent':'round13-recon'}
+for u in ['zaher-m','Deysholey','Arcieeh','devinaasa','AbderrahmaneTB']:
+ r=requests.get('https://api.github.com/users/'+u,timeout=30,headers=h);print('\n',u,r.status_code,r.headers.get('x-ratelimit-remaining'))
+ if r.status_code==200:
+  j=r.json();print(json.dumps({k:j.get(k) for k in ['login','name','bio','blog','company','location','twitter_username','created_at','updated_at','public_repos','followers']},ensure_ascii=False))
+ time.sleep(2.2)
+PY
+
+====================================================================================================
+TIME 1795872196498 STATUS completed
+python - <<'PY'
+import requests,json
+h={'Accept':'application/vnd.github+json','User-Agent':'round13-recon'}
+for u in ['zaher-m','Deysholey','Arcieeh','devinaasa']:
+ for ep in ['repos?per_page=100&sort=updated','events/public?per_page=100']:
+  r=requests.get(f'https://api.github.com/users/{u}/{ep}',timeout=60,headers=h);print('\n',u,ep,r.status_code,len(r.content),r.headers.get('x-ratelimit-remaining'))
+  if r.status_code==200:
+   j=r.json()
+   if 'repos?' in ep:
+    for x in j:print(json.dumps({k:x.get(k) for k in ['full_name','html_url','description','fork','created_at','updated_at','pushed_at','default_branch','topics']},ensure_ascii=False))
+   else:
+    for e in j:
+     print(e.get('created_at'),e.get('type'),e.get('repo',{}).get('name'),repr(e.get('payload',{}).get('commits',[{}])[0].get('message','')[:200]))
+PY
+
+====================================================================================================
+TIME 1795872196508 STATUS completed
+python - <<'PY'
+import requests,re
+for u in ['zaher-m','Deysholey','Arcieeh','devinaasa']:
+ for tab in ['','?tab=repositories','?tab=stars','?tab=followers']:
+  r=requests.get(f'https://github.com/{u}{tab}',timeout=60,headers={'User-Agent':'Mozilla/5.0'})
+  print(u,tab or '/',r.status_code,len(r.content),r.url)
+  open(f'github_{u.replace("-","_")}_{tab.replace("?tab=","") or "profile"}.html','wb').write(r.content)
+PY
+
+====================================================================================================
+TIME 1795872196517 STATUS completed
+python - <<'PY'
+import requests,json
+# Try API filters for competition participants including ordering/sorting and rank fields
+base='https://api.zindi.world/v1/users'
+variants=[
+ {'competition_id':'financial-stress-prediction-challenge-2026-09-01','per_page':10},
+ {'competition_id':'financial-stress-prediction-challenge-2026-09-01','per_page':10,'sort':'rank'},
+ {'competition_id':'financial-stress-prediction-challenge-2026-09-01','per_page':10,'order':'asc'},
+ {'competition_id':'financial-stress-prediction-challenge-2026-09-01','per_page':10,'leaderboard':'private'},
+ {'competition_id':'financial-stress-prediction-challenge-2026-09-01','per_page':10,'leaderboard_type':'private'},
+]
+for v in variants:
+ r=requests.get(base,params=v,timeout=30,headers={'Accept':'application/json','User-Agent':'Mozilla/5.0'})
+ try:j=r.json();names=[x['username'] for x in j.get('data',[])];m=j.get('meta')
+ except: names=[];m=r.text[:100]
+ print(v,r.status_code,len(r.content),m,names)
+PY
+
+====================================================================================================
+TIME 1795872326145 STATUS completed
+python - <<'PY'
+import requests,json,time
+h={'Accept':'application/vnd.github+json','User-Agent':'round13-recon'}
+queries=['author:zaher-m financial','author:zaher-m liquidity','author:zaher-m zindi','author:zaher-m stress','author:zaher-m competition','user:zaher-m zindi','user:zaher-m financial','user:zaher-m liquidity']
+for typ in ['commits','repositories']:
+ print('\n===',typ)
+ for q in queries:
+  r=requests.get('https://api.github.com/search/'+typ,params={'q':q,'per_page':100},timeout=60,headers=h)
+  print(q,r.status_code,len(r.content),r.headers.get('x-ratelimit-remaining'))
+  if r.status_code==200:
+   j=r.json();print(' total',j.get('total_count'))
+   for x in j.get('items',[])[:20]:
+    if typ=='commits':print(x['html_url'],x['repository']['full_name'],repr(x['commit']['message'][:180]))
+    else:print(x['full_name'],x['html_url'],x.get('description'))
+  time.sleep(2.2)
+PY
+
+====================================================================================================
+TIME 1795872326155 STATUS completed
+python - <<'PY'
+import requests,json,time
+h={'Accept':'application/vnd.github+json','User-Agent':'round13-recon'}
+queries=['"financial stress" zindi','"liquidity stress" zindi','"financial-stress-prediction"','"liquidity_stress_next_30d"','"financial stress prediction challenge"','"September Edition" zindi']
+for typ in ['commits','repositories','issues']:
+ print('\n===',typ)
+ for q in queries:
+  r=requests.get('https://api.github.com/search/'+typ,params={'q':q,'per_page':100},timeout=60,headers=h)
+  print(q,r.status_code,len(r.content),r.headers.get('x-ratelimit-remaining'))
+  if r.status_code==200:
+   j=r.json();print(' total',j.get('total_count'))
+   for x in j.get('items',[])[:50]:
+    if typ=='commits':print(x['repository']['full_name'],x['html_url'],repr(x['commit']['message'][:160]))
+    elif typ=='repositories':print(x['full_name'],x['html_url'],x.get('description'))
+    else:print(x['html_url'],x['title'])
+  time.sleep(2.2)
+PY
+
+====================================================================================================
+TIME 1795872326173 STATUS completed
+python - <<'PY'
+import requests,re,html
+for u in ['zaher-m','MahmoudZaher','Mahmoud-Zaher','MahmoudZaherr','MahmoudZaher1','MahmoudZaherAI']:
+ for q in [u+' zindi financial stress', '"Mahmoud Zaher" zindi', '"Mahmoud Zaher" "financial stress"']:
+  r=requests.get('https://www.google.com/search',params={'q':q},timeout=30,headers={'User-Agent':'Mozilla/5.0'})
+  print(u,repr(q),r.status_code,len(r.content),r.url)
+  if r.status_code==200:open('google_'+re.sub(r'[^a-z0-9]+','_',q.lower())+'.html','wb').write(r.content)
+PY
+
+====================================================================================================
+TIME 1795872511127 STATUS completed
+python - <<'PY'
+import requests,json,urllib.parse
+base='https://api.zindi.world/v1'
+slug='financial-stress-prediction-challenge-2026-09-01'
+queries=[
+ ('/discussions',{'competition_id':slug,'page':0,'per_page':100,'include_competitions':'true','include_content':'true'}),
+ ('/discussions',{'competitionId':slug,'page':0,'per_page':100}),
+ ('/discussions',{'query':'financial stress','page':0,'per_page':100}),
+ ('/discussions',{'query':'September Edition','page':0,'per_page':100}),
+ ('/users/zaher-m/discussions',{'page':0,'per_page':100}),
+ ('/blog_posts',{'page':0,'per_page':100,'query':'financial stress'}),
+ ('/blog_posts',{'page':0,'per_page':100,'search':'financial stress'}),
+]
+for path,params in queries:
+ r=requests.get(base+path,params=params,timeout=60,headers={'Accept':'application/json','User-Agent':'Mozilla/5.0'})
+ print('\n',r.url,r.status_code,len(r.content));print(r.text[:1500].replace('\n',' '))
+PY
+
+====================================================================================================
+TIME 1795872511133 STATUS completed
+python - <<'PY'
+import requests,re,html
+queries=['"zaher-m" "financial stress"','"Mahmoud Zaher" "Zindi"','"financial stress prediction" "September Edition" Zindi','"0.735756159"','"0.744620606"','"zaher-m" zindi','site:github.com/zaher-m financial','site:linkedin.com/in "Mahmoud Zaher" Zindi']
+for i,q in enumerate(queries):
+ for engine,url,params in [('bing','https://www.bing.com/search',{'q':q}),('ddg','https://html.duckduckgo.com/html/',{'q':q})]:
+  try:
+   r=requests.get(url,params=params,timeout=60,headers={'User-Agent':'Mozilla/5.0'})
+   print('\n',engine,q,r.status_code,len(r.content),r.url)
+   open(f'search_{engine}_{i}.html','wb').write(r.content)
+   text=re.sub(r'<[^>]+>',' ',r.text);text=html.unescape(re.sub(r'\s+',' ',text))
+   print(text[:1500])
+  except Exception as e:print(engine,q,e)
+PY
+
+====================================================================================================
+TIME 1795872945439 STATUS completed
+python - <<'PY'
+import requests,json
+u='https://api.zindi.world/v1/discussions'
+r=requests.get(u,params={'page':0,'per_page':100,'include_competitions':'true','include_content':'true'},timeout=60,headers={'Accept':'application/json','User-Agent':'Mozilla/5.0'})
+print(r.status_code,len(r.content));j=r.json();print(j.get('meta'));print('keys',j['data'][0].keys());print('competition',j['data'][0].get('competition'));print(json.dumps(j['data'][0],indent=2)[:4000])
+PY
+
+====================================================================================================
+TIME 1795872945442 STATUS completed
+python - <<'PY'
+import requests,json,re
+# GitHub code search page and alternate code indexes; do not save large pages.
+urls=[
+ ('ghcode','https://github.com/search',{'q':'"liquidity_stress_next_30d"','type':'code'}),
+ ('ghcode_user','https://github.com/search',{'q':'"liquidity_stress_next_30d" user:zaher-m','type':'code'}),
+ ('ghcommits','https://github.com/search',{'q':'author:zaher-m','type':'commits'}),
+ ('ghrepos','https://github.com/search',{'q':'user:zaher-m','type':'repositories'}),
+ ('grepapp','https://grep.app/api/search',{'q':'liquidity_stress_next_30d'}),
+ ('grepapp2','https://grep.app/api/search',{'q':'financial-stress-prediction-challenge-2026-09-01'}),
+ ('grepapp3','https://grep.app/api/search',{'q':'zaher-m'}),
+]
+for name,u,p in urls:
+ try:
+  r=requests.get(u,params=p,timeout=60,headers={'Accept':'application/json,text/html','User-Agent':'Mozilla/5.0'})
+  print('\n',name,r.status_code,len(r.content),r.url,r.headers.get('x-ratelimit-remaining'))
+  print(r.text[:1200].replace('\n',' '))
+ except Exception as e:print(name,e)
+PY
+
+====================================================================================================
+TIME 1795872945445 STATUS completed
+python - <<'PY'
+import requests,json,time
+h={'Accept':'application/vnd.github+json','User-Agent':'round13-recon'}
+# Forks can reveal a deleted/renamed upstream. Check source and network for each Zaher repo.
+r=requests.get('https://api.github.com/users/zaher-m/repos',params={'per_page':100,'type':'all'},timeout=60,headers=h)
+print('repos',r.status_code,len(r.content),r.headers.get('x-ratelimit-remaining'))
+if r.status_code==200:
+ repos=r.json();open('github_zaher_m_repos_api.json','w').write(json.dumps(repos,indent=2))
+ print('count',len(repos))
+ for x in repos:
+  rr=requests.get(x['forks_url'],params={'per_page':100},timeout=30,headers=h)
+  if rr.status_code==200:
+   fs=rr.json()
+   if fs: print('network',x['full_name'],[(f['full_name'],f.get('created_at')) for f in fs])
+  time.sleep(.4)
+PY
+
+====================================================================================================
+TIME 1795872945447 STATUS completed
+python - <<'PY'
+import requests,re,html
+# Parse Bing result cards (rather than save full HTML).
+queries=['"zaher-m" "financial stress"','"Mahmoud Zaher" Zindi','"financial stress prediction" "September Edition" Zindi','"0.735756159"','"0.744620606"','"zaher-m" zindi','site:github.com "financial stress prediction challenge" "September"','site:linkedin.com/in Zindi "Financial Stress Prediction Challenge"']
+for q in queries:
+ r=requests.get('https://www.bing.com/search',params={'q':q,'count':50},timeout=60,headers={'User-Agent':'Mozilla/5.0'})
+ print('\n###',q,r.status_code,len(r.content))
+ # pull result headings/urls/snippets
+ for block in re.findall(r'<li class="b_algo".*?</li>',r.text,re.S)[:20]:
+  m=re.search(r'<h2[^>]*><a[^>]+href="([^"]+)"[^>]*>(.*?)</a>',block,re.S)
+  if not m:continue
+  url=html.unescape(m.group(1)); title=html.unescape(re.sub('<[^>]+>','',m.group(2)))
+  sn=re.search(r'<p[^>]*>(.*?)</p>',block,re.S);snippet=html.unescape(re.sub('<[^>]+>',' ',sn.group(1))) if sn else ''
+  print(title,'|',url,'|',re.sub(r'\s+',' ',snippet)[:350])
+PY
+
+====================================================================================================
+TIME 1795873102728 STATUS completed
+python - <<'PY'
+import requests,json
+for params in [
+ {'page':0,'per_page':100},
+ {'page':0,'per_page':100,'include_competitions':'true','include_content':'true'},
+ {'page':0,'per_page':100,'competition_id':'financial-stress-prediction-challenge-2026-09-01'},
+ {'page':0,'per_page':100,'competitionId':'financial-stress-prediction-challenge-2026-09-01'},
+]:
+ r=requests.get('https://api.zindi.world/v1/discussions',params=params,timeout=60,headers={'Accept':'application/json','User-Agent':'Mozilla/5.0'})
+ try:j=r.json();print(params,'status',r.status_code,'meta',j.get('meta'),'firstid',j.get('data',[{}])[0].get('id'),'firstcomp',(j.get('data',[{}])[0].get('competition') or {}).get('id'))
+ except Exception as e:print(params,r.status_code,r.text[:200])
+PY
+
+====================================================================================================
+TIME 1795873102734 STATUS completed
+python - <<'PY'
+import requests,json,re,html
+h={'User-Agent':'Mozilla/5.0'}
+queries=['author:zaher-m','author:"Mahmoud Zaher"','author:zaher-m financial','author:zaher-m stress','author:zaher-m zindi','author:zaher-m liquidity']
+for q in queries:
+ print('\n###',q)
+ for p in range(1,6):
+  r=requests.get('https://github.com/search',params={'q':q,'type':'commits','p':p},headers=h,timeout=60)
+  try:j=r.json();b=j['payload']['blackbirdSearchRoute'];results=b.get('results',[])
+  except Exception as e:print('parseerr',r.status_code,r.text[:100]);break
+  print('page',p,'count',b.get('result_count'),'results',len(results))
+  for x in results:
+   repo=x.get('repository',{});rr=repo.get('repository',repo)
+   print(x.get('author_date'),rr.get('owner_login'),rr.get('name'),x.get('sha'),repr(x.get('message','')[:200]))
+  if len(results)<10:break
+PY
+
+====================================================================================================
+TIME 1795873102745 STATUS completed
+python - <<'PY'
+import requests,json,time
+h={'Accept':'application/vnd.github+json','User-Agent':'round13-recon'}
+for ep in ['gists?per_page=100','stars?per_page=100']:
+ r=requests.get('https://api.github.com/users/zaher-m/'+ep,timeout=60,headers=h);print('\n',ep,r.status_code,len(r.content),r.headers.get('x-ratelimit-remaining'))
+ if r.status_code==200:
+  j=r.json();
+  for x in j: print(x.get('html_url'),x.get('description'),x.get('created_at'),x.get('updated_at'),x.get('repository',{}).get('full_name'))
+PY
+
+====================================================================================================
+TIME 1795873286766 STATUS completed
+python - <<'PY'
+import requests,json,time,sys
+slug='financial-stress-prediction-challenge-2026-09-01'
+base='https://api.zindi.world/v1/discussions'
+matches=[]; comp_seen={}; n=0
+for p in range(78):
+ r=requests.get(base,params={'page':p,'per_page':100,'include_competitions':'true','include_content':'true'},timeout=90,headers={'Accept':'application/json','User-Agent':'Mozilla/5.0'})
+ if r.status_code!=200:
+  print('ERR',p,r.status_code,r.text[:200]);time.sleep(3);continue
+ j=r.json();ds=j.get('data',[]);n+=len(ds)
+ for d in ds:
+  c=d.get('competition') or {};cid=c.get('id')
+  if cid:comp_seen[cid]=comp_seen.get(cid,0)+1
+  txt=' '.join(str(d.get(k) or '') for k in ['title','content_text','url_title']).lower()
+  if cid==slug or any(q in txt for q in ['financial stress','liquidity_stress','financial-stress-prediction','september edition']):
+   matches.append({'id':d.get('id'),'title':d.get('title'),'published_at':d.get('published_at'),'user':(d.get('user') or {}).get('username'),'competition_id':cid,'competition_title':c.get('title'),'url_title':d.get('url_title'),'content_text':d.get('content_text'),'comments_count':d.get('comments_count')})
+ if (p+1)%10==0:print('page',p+1,'scanned',n,'matches',len(matches),flush=True)
+open('zindi_global_discussion_matches_sept.json','w').write(json.dumps(matches,indent=2,ensure_ascii=False))
+open('zindi_discussion_comp_counts.json','w').write(json.dumps(comp_seen,indent=2))
+print('done scanned',n,'matches',len(matches))
+for m in matches:print(json.dumps({k:m[k] for k in ['id','title','published_at','user','competition_id','competition_title','url_title','comments_count']},ensure_ascii=False))
+PY
+
+====================================================================================================
+TIME 1795873286771 STATUS completed
+python - <<'PY'
+import requests,json
+h={'Accept':'application/json','User-Agent':'Mozilla/5.0'}
+queries=['author:zaher-m','author:"Mahmoud Zaher"','author:zaher-m financial','author:zaher-m stress','author:zaher-m zindi','author:zaher-m liquidity']
+for q in queries:
+ print('\n###',q)
+ for p in range(1,6):
+  r=requests.get('https://github.com/search',params={'q':q,'type':'commits','p':p},headers=h,timeout=60)
+  try:j=r.json();b=j['payload']['blackbirdSearchRoute'];results=b.get('results',[])
+  except Exception as e:print('parseerr',r.status_code,r.text[:120]);break
+  print('page',p,'count',b.get('result_count'),'results',len(results))
+  for x in results:
+   repo=x.get('repository',{});rr=repo.get('repository',repo)
+   print(x.get('author_date'),rr.get('owner_login'),rr.get('name'),x.get('sha'),repr(x.get('message','')[:200]))
+  if len(results)<10:break
+PY
+
+====================================================================================================
+TIME 1795873286776 STATUS completed
+python - <<'PY'
+import requests,json
+h={'Accept':'application/vnd.github+json','User-Agent':'round13-recon'}
+for ep in ['gists?per_page=100','stars?per_page=100']:
+ r=requests.get('https://api.github.com/users/zaher-m/'+ep,timeout=60,headers=h);print('\n',ep,r.status_code,len(r.content),r.headers.get('x-ratelimit-remaining'))
+ if r.status_code==200:
+  j=r.json();
+  for x in j: print(x.get('html_url'),x.get('description'),x.get('created_at'),x.get('updated_at'),x.get('repository',{}).get('full_name'))
+PY
+
+====================================================================================================
+TIME 1795874164893 STATUS completed
+sha256sum zindi_competitions_all_pages.json zindi_sept_leaderboard_20261128.html zindi_sept_retry.html webarchive_0.txt webarchive_1.txt webarchive_2.txt webarchive_3.txt 2>/dev/null

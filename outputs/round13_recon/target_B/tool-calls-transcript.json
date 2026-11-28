@@ -1,0 +1,1355 @@
+[
+  {
+    "ordinal": 0,
+    "name": "read",
+    "input": {
+      "path": "/home/kish/Documents/projects/Zindi/Financial Stress Prediction Challenge (October Edition)/docs/CLOSED_LEADS.md",
+      "offset": 1130,
+      "limit": 250
+    }
+  },
+  {
+    "ordinal": 1,
+    "name": "read",
+    "input": {
+      "path": "/home/kish/.opencode/plan/round-13-winner-recon.md",
+      "offset": 1,
+      "limit": 2000
+    }
+  },
+  {
+    "ordinal": 1,
+    "name": "websearch",
+    "input": {
+      "query": "site:zindi.africa \"Financial Stress Prediction Challenge\" \"July\" 2026"
+    }
+  },
+  {
+    "ordinal": 1,
+    "name": "webfetch",
+    "input": {
+      "url": "https://zindi.africa/competitions/financial-stress-prediction-challenge-2026-07-01",
+      "format": "markdown",
+      "timeout": 120
+    }
+  },
+  {
+    "ordinal": 1,
+    "name": "webfetch",
+    "input": {
+      "url": "https://api.zindi.africa/v1/competitions/financial-stress-prediction-challenge-2026-07-01",
+      "format": "text",
+      "timeout": 120
+    }
+  },
+  {
+    "ordinal": 1,
+    "name": "websearch",
+    "input": {
+      "query": "\"Financial Stress Prediction Challenge - July Starter Track\""
+    }
+  },
+  {
+    "ordinal": 1,
+    "name": "execute",
+    "input": {
+      "code": "const urls = [\n  'https://api.github.com/rate_limit',\n  'https://api.github.com/search/repositories?q=%22financial+stress%22+zindi+in:name,description,readme&per_page=100',\n  'https://api.github.com/search/repositories?q=%22financial-stress-prediction%22+in:name,description,readme&per_page=100',\n  'https://api.github.com/search/repositories?q=%22liquidity+stress%22+zindi+in:name,description,readme&per_page=100'\n];\nconst rs = await Promise.all(urls.map(url => fetch(url, {headers: {'Accept':'application/vnd.github+json','User-Agent':'round13-target-b'}}).then(async r => ({url,status:r.status,body:await r.text()}))));\nfor (const r of rs) { text(JSON.stringify({url:r.url,status:r.status,body:r.body.slice(0,12000)})); }"
+    }
+  },
+  {
+    "ordinal": 1,
+    "name": "execute",
+    "input": {
+      "code": "const urls = [\n  'https://api.github.com/rate_limit',\n  'https://api.github.com/search/repositories?q=%22financial+stress%22+zindi+in:name,description,readme&per_page=100',\n  'https://api.github.com/search/repositories?q=%22financial-stress-prediction%22+in:name,description,readme&per_page=100',\n  'https://api.github.com/search/repositories?q=%22liquidity+stress%22+zindi+in:name,description,readme&per_page=100'\n];\nconst rs = await Promise.all(urls.map(url => fetch(url, {headers: {'Accept':'application/vnd.github+json','User-Agent':'round13-target-b'}}).then(async r => ({url,status:r.status,body:await r.text()}))));\nreturn rs.map(r => ({url:r.url,status:r.status,body:r.body.slice(0,12000)}));"
+    }
+  },
+  {
+    "ordinal": 1,
+    "name": "execute",
+    "input": {
+      "code": "const queries = [\n  '\"financial stress\" zindi in:name,description,readme',\n  '\"financial-stress-prediction\" in:name,description,readme',\n  '\"liquidity stress\" zindi in:name,description,readme',\n  '\"Financial Stress Prediction Challenge\" in:readme'\n];\nconst out = [];\nfor (const q of queries) {\n  const url = 'https://api.github.com/search/repositories?q='+encodeURIComponent(q)+'&per_page=100&sort=updated&order=desc';\n  const r = await fetch(url,{headers:{Accept:'application/vnd.github+json','User-Agent':'round13-target-b'}});\n  const j = await r.json();\n  out.push({q,status:r.status,total:j.total_count,items:(j.items||[]).map(x=>({full_name:x.full_name,description:x.description,created_at:x.created_at,updated_at:x.updated_at,pushed_at:x.pushed_at,stars:x.stargazers_count,forks:x.forks_count,fork:x.fork,default_branch:x.default_branch,html_url:x.html_url}))});\n}\nreturn out;"
+    }
+  },
+  {
+    "ordinal": 1,
+    "name": "grep",
+    "input": {
+      "pattern": "api\\.zindi|leaderboard|competitions/",
+      "path": "/home/kish/Documents/projects/Zindi/Financial Stress Prediction Challenge (October Edition)/code",
+      "include": "*.py",
+      "literal": false,
+      "caseSensitive": false,
+      "limit": 100
+    }
+  },
+  {
+    "ordinal": 1,
+    "name": "read",
+    "input": {
+      "path": "/home/kish/Documents/projects/Zindi/Financial Stress Prediction Challenge (October Edition)/docs/CLOSED_LEADS.md",
+      "offset": 1120,
+      "limit": 100
+    }
+  },
+  {
+    "ordinal": 1,
+    "name": "execute",
+    "input": {
+      "code": "const bases=['https://api.zindi.world','https://api.zindi.africa'];\nconst slug='financial-stress-prediction-challenge-2026-07-01';\nconst out=[];\nfor (const b of bases) {\n const url=`${b}/v1/competitions/${slug}/participations?page=0&per_page=100`;\n const r=await fetch(url,{headers:{Accept:'application/json','User-Agent':'round13-target-b'}});\n const txt=await r.text();\n let j; try{j=JSON.parse(txt)}catch(e){j={raw:txt.slice(0,1000)}}\n out.push({url,status:r.status,keys:j&&typeof j==='object'?Object.keys(j):[],count:j?.data?.length,data:(j?.data||[]).slice(0,10)});\n}\nreturn out;"
+    }
+  },
+  {
+    "ordinal": 1,
+    "name": "execute",
+    "input": {
+      "code": "const bases = ['https://api.zindi.world','https://api.zindi.africa'];\nconst slug = 'financial-stress-prediction-challenge-2026-07-01';\nconst out = [];\nfor (const b of bases) {\n  const url = b + '/v1/competitions/' + slug + '/participations?page=0&per_page=100';\n  const r = await fetch(url, {headers:{Accept:'application/json','User-Agent':'round13-target-b'}});\n  const txt = await r.text();\n  let j;\n  try { j = JSON.parse(txt); } catch (e) { j = {raw:txt.slice(0,1000)}; }\n  const rows = j && j.data && Array.isArray(j.data) ? j.data : [];\n  out.push({url:url,status:r.status,keys:j && typeof j === 'object' ? Object.keys(j) : [],count:rows.length,data:rows.slice(0,10)});\n}\nreturn out;"
+    }
+  },
+  {
+    "ordinal": 1,
+    "name": "execute",
+    "input": {
+      "code": "const urls=[\n 'https://api.zindi.world/v1/competitions?page=0&per_page=100',\n 'https://api.zindi.africa/v1/competitions?page=0&per_page=100',\n 'https://api.zindi.world/v1/competitions?search=financial%20stress',\n 'https://api.zindi.africa/v1/competitions?search=financial%20stress'\n];\nconst out=[];\nfor(const url of urls){\n const r=await fetch(url,{headers:{Accept:'application/json','User-Agent':'round13-target-b'}});\n const txt=await r.text(); let j;try{j=JSON.parse(txt)}catch(e){j={raw:txt.slice(0,1000)}}\n const d=j&&j.data&&Array.isArray(j.data)?j.data:[];\n out.push({url:url,status:r.status,count:d.length,keys:j&&typeof j==='object'?Object.keys(j):[],sample:d.slice(0,3),raw:!d.length?txt.slice(0,500):undefined});\n}\nreturn out;"
+    }
+  },
+  {
+    "ordinal": 1,
+    "name": "execute",
+    "input": {
+      "code": "const matches=[];\nlet meta=null;\nfor(let p=0;p<10;p++){\n const url='https://api.zindi.world/v1/competitions?page='+p+'&per_page=100';\n const r=await fetch(url,{headers:{Accept:'application/json','User-Agent':'round13-target-b'}});\n const j=await r.json();\n if(!meta) meta=j.meta;\n const rows=Array.isArray(j.data)?j.data:[];\n for(const x of rows){const s=((x.title||'')+' '+(x.id||'')).toLowerCase();if(s.includes('financial')||s.includes('stress')||s.includes('liquidity')) matches.push(x);}\n if(rows.length<100) break;\n}\nreturn {meta:meta,count:matches.length,matches:matches.map(x=>({id:x.id,title:x.title,start_time:x.start_time,end_time:x.end_time,participations_count:x.participations_count,open:x.open,reward:x.reward,show_ranks:x.show_ranks,organization:x.organization}))};"
+    }
+  },
+  {
+    "ordinal": 1,
+    "name": "execute",
+    "input": {
+      "code": "const queries=[\n '\"financial-stress-prediction-challenge-2026-07-01\" in:readme',\n '\"Financial Stress Prediction Challenge\" \"July\" in:readme',\n '\"Financial Stress Prediction Challenge\" score in:readme',\n '\"Financial Stress Prediction Challenge\" rank in:readme',\n '\"Financial Stress Prediction Challenge\" \"place\" in:readme',\n '\"July Starter Track\" score in:readme',\n '\"July Starter Track\" rank in:readme',\n '\"Financial Stress Prediction\" \"private leaderboard\" in:readme'\n];\nconst out=[];\nfor(const q of queries){\n const url='https://api.github.com/search/repositories?q='+encodeURIComponent(q)+'&per_page=100';\n const r=await fetch(url,{headers:{Accept:'application/vnd.github+json','User-Agent':'round13-target-b'}});\n const j=await r.json();\n out.push({q:q,status:r.status,total:j.total_count,items:(j.items||[]).map(x=>({full_name:x.full_name,description:x.description,created_at:x.created_at,updated_at:x.updated_at,pushed_at:x.pushed_at,html_url:x.html_url,fork:x.fork,forks_count:x.forks_count}))});\n}\nreturn out;"
+    }
+  },
+  {
+    "ordinal": 1,
+    "name": "execute",
+    "input": {
+      "code": "const repos=[\n ['Sharruk/financial-stress-prediction','main'],\n ['Alherma7/Financial_Stress_Prediction','main'],\n ['taiki34/financial-stress-prediction-study','main'],\n ['amkkoussay/amkkoussay','master'],\n ['HeroVoltsy/FinancialStressPrediction','main'],\n ['Rudolf-Staline/financial-stress-prediction','main'],\n ['NeelM47/financial-stress-prediction','main'],\n ['theabrahamaudu/financial_stress_prediction','main'],\n ['frenky869/Financial-stress-prediction','main'],\n ['PraiseTechzw/Financial-Stress-Prediction-Challeng','main'],\n ['Anik-Chowdhury/ZIndi-Beginner-Track-Financial-Stress-Prediction-Challenge-August-Edition-','main'],\n ['raybesiga/scuba','main'],\n ['irene2024hub/Financial-Stress-Prediction-using-Machine-Learning','main'],\n ['Michngunya/Financial-stress-prediction','main'],\n ['Alherma7/Alherma7','main']\n];\nconst out=await Promise.all(repos.map(async ([repo,branch])=>{\n const urls=[`https://raw.githubusercontent.com/${repo}/${branch}/README.md`,`https://raw.githubusercontent.com/${repo}/${branch}/readme.md`];\n for(const url of urls){const r=await fetch(url,{headers:{'User-Agent':'round13-target-b'}});if(r.status===200){const txt=await r.text();const lines=txt.split('\\n');const hits=[];for(let i=0;i<lines.length;i++){if(/zindi|competition|score|rank|leaderboard|place|log.?loss|auc|auc|roc|july|august|september|october|github/i.test(lines[i])) hits.push((i+1)+': '+lines[i].slice(0,500));}return {repo,url,status:r.status,length:txt.length,hits:hits.slice(0,120)};}}\n return {repo,status:404};\n}));\nreturn out;"
+    }
+  },
+  {
+    "ordinal": 1,
+    "name": "webfetch",
+    "input": {
+      "url": "https://zindi.africa/competitions/financial-stress-prediction",
+      "format": "markdown",
+      "timeout": 120
+    }
+  },
+  {
+    "ordinal": 1,
+    "name": "execute",
+    "input": {
+      "code": "const slugs=[\n 'financial-stress-prediction',\n 'financial-stress-prediction-challenge-2026-07-01',\n 'financial-stress-prediction-challenge-2026-08-01',\n 'financial-stress-prediction-challenge-2026-09-01',\n 'financial-stress-prediction-challenge-2026-10-09',\n 'financial-stress-prediction-challenge-2026-07-01-starter',\n 'financial-stress-prediction-challenge-july-2026'\n];\nconst out=[];\nfor(const slug of slugs){\n const url='https://api.zindi.world/v1/competitions/'+slug+'/participations?page=0&per_page=100';\n const r=await fetch(url,{headers:{Accept:'application/json','User-Agent':'round13-target-b'}});\n const txt=await r.text(); let j;try{j=JSON.parse(txt)}catch(e){j={raw:txt.slice(0,300)}}\n const rows=j&&j.data&&Array.isArray(j.data)?j.data:[];\n out.push({slug:slug,status:r.status,count:rows.length,meta:j&&j.meta,raw:!rows.length?txt.slice(0,300):undefined,top:rows.slice(0,3).map(x=>({id:x.id,username:x.username||x.user_username||x.user_name,public_rank:x.public_rank,private_rank:x.private_rank,public_score:x.best_public_score,private_score:x.best_private_score,team_name:x.team_name,keys:Object.keys(x)}))});\n}\nreturn out;"
+    }
+  },
+  {
+    "ordinal": 1,
+    "name": "execute",
+    "input": {
+      "code": "const queries=[\n '\"https://zindi.africa/competitions/financial-stress-prediction\" in:readme',\n '\"zindi.africa/competitions/financial-stress-prediction\" in:readme',\n '\"financial-stress-prediction\" \"1st place\" in:readme',\n '\"financial-stress-prediction\" \"2nd place\" in:readme',\n '\"financial-stress-prediction\" winner in:readme',\n '\"financial-stress-prediction\" \"leaderboard\" in:readme',\n '\"Financial Stress Prediction Challenge\" \"Top 25\" in:readme',\n '\"Financial Stress Prediction Challenge\" \"Top 10\" in:readme'\n];\nconst out=[];\nfor(const q of queries){\n const url='https://api.github.com/search/repositories?q='+encodeURIComponent(q)+'&per_page=100';\n const r=await fetch(url,{headers:{Accept:'application/vnd.github+json','User-Agent':'round13-target-b'}});\n const j=await r.json();\n out.push({q:q,status:r.status,total:j.total_count,items:(j.items||[]).map(x=>({full_name:x.full_name,description:x.description,created_at:x.created_at,updated_at:x.updated_at,pushed_at:x.pushed_at,html_url:x.html_url,fork:x.fork}))});\n}\nreturn out;"
+    }
+  },
+  {
+    "ordinal": 1,
+    "name": "execute",
+    "input": {
+      "code": "const urls=[\n 'https://raw.githubusercontent.com/frenky869/Financial-stress-prediction/main/README.md',\n 'https://raw.githubusercontent.com/Lingu17/Lingu17/main/README.md',\n 'https://raw.githubusercontent.com/Alherma7/Alherma7/main/README.md',\n 'https://raw.githubusercontent.com/anik-chowdhury/ZIndi-Beginner-Track-Financial-Stress-Prediction-Challenge-August-Edition-/main/README.md'\n];\nconst out=await Promise.all(urls.map(async url=>{const r=await fetch(url);return {url,status:r.status,text:await r.text()}}));\nreturn out;"
+    }
+  },
+  {
+    "ordinal": 1,
+    "name": "shell",
+    "input": {
+      "command": "mkdir -p /tmp/opencode/round13/B/repos && git clone --quiet --filter=blob:none https://github.com/frenky869/Financial-stress-prediction.git /tmp/opencode/round13/B/repos/frenky869-Financial-stress-prediction && git clone --quiet --filter=blob:none https://github.com/Sharruk/financial-stress-prediction.git /tmp/opencode/round13/B/repos/Sharruk-financial-stress-prediction && git clone --quiet --filter=blob:none https://github.com/Ilumiles/Financial-Stress-Prediction-Challenge---Zindi.git /tmp/opencode/round13/B/repos/Ilumiles-Financial-Stress-Prediction-Challenge---Zindi",
+      "workdir": "/tmp/opencode",
+      "timeout": 120000
+    }
+  },
+  {
+    "ordinal": 1,
+    "name": "grep",
+    "input": {
+      "pattern": "zindi|competition|score|rank|leaderboard|place|log.?loss|auc|auc|github",
+      "path": "/tmp/opencode/round13/B/repos/frenky869-Financial-stress-prediction",
+      "include": "*",
+      "literal": false,
+      "caseSensitive": false,
+      "limit": 200
+    }
+  },
+  {
+    "ordinal": 1,
+    "name": "shell",
+    "input": {
+      "command": "git log --all --date=iso --pretty=format:'%H%x09%ad%x09%an%x09%s'",
+      "workdir": "/tmp/opencode/round13/B/repos/frenky869-Financial-stress-prediction",
+      "timeout": 120000
+    }
+  },
+  {
+    "ordinal": 1,
+    "name": "execute",
+    "input": {
+      "code": "const urls=[\n 'http://web.archive.org/cdx/search/cdx?url=zindi.africa/competitions/financial-stress-prediction-challenge-2026-07-01*&output=json&filter=statuscode:200&filter=mimetype:text/html&collapse=digest',\n 'http://web.archive.org/cdx/search/cdx?url=zindi.africa/competitions/financial-stress-prediction*&output=json&filter=statuscode:200&filter=mimetype:text/html&collapse=digest',\n 'https://web.archive.org/cdx/search/cdx?url=zindi.world/competitions/financial-stress-prediction*&output=json&filter=statuscode:200&collapse=digest',\n 'https://web.archive.org/cdx/search/cdx?url=zindi.africa/competitions/financial-stress-prediction-challenge-2026-07-01&output=json'\n];\nconst out=await Promise.all(urls.map(async url=>{try{const r=await fetch(url,{headers:{'User-Agent':'round13-target-b'}});return {url,status:r.status,text:(await r.text()).slice(0,20000)}}catch(e){return {url,error:String(e)}}}));\nreturn out;"
+    }
+  },
+  {
+    "ordinal": 1,
+    "name": "execute",
+    "input": {
+      "code": "const urls=[\n 'https://web.archive.org/web/20260811030256id_/https://zindi.world/competitions/financial-stress-prediction-challenge-2026-07-01',\n 'https://web.archive.org/web/20260811030256/https://zindi.world/competitions/financial-stress-prediction-challenge-2026-07-01',\n 'https://web.archive.org/cdx/search/cdx?url=zindi.world/competitions/financial-stress-prediction-challenge-2026-07-01*&output=json&filter=statuscode:200&collapse=digest',\n 'https://web.archive.org/cdx/search/cdx?url=api.zindi.world/v1/competitions/financial-stress-prediction-challenge-2026-07-01*&output=json&filter=statuscode:200&collapse=digest'\n];\nconst out=await Promise.all(urls.map(async url=>{try{const r=await fetch(url,{headers:{'User-Agent':'Mozilla/5.0 round13-target-b'}});return {url,status:r.status,text:(await r.text()).slice(0,50000)}}catch(e){return {url,error:String(e)}}}));\nreturn out;"
+    }
+  },
+  {
+    "ordinal": 1,
+    "name": "grep",
+    "input": {
+      "pattern": "financial-stress-prediction|2026-07-01|July Starter|competition",
+      "path": "/tmp/opencode/round13/B/repos/Sharruk-financial-stress-prediction",
+      "include": "*",
+      "literal": false,
+      "caseSensitive": false,
+      "limit": 100
+    }
+  },
+  {
+    "ordinal": 1,
+    "name": "websearch",
+    "input": {
+      "query": "\"Financial Stress Prediction\" \"$150\" Zindi"
+    }
+  },
+  {
+    "ordinal": 1,
+    "name": "execute",
+    "input": {
+      "code": "const urls=[\n 'https://api.zindi.world/',\n 'https://api.zindi.world/v1',\n 'https://api.zindi.world/docs',\n 'https://api.zindi.world/openapi.json',\n 'https://api.zindi.world/swagger.json',\n 'https://api.zindi.world/v1/discussions?competition=financial-stress-prediction-challenge-2026-07-01',\n 'https://api.zindi.world/v1/competitions/financial-stress-prediction-challenge-2026-07-01',\n 'https://api.zindi.world/v1/competitions/financial-stress-prediction-challenge-2026-07-01/discussions?page=0&per_page=100',\n 'https://api.zindi.world/v1/discussions?search=financial%20stress&page=0&per_page=100'\n];\nconst out=await Promise.all(urls.map(async url=>{try{const r=await fetch(url,{headers:{Accept:'application/json','User-Agent':'round13-target-b'}});const t=await r.text();return {url,status:r.status,text:t.slice(0,3000)}}catch(e){return {url,error:String(e)}}}));\nreturn out;"
+    }
+  },
+  {
+    "ordinal": 1,
+    "name": "shell",
+    "input": {
+      "command": "python - <<'PY'\nimport re, urllib.request\nu='https://zindi.world/competitions'\nreq=urllib.request.Request(u,headers={'User-Agent':'Mozilla/5.0 round13-target-b'})\ns=urllib.request.urlopen(req,timeout=60).read().decode('utf-8','replace')\nfor x in re.findall(r'<script[^>]+src=\"([^\"]+)\"',s):\n    if 'bundle.' in x: print(x)\nPY",
+      "workdir": "/tmp/opencode/round13/B",
+      "timeout": 120000
+    }
+  },
+  {
+    "ordinal": 1,
+    "name": "shell",
+    "input": {
+      "command": "python - <<'PY'\nimport re, urllib.request\nu='https://zindi.world/competitions'\nreq=urllib.request.Request(u,headers={'User-Agent':'Mozilla/5.0 round13-target-b'})\ns=urllib.request.urlopen(req,timeout=60).read().decode('utf-8','replace')\nprint(len(s))\nfor x in re.findall(r'https?[^\"\\']+?\\.js',s): print(x)\nprint(s[-3000:])\nPY",
+      "workdir": "/tmp/opencode/round13/B",
+      "timeout": 120000
+    }
+  },
+  {
+    "ordinal": 1,
+    "name": "shell",
+    "input": {
+      "command": "python - <<'PY'\nimport urllib.request\nu='https://zindi-app.lon1.digitaloceanspaces.com/static-site/production/bundles/index.Cr2aEaPl.js'\nreq=urllib.request.Request(u,headers={'User-Agent':'round13-target-b'})\ndata=urllib.request.urlopen(req,timeout=120).read()\nopen('zindi-index.Cr2aEaPl.js','wb').write(data)\nprint(len(data))\nPY\nrg -o '.{0,120}/v1/discussions.{0,200}' zindi-index.Cr2aEaPl.js | head -20",
+      "workdir": "/tmp/opencode/round13/B",
+      "timeout": 120000
+    }
+  },
+  {
+    "ordinal": 1,
+    "name": "shell",
+    "input": {
+      "command": "curl -L --retry 5 --retry-all-errors --connect-timeout 30 --max-time 180 -o zindi-index.Cr2aEaPl.js 'https://zindi-app.lon1.digitaloceanspaces.com/static-site/production/bundles/index.Cr2aEaPl.js' && wc -c zindi-index.Cr2aEaPl.js && rg -o '.{0,120}/v1/discussions.{0,200}' zindi-index.Cr2aEaPl.js | head -20",
+      "workdir": "/tmp/opencode/round13/B",
+      "timeout": 240000
+    }
+  },
+  {
+    "ordinal": 1,
+    "name": "shell",
+    "input": {
+      "command": "rg -o '.{0,120}(discussions|participations|competitions).{0,220}' zindi-index.Cr2aEaPl.js | head -80",
+      "workdir": "/tmp/opencode/round13/B",
+      "timeout": 120000
+    }
+  },
+  {
+    "ordinal": 1,
+    "name": "read",
+    "input": {
+      "path": "/home/kish/.opencode/plan/round-13-winner-recon.md",
+      "offset": 1,
+      "limit": 2000
+    }
+  },
+  {
+    "ordinal": 1,
+    "name": "execute",
+    "input": {
+      "code": "const urls=[\n 'https://web.archive.org/cdx/search/cdx?url=zindi.world/*financial-stress*&output=json&filter=statuscode:200&collapse=urlkey&fl=timestamp,original,statuscode,mimetype,digest&limit=1000',\n 'https://web.archive.org/cdx/search/cdx?url=zindi.world/competitions/*&output=json&filter=urlkey:financial&filter=statuscode:200&collapse=urlkey&fl=timestamp,original,statuscode,mimetype,digest&limit=1000',\n 'https://archive.org/wayback/available?url=https://zindi.world/competitions/financial-stress-prediction',\n 'https://archive.org/wayback/available?url=https://zindi.africa/competitions/financial-stress-prediction',\n 'https://archive.org/wayback/available?url=https://zindi.world/competitions/financial-stress-prediction-challenge-2026-07-01',\n 'https://api.zindi.world/v1/competitions/financial-stress-prediction-challenge-2026-07-01/discussions',\n 'https://api.zindi.world/v1/competitions/financial-stress-prediction-challenge-2026-07-01/discussions?page=0&per_page=100',\n 'https://api.zindi.world/v1/competitions/financial-stress-prediction-challenge-2026-07-01/discussions?limit=100',\n 'https://api.zindi.world/v1/competitions/financial-stress-prediction/discussions',\n 'https://api.zindi.world/v1/competitions/financial-stress-prediction/discussions?limit=100'\n];\nconst out=await Promise.all(urls.map(async url=>{try{const r=await fetch(url,{headers:{Accept:'application/json','User-Agent':'Mozilla/5.0 round13-target-b'}});const t=await r.text();return {url,status:r.status,text:t.slice(0,12000)}}catch(e){return {url,error:String(e)}}}));\nreturn out;"
+    }
+  },
+  {
+    "ordinal": 1,
+    "name": "shell",
+    "input": {
+      "command": "curl -L --retry 3 --connect-timeout 30 --max-time 180 -o july-starter-archive-20260811030256.html 'https://web.archive.org/web/20260811030256id_/https://zindi.world/competitions/financial-stress-prediction-challenge-2026-07-01' && wc -c july-starter-archive-20260811030256.html && sha256sum july-starter-archive-20260811030256.html && rg -n -i 'leaderboard|discussion|prize|financial|competition|starter|track|username|team|close|start|description|__NEXT|window\\.' july-starter-archive-20260811030256.html | head -120",
+      "workdir": "/tmp/opencode/round13/B",
+      "timeout": 240000
+    }
+  },
+  {
+    "ordinal": 1,
+    "name": "shell",
+    "input": {
+      "command": "df -h /tmp /tmp/opencode; df -i /tmp; ls -ld .; touch test-write && rm test-write && echo writable",
+      "workdir": "/tmp/opencode/round13/B",
+      "timeout": 120000
+    }
+  },
+  {
+    "ordinal": 1,
+    "name": "shell",
+    "input": {
+      "command": "python - <<'PY'\nimport urllib.request\nu='https://web.archive.org/web/20260811030256id_/https://zindi.world/competitions/financial-stress-prediction-challenge-2026-07-01'\nreq=urllib.request.Request(u,headers={'User-Agent':'Mozilla/5.0 round13-target-b'})\nwith urllib.request.urlopen(req,timeout=180) as r:\n    b=r.read()\nopen('july-starter-archive-20260811030256.html','wb').write(b)\nprint(len(b))\nPY\nsha256sum july-starter-archive-20260811030256.html\nrg -n -i 'leaderboard|discussion|prize|financial|competition|starter|track|username|team|close|start|description|__NEXT|window\\.' july-starter-archive-20260811030256.html | head -120",
+      "workdir": "/tmp/opencode/round13/B",
+      "timeout": 240000
+    }
+  },
+  {
+    "ordinal": 1,
+    "name": "shell",
+    "input": {
+      "command": "du -xh -d 2 /tmp/opencode 2>/dev/null | sort -h | tail -30; du -xh -d 1 /tmp 2>/dev/null | sort -h | tail -30; quota -v 2>/dev/null || true",
+      "workdir": "/tmp/opencode/round13/B",
+      "timeout": 120000
+    }
+  },
+  {
+    "ordinal": 1,
+    "name": "shell",
+    "input": {
+      "command": "du -xh -d 2 . | sort -h | tail -30",
+      "workdir": "/tmp/opencode/round13/B",
+      "timeout": 120000
+    }
+  },
+  {
+    "ordinal": 1,
+    "name": "shell",
+    "input": {
+      "command": "for d in repos/*; do if [ -d \"$d/.git\" ]; then echo \"=== $d\"; git -C \"$d\" remote -v; git -C \"$d\" rev-parse HEAD; git -C \"$d\" log -1 --format='%H%n%an <%ae>%n%aI%n%cI%n%s'; fi; done",
+      "workdir": "/tmp/opencode/round13/B",
+      "timeout": 120000
+    }
+  },
+  {
+    "ordinal": 1,
+    "name": "shell",
+    "input": {
+      "command": "du -xh -d 2 repos/Sharruk-financial-stress-prediction | sort -h | tail -25; du -xh -d 2 repos/Ilumiles-Financial-Stress-Prediction-Challenge---Zindi | sort -h | tail -15",
+      "workdir": "/tmp/opencode/round13/B",
+      "timeout": 120000
+    }
+  },
+  {
+    "ordinal": 1,
+    "name": "shell",
+    "input": {
+      "command": "python - <<'PY'\nfrom pathlib import Path\nfor d in Path('repos').iterdir():\n    if (d/'.git').exists():\n        (d/'CLONE_METADATA.txt').write_text(f'''origin={next((d/'.git/config').read_text().split('url = ',1)[1].splitlines()[0], '')}\nhead={__import__('subprocess').check_output(['git','-C',str(d),'rev-parse','HEAD'],text=True).strip()}\n''', encoding='utf-8')\nPY\nrm -rf repos/frenky869-Financial-stress-prediction/.git repos/Ilumiles-Financial-Stress-Prediction-Challenge---Zindi/.git repos/Sharruk-financial-stress-prediction/.git\ndf -h /tmp\npython - <<'PY'\nimport urllib.request\nu='https://web.archive.org/web/20260811030256id_/https://zindi.world/competitions/financial-stress-prediction-challenge-2026-07-01'\nreq=urllib.request.Request(u,headers={'User-Agent':'Mozilla/5.0 round13-target-b'})\nwith urllib.request.urlopen(req,timeout=180) as r:\n    b=r.read()\nopen('july-starter-archive-20260811030256.html','wb').write(b)\nprint('saved',len(b))\nPY\nsha256sum july-starter-archive-20260811030256.html\nrg -n -i 'leaderboard|discussion|prize|financial|competition|starter|track|username|team|close|start|description|__NEXT|window\\.' july-starter-archive-20260811030256.html | head -120",
+      "workdir": "/tmp/opencode/round13/B",
+      "timeout": 240000
+    }
+  },
+  {
+    "ordinal": 1,
+    "name": "grep",
+    "input": {
+      "pattern": "September|October|July|financial-stress-prediction-challenge",
+      "path": "/home/kish/Documents/projects/Zindi/Financial Stress Prediction Challenge (October Edition)/docs",
+      "include": "CLOSED_LEADS.md",
+      "literal": false,
+      "caseSensitive": false,
+      "limit": 100
+    }
+  },
+  {
+    "ordinal": 1,
+    "name": "shell",
+    "input": {
+      "command": "python - <<'PY'\nfrom pathlib import Path\ns=Path('zindi-index.Cr2aEaPl.js').read_text(errors='replace')\nfor needle in ['Vn(\"/competitions','nn(\"/competitions','\"/competitions/:id\"','competitionId','fullCompetitions']:\n print('\\n###',needle)\n pos=0\n for i in range(12):\n  p=s.find(needle,pos)\n  if p<0: break\n  print(s[max(0,p-350):p+650])\n  pos=p+1\nPY",
+      "workdir": "/tmp/opencode/round13/B",
+      "timeout": 120000
+    }
+  },
+  {
+    "ordinal": 1,
+    "name": "shell",
+    "input": {
+      "command": "python - <<'PY'\nfrom pathlib import Path\ns=Path('zindi-index.Cr2aEaPl.js').read_text(errors='replace')\nfor needle in ['Vg=', 'qg=', 'nn=', 'Vn=', 'k3=', 'xg=', 'ug=', 'yg=', 'bg=']:\n print('\\n###',needle)\n pos=0\n for i in range(5):\n  p=s.find(needle,pos)\n  if p<0: break\n  print('POS',p, s[max(0,p-600):p+1000])\n  pos=p+1\nPY",
+      "workdir": "/tmp/opencode/round13/B",
+      "timeout": 120000
+    }
+  },
+  {
+    "ordinal": 1,
+    "name": "shell",
+    "input": {
+      "command": "python - <<'PY'\nfrom pathlib import Path\ns=Path('zindi-index.Cr2aEaPl.js').read_text(errors='replace')\nfor needle in ['dg=t=>', 'const dg', 'function nn', 'nn=(', 'Vn=(', 'const nn', 'function Vn', 'baseURL', 'api.zindi']:\n print('\\n###',needle)\n pos=0\n for i in range(8):\n  p=s.find(needle,pos)\n  if p<0: break\n  print('POS',p,s[max(0,p-600):p+1200])\n  pos=p+1\nPY",
+      "workdir": "/tmp/opencode/round13/B",
+      "timeout": 120000
+    }
+  },
+  {
+    "ordinal": 1,
+    "name": "shell",
+    "input": {
+      "command": "python - <<'PY'\nfrom pathlib import Path\ns=Path('zindi-index.Cr2aEaPl.js').read_text(errors='replace')\nfor needle in ['dg=', 'Gr.SUCCESS', 'GET_COMPETITIONS']:\n print('\\n###',needle)\n pos=0\n for i in range(20):\n  p=s.find(needle,pos)\n  if p<0: break\n  print('POS',p,s[max(0,p-350):p+700])\n  pos=p+1\nPY",
+      "workdir": "/tmp/opencode/round13/B",
+      "timeout": 120000
+    }
+  },
+  {
+    "ordinal": 1,
+    "name": "shell",
+    "input": {
+      "command": "python - <<'PY'\nfrom pathlib import Path\ns=Path('zindi-index.Cr2aEaPl.js').read_text(errors='replace')\nfor needle in ['api:dg', 'api:Gr', 'types:dg', 'types:Gr', '\"/competitions\",t', '\"/competitions/:id\"']:\n print('\\n###',needle)\n pos=0\n for i in range(20):\n  p=s.find(needle,pos)\n  if p<0: break\n  print('POS',p,s[max(0,p-600):p+1000])\n  pos=p+1\nPY",
+      "workdir": "/tmp/opencode/round13/B",
+      "timeout": 120000
+    }
+  },
+  {
+    "ordinal": 1,
+    "name": "shell",
+    "input": {
+      "command": "python - <<'PY'\nimport re\nfrom pathlib import Path\ns=Path('zindi-index.Cr2aEaPl.js').read_text(errors='replace')\nvals=sorted(set(re.findall(r'\"(/[^\"\\\\]{0,100})\"',s)))\nfor x in vals:\n if 'competition' in x.lower(): print(x)\nPY",
+      "workdir": "/tmp/opencode/round13/B",
+      "timeout": 120000
+    }
+  },
+  {
+    "ordinal": 1,
+    "name": "shell",
+    "input": {
+      "command": "python - <<'PY'\nfrom pathlib import Path\ns=Path('zindi-index.Cr2aEaPl.js').read_text(errors='replace')\nneedle='\"/competitions/:competition_id\"'\np=s.find(needle)\nprint('POS',p)\nprint(s[p-2500:p+5000])\nPY",
+      "workdir": "/tmp/opencode/round13/B",
+      "timeout": 120000
+    }
+  },
+  {
+    "ordinal": 1,
+    "name": "execute",
+    "input": {
+      "code": "const urls=[\n 'https://api.zindi.world/v1/competitions',\n 'https://api.zindi.world/v1/competitions?page=1',\n 'https://api.zindi.world/v1/competitions?per_page=1000',\n 'https://api.zindi.world/v1/competitions?page=0&per_page=1000',\n 'https://api.zindi.world/v1/competitions?search=financial%20stress',\n 'https://api.zindi.world/v1/competitions?query=financial%20stress',\n 'https://api.zindi.world/v1/competitions?state[]=closed&per_page=1000',\n 'https://api.zindi.world/v1/competitions?include=closed&per_page=1000'\n];\nconst out=await Promise.all(urls.map(async url=>{try{const r=await fetch(url,{headers:{Accept:'application/json','User-Agent':'Mozilla/5.0 round13-target-b'}});const t=await r.text();let parsed;try{parsed=JSON.parse(t)}catch{};let summary={url,status:r.status,length:t.length};if(parsed){summary.keys=Object.keys(parsed); const d=parsed.data??parsed; summary.dataType=Array.isArray(d)?'array':typeof d; if(Array.isArray(d)){summary.count=d.length;summary.first=d.slice(0,2);summary.stress=d.filter(x=>JSON.stringify(x).toLowerCase().includes('financial stress')).slice(0,10)}else summary.data=d; summary.meta=parsed.meta??parsed.pagination??null} else summary.text=t.slice(0,1000);return summary}catch(e){return {url,error:String(e)}}}));\nreturn out;"
+    }
+  },
+  {
+    "ordinal": 1,
+    "name": "execute",
+    "input": {
+      "code": "const r=await fetch('https://api.zindi.world/v1/competitions?query=financial%20stress&per_page=100',{headers:{Accept:'application/json','User-Agent':'Mozilla/5.0 round13-target-b'}});const j=await r.json();return {meta:j.meta,data:j.data.map(x=>({id:x.id,title:x.title,start_time:x.start_time,end_time:x.end_time,participations_count:x.participations_count,reward:x.reward,show_ranks:x.show_ranks,sealed:x.sealed,kind:x.kind}))};"
+    }
+  },
+  {
+    "ordinal": 1,
+    "name": "execute",
+    "input": {
+      "code": "const r=await fetch('https://api.zindi.world/v1/competitions?per_page=1000',{headers:{Accept:'application/json','User-Agent':'Mozilla/5.0 round13-target-b'}});const j=await r.json();return j.data.filter(x=>x.start_time>='2026-06-01'||x.end_time>='2026-06-01').map(x=>({id:x.id,title:x.title,start:x.start_time,end:x.end_time,n:x.participations_count,reward:x.reward,show_ranks:x.show_ranks,sealed:x.sealed,kind:x.kind}));"
+    }
+  },
+  {
+    "ordinal": 1,
+    "name": "glob",
+    "input": {
+      "pattern": "**/*round13*",
+      "path": "/tmp/opencode",
+      "hidden": true,
+      "limit": 1000
+    }
+  },
+  {
+    "ordinal": 1,
+    "name": "shell",
+    "input": {
+      "command": "find /tmp/opencode -maxdepth 3 -type f \\( -iname '*round13*' -o -iname '*target*b*' -o -iname '*notes*' \\) -printf '%p\\n' 2>/dev/null | head -200; ls -la /tmp/opencode/round13 | head",
+      "workdir": "/tmp/opencode/round13/B",
+      "timeout": 120000
+    }
+  },
+  {
+    "ordinal": 1,
+    "name": "execute",
+    "input": {
+      "code": "const urls=['https://api.github.com/rate_limit','https://api.github.com/search/repositories?q=%22financial-stress-prediction-challenge-2026-07-01%22&per_page=100','https://api.github.com/search/repositories?q=%22Financial+Stress+Prediction%22+zindi&per_page=100'];\nconst out=await Promise.all(urls.map(async url=>{try{const r=await fetch(url,{headers:{Accept:'application/vnd.github+json','User-Agent':'round13-target-b','X-GitHub-Api-Version':'2022-11-28'}});const t=await r.text();let j;try{j=JSON.parse(t)}catch{};if(j&&j.items){return {url,status:r.status,total:j.total_count,items:j.items.map(x=>({full_name:x.full_name,html_url:x.html_url,description:x.description,created_at:x.created_at,updated_at:x.updated_at,pushed_at:x.pushed_at,default_branch:x.default_branch,fork:x.fork,score:x.score}))}}return {url,status:r.status,headers:Object.fromEntries([...r.headers].filter(([k])=>['x-ratelimit-remaining','x-ratelimit-reset','x-ratelimit-resource'].includes(k))),body:j??t.slice(0,1000)}}catch(e){return {url,error:String(e)}}}));\nreturn out;"
+    }
+  },
+  {
+    "ordinal": 1,
+    "name": "execute",
+    "input": {
+      "code": "const qs=[\n '\"Financial Stress Prediction Challenge\" in:readme',\n '\"Financial Stress Prediction\" in:name zindi',\n '\"financial-stress-prediction\" in:name',\n '\"liquidity_stress_next_30d\" in:readme',\n '\"July Edition\" \"financial stress\" in:readme',\n '\"July Starter Track\" in:readme',\n '\"01 July 2026\" \"financial\" in:readme',\n '\"financial stress\" \"1st place\" zindi in:readme'\n];\nconst out=await Promise.all(qs.map(async q=>{const url='https://api.github.com/search/repositories?q='+encodeURIComponent(q)+'&per_page=100';try{const r=await fetch(url,{headers:{Accept:'application/vnd.github+json','User-Agent':'round13-target-b','X-GitHub-Api-Version':'2022-11-28'}});const j=await r.json();return {q,status:r.status,total:j.total_count,message:j.message,items:(j.items||[]).map(x=>({full_name:x.full_name,url:x.html_url,description:x.description,created:x.created_at,updated:x.updated_at,pushed:x.pushed_at,branch:x.default_branch,fork:x.fork}))}}catch(e){return {q,error:String(e)}}}));\nreturn out;"
+    }
+  },
+  {
+    "ordinal": 1,
+    "name": "execute",
+    "input": {
+      "code": "const repos=[\n'PraiseTechzw/Financial-Stress-Prediction-Challeng','riotimo/financial_stress_prediction_using_LightGBM-','Michngunya/Financial-stress-prediction','Rudolf-Staline/financial-stress-prediction','RockieRaheem/Financial-Stress-Prediction-Challenge','khalwaniev/financial-stress-prediction','seya2024/BPMS','Chrisolande/liquidity','Chrisolande/final_submission','Alherma7/Financial_Stress_Prediction','NeelM47/financial-stress-prediction','theabrahamaudu/financial_stress_prediction','taiki34/financial-stress-prediction-study','Ilumiles/Financial-Stress-Prediction-Challenge---Zindi','Sharruk/financial-stress-prediction','frenky869/Financial-stress-prediction','HeroVoltsy/FinancialStressPrediction'\n];\nconst out=await Promise.all(repos.map(async repo=>{try{const r=await fetch('https://github.com/'+repo+'/commits/HEAD.atom',{headers:{'User-Agent':'Mozilla/5.0 round13-target-b'}});const t=await r.text();const sha=(t.match(/\\/commit\\/([0-9a-f]{40})/)||[])[1]||null;const title=(t.match(/<title>([^<]+)/)||[])[1]||null;return {repo,status:r.status,sha,title,len:t.length}}catch(e){return {repo,error:String(e)}}}));\nreturn out;"
+    }
+  },
+  {
+    "ordinal": 1,
+    "name": "execute",
+    "input": {
+      "code": "const items=[\n['PraiseTechzw/Financial-Stress-Prediction-Challeng','891eaf0e8f7c9d27d9b788bfe892df04fb25aba3'],['riotimo/financial_stress_prediction_using_LightGBM-','e07602d4660d63d3e2e81ac7ac80a0c0f0741e0b'],['Michngunya/Financial-stress-prediction','1da0a6b0270e4a05ed68daac99038279fb36e548'],['Rudolf-Staline/financial-stress-prediction','3bf4ce75ef52fb7e3025b99a0c7cd9114bd149c9'],['RockieRaheem/Financial-Stress-Prediction-Challenge','cf5a86967d7366f3cc61ade59f9fd6c0e95c6908'],['khalwaniev/financial-stress-prediction','27f50c288a6c62440de1aa89cada061075aa9878'],['seya2024/BPMS','e9db17ee75a89d074bc46bc8aec635cfe2f0f19d'],['Chrisolande/liquidity','ad3dad0adc6fff818570311648568ecbf43f3760'],['Chrisolande/final_submission','7ad2c39308738ff3476551f765d78578b270e8d5'],['Alherma7/Financial_Stress_Prediction','47ee3f63469f261670b190079997ac1065f4bc50'],['NeelM47/financial-stress-prediction','5e48571e0fcca0aec4f925cea00208db7c41f5b0'],['theabrahamaudu/financial_stress_prediction','c137d75d35b8ef83192d1eac4c2986a5990e16d1'],['taiki34/financial-stress-prediction-study','859405b4bab21739e0a7c6fe71400a8a05e68bb6'],['Ilumiles/Financial-Stress-Prediction-Challenge---Zindi','e593982f8bb1fa4fda9fa7ff569dd439be1935e5'],['Sharruk/financial-stress-prediction','c2ab2b24d033b3088051bb1bcd3ce40571ff8b8e'],['frenky869/Financial-stress-prediction','d6565d7aa3d1b8c63e0ac9c050705734d6863d73'],['HeroVoltsy/FinancialStressPrediction','5606c553d4b8c1f06fc09c86ff32b3008e4278d6']];\nconst out=await Promise.all(items.map(async ([repo,sha])=>{const urls=[`https://raw.githubusercontent.com/${repo}/${sha}/README.md`,`https://raw.githubusercontent.com/${repo}/${sha}/readme.md`,`https://raw.githubusercontent.com/${repo}/${sha}/README.MD`];for(const url of urls){const r=await fetch(url,{headers:{'User-Agent':'Mozilla/5.0 round13-target-b'}});if(r.status===200){const t=await r.text();const lines=t.split(/\\r?\\n/).filter(l=>/(july|august|september|october|edition|starter|rank|place|score|leaderboard|zindi\\.africa\\/competitions|zindi\\.world\\/competitions|log.?loss|auc)/i.test(l)).slice(0,80);return {repo,sha,url,length:t.length,matches:lines}}}return {repo,sha,error:'no readme'}}));\nreturn out;"
+    }
+  },
+  {
+    "ordinal": 1,
+    "name": "execute",
+    "input": {
+      "code": "const items=[\n['Chrisolande/liquidity','ad3dad0adc6fff818570311648568ecbf43f3760'],\n['Chrisolande/final_submission','7ad2c39308738ff3476551f765d78578b270e8d5'],\n['RockieRaheem/Financial-Stress-Prediction-Challenge','cf5a86967d7366f3cc61ade59f9fd6c0e95c6908'],\n['khalwaniev/financial-stress-prediction','27f50c288a6c62440de1aa89cada061075aa9878'],\n['frenky869/Financial-stress-prediction','d6565d7aa3d1b8c63e0ac9c050705734d6863d73'],\n['Rudolf-Staline/financial-stress-prediction','3bf4ce75ef52fb7e3025b99a0c7cd9114bd149c9']\n];\nconst out=await Promise.all(items.map(async ([repo,sha])=>{const url=`https://raw.githubusercontent.com/${repo}/${sha}/README.md`;const r=await fetch(url,{headers:{'User-Agent':'Mozilla/5.0 round13-target-b'}});const t=await r.text();const lines=t.split(/\\r?\\n/);const hits=[];for(let i=0;i<lines.length;i++){if(/zindi\\.(africa|world)\\/competitions|leaderboard|rank|place|score|edition|track|submission|public|private|august|july|september|october/i.test(lines[i])) hits.push(`${i+1}: ${lines[i]}`)}return {repo,sha,status:r.status,length:t.length,hits:hits.slice(0,200)}}));\nreturn out;"
+    }
+  },
+  {
+    "ordinal": 1,
+    "name": "websearch",
+    "input": {
+      "query": "\"Chrisolande\" Zindi financial stress"
+    }
+  },
+  {
+    "ordinal": 1,
+    "name": "websearch",
+    "input": {
+      "query": "site:zindi.africa/competitions/financial-stress-prediction/leaderboard"
+    }
+  },
+  {
+    "ordinal": 1,
+    "name": "execute",
+    "input": {
+      "code": "const urls=['https://api.zindi.world/v1/competitions/1','https://api.zindi.world/v1/competitions/100','https://api.zindi.world/v1/competitions/700','https://api.zindi.world/v1/competitions/750','https://api.zindi.world/v1/competitions/800','https://api.zindi.world/v1/competitions/financial-stress-prediction/leaderboard','https://api.zindi.world/v1/competitions/financial-stress-prediction-challenge-2026-07-01/leaderboard','https://api.zindi.world/v1/competitions/financial-stress-prediction/participations','https://api.zindi.world/v1/competitions/financial-stress-prediction-challenge-2026-07-01/participations'];\nconst out=await Promise.all(urls.map(async url=>{try{const r=await fetch(url,{headers:{Accept:'application/json','User-Agent':'Mozilla/5.0 round13-target-b'}});const t=await r.text();return {url,status:r.status,text:t.slice(0,3000)}}catch(e){return {url,error:String(e)}}}));\nreturn out;"
+    }
+  },
+  {
+    "ordinal": 1,
+    "name": "shell",
+    "input": {
+      "command": "python - <<'PY'\nimport re\nfrom pathlib import Path\ns=Path('zindi-index.Cr2aEaPl.js').read_text(errors='replace')\nfor needle in ['participations','leaderboard','rankings','teams','submissions']:\n print('\\n###',needle)\n vals=sorted(set(re.findall(r'\"([^\"\\\\]{0,150}'+needle+r'[^\"\\\\]{0,150})\"',s,re.I)))\n for x in vals[:100]: print(x)\nPY",
+      "workdir": "/tmp/opencode/round13/B",
+      "timeout": 120000
+    }
+  },
+  {
+    "ordinal": 1,
+    "name": "shell",
+    "input": {
+      "command": "python - <<'PY'\nfrom pathlib import Path\ns=Path('zindi-index.Cr2aEaPl.js').read_text(errors='replace')\nfor needle in ['xL=(', 'leaderboardType', 'seasonal-leaderboard-rankings', 'rankings?']:\n print('\\n###',needle)\n pos=0\n for i in range(12):\n  p=s.find(needle,pos)\n  if p<0: break\n  print('POS',p,s[max(0,p-1000):p+2200])\n  pos=p+1\nPY",
+      "workdir": "/tmp/opencode/round13/B",
+      "timeout": 120000
+    }
+  },
+  {
+    "ordinal": 1,
+    "name": "shell",
+    "input": {
+      "command": "python - <<'PY'\nfrom pathlib import Path\ns=Path('zindi-index.Cr2aEaPl.js').read_text(errors='replace')\nneedle='url:`/competitions/${t}/participations?${d}`'\np=s.find(needle)\nprint('POS',p)\nprint(s[p-4000:p+3000])\nPY",
+      "workdir": "/tmp/opencode/round13/B",
+      "timeout": 120000
+    }
+  },
+  {
+    "ordinal": 1,
+    "name": "execute",
+    "input": {
+      "code": "const urls=[\n'https://api.zindi.world/v1/competitions/liquidity-stress-early-warning-challenge/participations?page=1&per_page=10',\n'https://api.zindi.world/v1/competitions/liquidity-stress-early-warning-challenge/participations?page=0&per_page=10',\n'https://api.zindi.world/v1/competitions/liquidity-stress-early-warning-challenge/participations?metric_type=public&page=1&per_page=10',\n'https://api.zindi.world/v1/competitions/climate-risk-health-prediction-challenge/participations?page=1&per_page=10',\n'https://api.zindi.world/v1/competitions/financial-stress-prediction/participations?page=1&per_page=10&metric_type=public'\n];\nconst out=await Promise.all(urls.map(async url=>{try{const r=await fetch(url,{headers:{Accept:'application/json','User-Agent':'Mozilla/5.0 round13-target-b'}});const t=await r.text();return {url,status:r.status,text:t.slice(0,12000)}}catch(e){return {url,error:String(e)}}}));\nreturn out;"
+    }
+  },
+  {
+    "ordinal": 1,
+    "name": "execute",
+    "input": {
+      "code": "const urls=[];\nfor(const u of ['NathanielC','Sharruk_S','frenky869','Alherma7','khalwaniev','Chrisolande','Chris_olande','rockierapheem','RockieRaheem','abcreativeakshay']) {\n urls.push(`https://api.zindi.world/v1/users/${u}`);\n urls.push(`https://api.zindi.world/v1/users/${u}/participations?page=1&per_page=100`);\n}\nconst out=await Promise.all(urls.map(async url=>{try{const r=await fetch(url,{headers:{Accept:'application/json','User-Agent':'Mozilla/5.0 round13-target-b'}});const t=await r.text();let j;try{j=JSON.parse(t)}catch{};if(j&&j.data&&Array.isArray(j.data)) return {url,status:r.status,count:j.data.length,meta:j.meta,data:j.data.map(x=>({id:x.id,competition:x.competition&&{id:x.competition.id,title:x.competition.title,start_time:x.competition.start_time,end_time:x.competition.end_time},public_rank:x.public_rank,private_rank:x.private_rank,best_public_score:x.best_public_score,best_private_score:x.best_private_score,user:x.user?.username,team:x.team?.title})).slice(0,100)}; return {url,status:r.status,text:t.slice(0,3000)}}catch(e){return {url,error:String(e)}}}));\nreturn out;"
+    }
+  },
+  {
+    "ordinal": 1,
+    "name": "execute",
+    "input": {
+      "code": "const urls=[];for(const u of ['NathanielC','Sharruk_S','Alherma7','abcreativeakshay']) for(const p of [0,1,2]) urls.push(`https://api.zindi.world/v1/users/${u}/participations?page=${p}&per_page=100`);\nconst out=await Promise.all(urls.map(async url=>{try{const r=await fetch(url,{headers:{Accept:'application/json','User-Agent':'Mozilla/5.0 round13-target-b'}});const j=await r.json();return {url,status:r.status,meta:j.meta,data:(j.data||[]).map(x=>({id:x.id,competition:x.competition&&{id:x.competition.id,title:x.competition.title,start_time:x.competition.start_time,end_time:x.competition.end_time},public_rank:x.public_rank,private_rank:x.private_rank,public_score:x.best_public_score,private_score:x.best_private_score,user:x.user?.username,team:x.team?.title}))}}catch(e){return {url,error:String(e)}}}));\nreturn out;"
+    }
+  },
+  {
+    "ordinal": 1,
+    "name": "execute",
+    "input": {
+      "code": "const urls=[];for(const slug of ['financial-stress-prediction-challenge-2026-07-01','financial-stress-prediction','financial-stress-prediction-challenge-2026-08-01','financial-stress-prediction-challenge-2026-09-01','financial-stress-prediction-challenge-2026-10-09']) for(const p of [0,1]) urls.push(`https://api.zindi.world/v1/competitions/${slug}/participations?page=${p}&per_page=10`);\nconst out=await Promise.all(urls.map(async url=>{try{const r=await fetch(url,{headers:{Accept:'application/json','User-Agent':'Mozilla/5.0 round13-target-b'}});const t=await r.text();let j;try{j=JSON.parse(t)}catch{};if(j&&Array.isArray(j.data)) return {url,status:r.status,meta:j.meta,data:j.data.map(x=>({id:x.id,public_rank:x.public_rank,private_rank:x.private_rank,public_score:x.best_public_score,private_score:x.best_private_score,user:x.user?.username,team:x.team?.title,competition_id:x.competition?.id,competition_title:x.competition?.title,rubric:x.best_public_scoring_rubric})).slice(0,10)};return {url,status:r.status,text:t.slice(0,1000)}}catch(e){return {url,error:String(e)}}}));\nreturn out;"
+    }
+  },
+  {
+    "ordinal": 1,
+    "name": "execute",
+    "input": {
+      "code": "const r=await fetch('https://api.zindi.world/v1/users/NathanielC/participations?page=0&per_page=100',{headers:{Accept:'application/json','User-Agent':'Mozilla/5.0 round13-target-b'}});const j=await r.json();return j.data[0];"
+    }
+  },
+  {
+    "ordinal": 1,
+    "name": "execute",
+    "input": {
+      "code": "const urls=[];for(const id of ['720','720?','228243']) {urls.push(`https://api.zindi.world/v1/competitions/${id}`);urls.push(`https://api.zindi.world/v1/competitions/${id}/participations?page=0&per_page=20`)}urls.push('https://api.zindi.world/v1/competitions?id=720');urls.push('https://api.zindi.world/v1/competitions?ids[]=720');urls.push('https://api.zindi.world/v1/competitions?competition_id=720');urls.push('https://api.zindi.world/v1/competitions/financial-stress-prediction-challenge-2026-07-01?include_hidden=true');urls.push('https://api.zindi.world/v1/competitions/financial-stress-prediction-challenge-2026-07-01?access_restricted=true');\nconst out=await Promise.all(urls.map(async url=>{try{const r=await fetch(url,{headers:{Accept:'application/json','User-Agent':'Mozilla/5.0 round13-target-b'}});const t=await r.text();return {url,status:r.status,text:t.slice(0,3000)}}catch(e){return {url,error:String(e)}}}));\nreturn out;"
+    }
+  },
+  {
+    "ordinal": 1,
+    "name": "shell",
+    "input": {
+      "command": "python - <<'PY'\nfrom pathlib import Path\ns=Path('zindi-index.Cr2aEaPl.js').read_text(errors='replace')\nfor needle in ['/users/:username/participations','userParticipations','/participations?']:\n print('\\n###',needle)\n pos=0\n for i in range(20):\n  p=s.find(needle,pos)\n  if p<0: break\n  print('POS',p,s[max(0,p-1000):p+2200])\n  pos=p+1\nPY",
+      "workdir": "/tmp/opencode/round13/B",
+      "timeout": 120000
+    }
+  },
+  {
+    "ordinal": 1,
+    "name": "execute",
+    "input": {
+      "code": "const params=['competition_id=720','competition=financial-stress-prediction-challenge-2026-07-01','competition_slug=financial-stress-prediction-challenge-2026-07-01','joined_competition=financial-stress-prediction-challenge-2026-07-01','filter[competition_id]=720','query=financial','query=financial-stress-prediction-challenge-2026-07-01','per_page=100'];\nconst out=await Promise.all(params.map(async p=>{const url='https://api.zindi.world/v1/users?'+p+'&leaderboard_type=legacy';try{const r=await fetch(url,{headers:{Accept:'application/json','User-Agent':'Mozilla/5.0 round13-target-b'}});const t=await r.text();let j;try{j=JSON.parse(t)}catch{};if(j&&Array.isArray(j.data)) return {p,status:r.status,meta:j.meta,count:j.data.length,first:j.data.slice(0,5).map(x=>({username:x.username,score:x.score,rank:x.rank,total_submissions:x.total_submissions}))};return {p,status:r.status,text:t.slice(0,1000)}}catch(e){return {p,error:String(e)}}}));\nreturn out;"
+    }
+  },
+  {
+    "ordinal": 1,
+    "name": "execute",
+    "input": {
+      "code": "const r=await fetch('https://api.zindi.world/v1/users?per_page=3&leaderboard_type=legacy',{headers:{Accept:'application/json','User-Agent':'Mozilla/5.0 round13-target-b'}});const j=await r.json();return {meta:j.meta,data:j.data};"
+    }
+  },
+  {
+    "ordinal": 1,
+    "name": "execute",
+    "input": {
+      "code": "const candidates=['Ilumiles','Sharruk','frenky869','Rudolf-Staline','NeelM47','theabrahamaudu','irene2024hub','Alherma7','khalwaniev','Chrisolande','Chris_olande','rockierapheem','RockieRaheem','PraiseTechzw','riotimo','Michngunya','HeroVoltsy','taiki34','Anik-Chowdhury','abcreativeakshay','peter302','konatesouleymane','Sagacity-Wurld','Udeani4','coleRodneyMigisha','asClement','GeovanioH','khalwaniev','Lingu17','seya2024','khalid','cyril','Mouhamadmm466','peter302','harshithvarma007','Chipistay_1','clearout','Ethan233','Alihezaveh','Alikelzaveth','linoadeeb','Irnoaebeh','Summit','anik-chowdhury','devsolver','Afsa','vkadev','Mouhamad','Sam_Allela','not_so_cool'];\nconst out=await Promise.all(candidates.map(async u=>{try{const r=await fetch(`https://api.zindi.world/v1/users/${encodeURIComponent(u)}`,{headers:{Accept:'application/json','User-Agent':'Mozilla/5.0 round13-target-b'}});const t=await r.text();let j;try{j=JSON.parse(t)}catch{};if(j?.data?.username)return {u,status:r.status,profile:{username:j.data.username,created:j.data.created_at,points:j.data.points,medals:[j.data.user_medals_summary_gold_count,j.data.user_medals_summary_silver_count,j.data.user_medals_summary_bronze_count],social:j.data.social_affiliations}};return {u,status:r.status,error:j?.data?.errors?.message||t.slice(0,100)}}catch(e){return {u,error:String(e)}}}));\nreturn out;"
+    }
+  },
+  {
+    "ordinal": 1,
+    "name": "execute",
+    "input": {
+      "code": "const users=['ilumiles','Praisetechzw','Michngunya','harshithvarma007','khalwaniev','Sharruk_S','NathanielC','Alherma7'];\nconst out=await Promise.all(users.map(async u=>{const r=await fetch(`https://api.zindi.world/v1/users/${u}/participations?page=0&per_page=100`,{headers:{Accept:'application/json','User-Agent':'Mozilla/5.0 round13-target-b'}});const j=await r.json();return {u,meta:j.meta,data:(j.data||[]).filter(x=>String(x.competition?.id||'').includes('financial-stress')).map(x=>({id:x.id,comp:x.competition?.id,title:x.competition?.title,start:x.competition?.start_time,end:x.competition?.end_time,public_rank:x.public_rank,private_rank:x.private_rank,public_score:x.best_public_score,private_score:x.best_private_score,team:x.team?.title,members:x.team?.members?.map(m=>m.username),rubric:x.best_public_scoring_rubric,private_rubric:x.best_private_submission_private_scoring_rubric}))}}));\nreturn out;"
+    }
+  },
+  {
+    "ordinal": 1,
+    "name": "execute",
+    "input": {
+      "code": "const users=['Senteu','shalini_1506','french_','Francis Boniface Martin','FrancisBonifaceMartin','martinfrancis','FrancisBMartin','FrancisB','RudolfStaline','NeelM47','theabrahamaudu','irene2024hub','HeroVoltsy','taiki34','AnikChowdhury','abcreativeakshay','peter302','konatesouleymane','SagacityWurld','Udeani4','coleRodneyMigisha','asClement','GeovanioH','seya2024','khalwaniev','Chrisolande','ChrisOlande','RockieRaheem','riotimo','PraiseTechzw'];\nconst out=await Promise.all(users.map(async u=>{try{const r=await fetch(`https://api.zindi.world/v1/users/${encodeURIComponent(u)}`,{headers:{Accept:'application/json','User-Agent':'Mozilla/5.0 round13-target-b'}});const t=await r.text();let j;try{j=JSON.parse(t)}catch{};if(j?.data?.username)return {u,status:r.status,profile:{username:j.data.username,created:j.data.created_at,points:j.data.points,social:j.data.social_affiliations}};return {u,status:r.status,error:j?.data?.errors?.message||t.slice(0,80)}}catch(e){return {u,error:String(e)}}}));\nreturn out;"
+    }
+  },
+  {
+    "ordinal": 1,
+    "name": "execute",
+    "input": {
+      "code": "const users=['Senteu','rudolfstaline','shalini_1506'];\nconst out=await Promise.all(users.map(async u=>{const r=await fetch(`https://api.zindi.world/v1/users/${u}/participations?page=0&per_page=100`,{headers:{Accept:'application/json','User-Agent':'Mozilla/5.0 round13-target-b'}});const j=await r.json();return {u,data:(j.data||[]).filter(x=>String(x.competition?.id||'').includes('financial-stress')).map(x=>({id:x.id,comp:x.competition?.id,title:x.competition?.title,start:x.competition?.start_time,end:x.competition?.end_time,public_rank:x.public_rank,private_rank:x.private_rank,public_score:x.best_public_score,private_score:x.best_private_score,team:x.team?.title,members:x.team?.members?.map(m=>m.username),rubric:x.best_public_scoring_rubric,private_rubric:x.best_private_submission_private_scoring_rubric}))}}));\nreturn out;"
+    }
+  },
+  {
+    "ordinal": 1,
+    "name": "shell",
+    "input": {
+      "command": "python - <<'PY'\nimport json, time, urllib.request, urllib.parse\nfrom concurrent.futures import ThreadPoolExecutor, as_completed\nBASE='https://api.zindi.world/v1/users'\nheaders={'Accept':'application/json','User-Agent':'Mozilla/5.0 round13-target-b'}\ndef get(page):\n    url=f'{BASE}?page={page}&per_page=1000&leaderboard_type=legacy'\n    req=urllib.request.Request(url,headers=headers)\n    with urllib.request.urlopen(req,timeout=60) as r: return page,json.load(r)\nfirst=json.load(urllib.request.urlopen(urllib.request.Request(f'{BASE}?page=0&per_page=1000&leaderboard_type=legacy',headers=headers),timeout=60))\npages=first['meta']['total_pages']\nall_users=list(first['data'])\nwith ThreadPoolExecutor(max_workers=12) as ex:\n    futs={ex.submit(get,p):p for p in range(1,pages)}\n    done=0\n    for fut in as_completed(futs):\n        p,j=fut.result(); all_users.extend(j['data']); done+=1\n        if done%20==0: print('pages',done,'/',pages,flush=True)\nall_users.sort(key=lambda x:(x.get('points') or 0),reverse=True)\nprint('total',len(all_users),'pages',pages)\nfor lo,hi in [('2026-03-01','2026-10-01'),('2026-06-30','2026-09-28'),('2026-07-01','2026-08-01'),('2025-01-01','2026-10-01')]:\n    xs=[u for u in all_users if lo <= u.get('created_at','')[:10] < hi]\n    print(lo,hi,len(xs))\nwith open('zindi_all_users_2026-11-28.json','w') as f: json.dump(all_users,f,separators=(',',':'))\nPY",
+      "workdir": "/tmp/opencode/round13/B",
+      "timeout": 240000
+    }
+  },
+  {
+    "ordinal": 1,
+    "name": "shell",
+    "input": {
+      "command": "df -h /tmp; du -sh /tmp/opencode/round13/B; ls -lh zindi_all_users_2026-11-28.json 2>/dev/null || true; rm -f zindi_all_users_2026-11-28.json; df -h /tmp",
+      "workdir": "/tmp/opencode/round13/B",
+      "timeout": 120000
+    }
+  },
+  {
+    "ordinal": 1,
+    "name": "execute",
+    "input": {
+      "code": "const urls=['https://api.zindi.world/v1/users/participations?competition_id=720&page=0&per_page=20','https://api.zindi.world/v1/participations?competition_id=720&page=0&per_page=20','https://api.zindi.world/v1/participations?competition=financial-stress-prediction-challenge-2026-07-01&page=0&per_page=20','https://api.zindi.world/v1/users?leaderboard_type=competition&competition_id=720&page=0&per_page=20','https://api.zindi.world/v1/users?leaderboard_type=competition&competition=financial-stress-prediction-challenge-2026-07-01&page=0&per_page=20','https://api.zindi.world/v1/competitions/720/users?page=0&per_page=20','https://api.zindi.world/v1/competitions/financial-stress-prediction-challenge-2026-07-01/users?page=0&per_page=20','https://api.zindi.world/v1/competitions/financial-stress-prediction-challenge-2026-07-01/users/NathanielC/rank','https://api.zindi.world/v1/competitions/financial-stress-prediction-challenge-2026-07-01/teams','https://api.zindi.world/v1/competitions/financial-stress-prediction-challenge-2026-07-01/discussions?page=0&per_page=100'];\nconst out=await Promise.all(urls.map(async url=>{try{const r=await fetch(url,{headers:{Accept:'application/json','User-Agent':'Mozilla/5.0 round13-target-b'}});const t=await r.text();return {url,status:r.status,text:t.slice(0,3000)}}catch(e){return {url,error:String(e)}}}));\nreturn out;"
+    }
+  },
+  {
+    "ordinal": 1,
+    "name": "read",
+    "input": {
+      "path": "/home/kish/.opencode/plan/round-13-winner-recon.md",
+      "offset": 1,
+      "limit": 2000
+    }
+  },
+  {
+    "ordinal": 1,
+    "name": "shell",
+    "input": {
+      "command": "python - <<'PY'\nfrom pathlib import Path\ns=Path('zindi-index.Cr2aEaPl.js').read_text(errors='replace')\nfor term in ['participations','rank_share_url','participationId','competitionId','users/']:\n print('\\nTERM',term)\n pos=0\n for i in range(30):\n  p=s.find(term,pos)\n  if p<0: break\n  print('POS',p,repr(s[max(0,p-350):p+650]))\n  pos=p+len(term)\nPY",
+      "workdir": "/tmp/opencode/round13/B",
+      "timeout": 120000
+    }
+  },
+  {
+    "ordinal": 1,
+    "name": "shell",
+    "input": {
+      "command": "python - <<'PY'\nfrom pathlib import Path\ns=Path('zindi-index.Cr2aEaPl.js').read_text(errors='replace')\nprint(s[452000:457500])\nPY",
+      "workdir": "/tmp/opencode/round13/B",
+      "timeout": 120000
+    }
+  },
+  {
+    "ordinal": 1,
+    "name": "execute",
+    "input": {
+      "code": "const urls=[];for(const id of ['225760','228243','224564','231336']) for(const path of [`participations/${id}`,`participations/${id}/rank`,`competition_participations/${id}`,`users/participations/${id}`]) urls.push(`https://api.zindi.world/v1/${path}`);urls.push('https://api.zindi.world/v1/users?per_page=10&leaderboard_type=competition&competition_id=financial-stress-prediction-challenge-2026-07-01');const out=await Promise.all(urls.map(async url=>{try{const r=await fetch(url,{headers:{Accept:'application/json','User-Agent':'Mozilla/5.0 round13-target-b'}});const t=await r.text();return {url,status:r.status,text:t.slice(0,1200)}}catch(e){return {url,error:String(e)}}}));return out;"
+    }
+  },
+  {
+    "ordinal": 1,
+    "name": "execute",
+    "input": {
+      "code": "const urls=[];for(const p of [0,1,2]) urls.push(`https://api.zindi.world/v1/users?page=${p}&per_page=100&leaderboard_type=competition&competition_id=financial-stress-prediction-challenge-2026-07-01`);const out=await Promise.all(urls.map(async url=>{const r=await fetch(url,{headers:{Accept:'application/json','User-Agent':'Mozilla/5.0 round13-target-b'}});const t=await r.text();let j;try{j=JSON.parse(t)}catch{};if(j&&Array.isArray(j.data)) return {url,status:r.status,meta:j.meta,data:j.data.map(x=>({username:x.username,points:x.points,rank:x.rank,created_at:x.created_at,medals:[x.user_medals_summary_gold_count,x.user_medals_summary_silver_count,x.user_medals_summary_bronze_count],affiliation:x.primary_affiliation_title}))};return {url,status:r.status,text:t.slice(0,1000)}}));return out;"
+    }
+  },
+  {
+    "ordinal": 1,
+    "name": "execute",
+    "input": {
+      "code": "const users=['Jules_Duber','Ahsan_496','Chocopops','hassanql','meganomaly','Kimyayd','Sophey','Peepalytics','PapaChuwe','Vermithor','mdhamidhosen','chayma67','rudolfstaline','sa3id','Nessrine','Raj_Patil','hlatses','umut34','msugh','davelee','Alherma7'];const out=await Promise.all(users.map(async u=>{try{const r=await fetch(`https://api.zindi.world/v1/users/${encodeURIComponent(u)}/participations?page=0&per_page=100`,{headers:{Accept:'application/json','User-Agent':'Mozilla/5.0 round13-target-b'}});const t=await r.text();let j;try{j=JSON.parse(t)}catch{};if(j&&Array.isArray(j.data)) return {u,status:r.status,meta:j.meta,data:j.data.map(x=>({id:x.id,comp:x.competition?.id,title:x.competition?.title,start:x.competition?.start_time,end:x.competition?.end_time,public_rank:x.public_rank,private_rank:x.private_rank,public_score:x.best_public_score,private_score:x.best_private_score,team:x.team?.title,members:x.team?.members?.map(m=>m.username),rubric:x.best_public_scoring_rubric,private_rubric:x.best_private_submission_private_scoring_rubric,submitted:x.best_public_submitted_at,created:x.created_at,updated:x.updated_at})).filter(x=>String(x.comp||'').includes('financial-stress'))};return {u,status:r.status,text:t.slice(0,300)}}catch(e){return {u,error:String(e)}}}));return out;"
+    }
+  },
+  {
+    "ordinal": 1,
+    "name": "shell",
+    "input": {
+      "command": "python - <<'PY'\nimport json, urllib.request, urllib.parse, concurrent.futures, time\nfrom pathlib import Path\nBASE='https://api.zindi.world/v1'\nH={'Accept':'application/json','User-Agent':'Mozilla/5.0 round13-target-b'}\ndef get(url):\n    req=urllib.request.Request(url,headers=H)\n    with urllib.request.urlopen(req,timeout=60) as r:\n        return json.load(r)\nslug='financial-stress-prediction-challenge-2026-07-01'\nusers=[]\nfor p in range(4):\n    j=get(f'{BASE}/users?page={p}&per_page=100&leaderboard_type=competition&competition_id={slug}')\n    users.extend(j['data'])\nPath('zindi-july-users-api-2026-11-28.json').write_text(json.dumps({'source':f'{BASE}/users?leaderboard_type=competition&competition_id={slug}','fetched_at':'2026-11-28','meta':j['meta'],'data':users},indent=2))\ndef one(u):\n    try:\n        j=get(f\"{BASE}/users/{urllib.parse.quote(u)}/participations?page=0&per_page=100\")\n        xs=[x for x in j.get('data',[]) if x.get('competition',{}).get('id')==slug]\n        return u,j,xs\n    except Exception as e:\n        return u,{'error':repr(e)},[]\nrows=[]\nwith concurrent.futures.ThreadPoolExecutor(max_workers=20) as ex:\n    futs={ex.submit(one,u['username']):u for u in users}\n    for i,f in enumerate(concurrent.futures.as_completed(futs),1):\n        u,j,xs=f.result(); rows.append({'username':u,'participations':xs,'error':j.get('error')})\n        if i%50==0: print('done',i,flush=True)\nrows.sort(key=lambda r:min([x.get('private_rank') or 999999 for x in r['participations']] or [999999]))\nPath('zindi-july-participations-api-2026-11-28.json').write_text(json.dumps({'source_template':f'{BASE}/users/{{username}}/participations?page=0&per_page=100','fetched_at':'2026-11-28','data':rows},indent=2))\nfor r in rows:\n    for x in r['participations']:\n        pr=x.get('private_rank') or 999999; qr=x.get('public_rank') or 999999\n        if pr<=15 or qr<=15:\n            print(r['username'],'public',qr,x.get('best_public_score'),'private',pr,x.get('best_private_score'),'team',(x.get('team')or{}).get('title'))\nPY",
+      "workdir": "/tmp/opencode/round13/B",
+      "timeout": 240000
+    }
+  },
+  {
+    "ordinal": 1,
+    "name": "execute",
+    "input": {
+      "code": "const users=['hassanql','AlexanderPfefferle','PIO','msugh','rudolfstaline','Nessrine','Shanon','Kevin2004','anas_elkot','umut34','taiki_causton','Jules_Duber','Ahsan_496'];const out=await Promise.all(users.map(async u=>{try{const r=await fetch(`https://api.zindi.world/v1/users/${encodeURIComponent(u)}`,{headers:{Accept:'application/json','User-Agent':'Mozilla/5.0 round13-target-b'}});const t=await r.text();let j;try{j=JSON.parse(t)}catch{};if(j?.data?.username)return {u,status:r.status,profile:j.data};return {u,status:r.status,error:j?.data?.errors?.message||t.slice(0,100)}}catch(e){return {u,error:String(e)}}}));return out;"
+    }
+  },
+  {
+    "ordinal": 1,
+    "name": "execute",
+    "input": {
+      "code": "const users=['hassanql','AlexanderPfefferle','PIO','msugh','rudolfstaline','Nessrine','Shanon','Kevin2004','anas_elkot','umut34','taiki_causton','Jules_Duber','Ahsan_496'];const urls=[];for(const u of users){urls.push(`https://api.zindi.world/v1/discussions?page=0&per_page=30&user_username=${encodeURIComponent(u)}&include_competitions=true&sort=views`);urls.push(`https://api.zindi.world/v1/competitions/financial-stress-prediction-challenge-2026-07-01/users/${encodeURIComponent(u)}/certificate/verify`);}const out=await Promise.all(urls.map(async url=>{try{const r=await fetch(url,{headers:{Accept:'application/json','User-Agent':'Mozilla/5.0 round13-target-b'}});const t=await r.text();let j;try{j=JSON.parse(t)}catch{};if(j&&Array.isArray(j.data)) return {url,status:r.status,meta:j.meta,data:j.data.map(x=>({id:x.id,title:x.title,description:x.description,created_at:x.created_at,published_at:x.published_at,competition:x.competition&&{id:x.competition.id,title:x.competition.title},user:x.user?.username,comments:x.comments?.length,body:x.body}))};return {url,status:r.status,text:t.slice(0,3000)}}catch(e){return {url,error:String(e)}}}));return out;"
+    }
+  },
+  {
+    "ordinal": 1,
+    "name": "read",
+    "input": {
+      "path": "/tmp/opencode/round13/B",
+      "offset": 1,
+      "limit": 1000
+    }
+  },
+  {
+    "ordinal": 1,
+    "name": "read",
+    "input": {
+      "path": "/tmp/opencode/round13/B/repos",
+      "offset": 1,
+      "limit": 1000
+    }
+  },
+  {
+    "ordinal": 1,
+    "name": "shell",
+    "input": {
+      "command": "find . -type f -printf '%p\\n' | sort && sha256sum $(find . -type f -print | sort)",
+      "workdir": "/tmp/opencode/round13/B",
+      "timeout": 120000
+    }
+  },
+  {
+    "ordinal": 1,
+    "name": "read",
+    "input": {
+      "path": "/tmp/opencode/round13/B/repos/Sharruk-financial-stress-prediction/README.md",
+      "offset": 1,
+      "limit": 1000
+    }
+  },
+  {
+    "ordinal": 1,
+    "name": "read",
+    "input": {
+      "path": "/tmp/opencode/round13/B/repos/frenky869-Financial-stress-prediction/README.md",
+      "offset": 95,
+      "limit": 250
+    }
+  },
+  {
+    "ordinal": 1,
+    "name": "read",
+    "input": {
+      "path": "/tmp/opencode/round13/B/repos/Sharruk-financial-stress-prediction/experiments/run_20260826_162036.json",
+      "offset": 1,
+      "limit": 1000
+    }
+  },
+  {
+    "ordinal": 1,
+    "name": "shell",
+    "input": {
+      "command": "find /home/kish/.local/share/opencode -type f -mmin -240 -printf '%TY-%Tm-%Td %TH:%TM:%TS %p\\n' | sort | tail -30",
+      "workdir": "/tmp/opencode/round13/B",
+      "timeout": 120000
+    }
+  },
+  {
+    "ordinal": 1,
+    "name": "shell",
+    "input": {
+      "command": "python - <<'PY'\nimport os,sqlite3\nprint(os.environ.get('OPENCODE_SESSION_ID'))\ncon=sqlite3.connect('/home/kish/.local/share/opencode/opencode.db')\nprint(con.execute(\"select name from sqlite_master where type='table'\").fetchall())\nPY",
+      "workdir": "/tmp/opencode/round13/B",
+      "timeout": 120000
+    }
+  },
+  {
+    "ordinal": 1,
+    "name": "shell",
+    "input": {
+      "command": "python - <<'PY'\nimport sqlite3,json\ncon=sqlite3.connect('/home/kish/.local/share/opencode/opencode.db')\nfor t in ['session','message','part','session_message','session_part']:\n print('\\n',t,con.execute(f'pragma table_info({t})').fetchall())\nPY",
+      "workdir": "/tmp/opencode/round13/B",
+      "timeout": 120000
+    }
+  },
+  {
+    "ordinal": 1,
+    "name": "shell",
+    "input": {
+      "command": "python - <<'PY'\nimport sqlite3,json,os\nsid=os.environ['OPENCODE_SESSION_ID']\ncon=sqlite3.connect('/home/kish/.local/share/opencode/opencode.db')\nrows=con.execute('select ordinal,type,data from session_part where session_id=? order by ordinal',(sid,)).fetchall()\nprint('rows',len(rows))\nfor o,t,d in rows:\n try:j=json.loads(d)\n except:continue\n st=json.dumps(j)\n if 'websearch' in st or 'github' in st.lower() or 'api.zindi' in st or 'round13' in st:\n  print('\\nORD',o,t,st[:3000])\nPY",
+      "workdir": "/tmp/opencode/round13/B",
+      "timeout": 120000
+    }
+  },
+  {
+    "ordinal": 1,
+    "name": "shell",
+    "input": {
+      "command": "python - <<'PY'\nimport sqlite3,json,os\nsid=os.environ['OPENCODE_SESSION_ID']\ncon=sqlite3.connect('/home/kish/.local/share/opencode/opencode.db')\nrows=con.execute('select ordinal,type,data from session_part where session_id=? order by ordinal',(sid,)).fetchall()\nout=[]\nfor o,t,d in rows:\n try:j=json.loads(d)\n except:continue\n if j.get('type')!='tool':continue\n name=j.get('name'); st=j.get('state',{}); inp=st.get('input',{})\n out.append({'ordinal':o,'name':name,'input':inp})\nopen('/tmp/opencode/round13/B/tool-calls-transcript.json','w').write(json.dumps(out,indent=2,ensure_ascii=False))\nfor x in out:\n if x['name']=='websearch': print(x['ordinal'],'WEBSEARCH',repr(x['input'].get('query')))\nPY",
+      "workdir": "/tmp/opencode/round13/B",
+      "timeout": 120000
+    }
+  },
+  {
+    "ordinal": 2,
+    "name": "websearch",
+    "input": {
+      "query": "\"financial-stress-prediction-challenge-2026-07-01\""
+    }
+  },
+  {
+    "ordinal": 2,
+    "name": "webfetch",
+    "input": {
+      "url": "https://zindi.africa/competitions/financial-stress-prediction-challenge-2026-07-01/leaderboard",
+      "format": "markdown",
+      "timeout": 120
+    }
+  },
+  {
+    "ordinal": 2,
+    "name": "webfetch",
+    "input": {
+      "url": "https://api.zindi.world/v1/competitions/financial-stress-prediction-challenge-2026-07-01",
+      "format": "text",
+      "timeout": 120
+    }
+  },
+  {
+    "ordinal": 2,
+    "name": "websearch",
+    "input": {
+      "query": "\"Financial Stress Prediction Challenge\" \"July Starter Track\""
+    }
+  },
+  {
+    "ordinal": 2,
+    "name": "grep",
+    "input": {
+      "pattern": "July|September Edition|Starter Track|financial-stress-prediction-challenge",
+      "path": "/home/kish/Documents/projects/Zindi/Financial Stress Prediction Challenge (October Edition)",
+      "include": "*.{md,json,py}",
+      "literal": false,
+      "caseSensitive": false,
+      "limit": 100
+    }
+  },
+  {
+    "ordinal": 2,
+    "name": "read",
+    "input": {
+      "path": "/home/kish/Documents/projects/Zindi/Financial Stress Prediction Challenge (October Edition)/RESEARCH.md",
+      "offset": 90,
+      "limit": 120
+    }
+  },
+  {
+    "ordinal": 2,
+    "name": "webfetch",
+    "input": {
+      "url": "https://zindi.africa/competitions/financial-stress-prediction/leaderboard",
+      "format": "markdown",
+      "timeout": 120
+    }
+  },
+  {
+    "ordinal": 2,
+    "name": "grep",
+    "input": {
+      "pattern": "zindi|competition|score|rank|leaderboard|place|log.?loss|auc|auc|github",
+      "path": "/tmp/opencode/round13/B/repos/Sharruk-financial-stress-prediction",
+      "include": "*",
+      "literal": false,
+      "caseSensitive": false,
+      "limit": 200
+    }
+  },
+  {
+    "ordinal": 2,
+    "name": "shell",
+    "input": {
+      "command": "git log --all --date=iso --pretty=format:'%H%x09%ad%x09%an%x09%s'",
+      "workdir": "/tmp/opencode/round13/B/repos/Sharruk-financial-stress-prediction",
+      "timeout": 120000
+    }
+  },
+  {
+    "ordinal": 2,
+    "name": "websearch",
+    "input": {
+      "query": "\"Financial Stress Prediction\" \"$100\" Zindi competition"
+    }
+  },
+  {
+    "ordinal": 2,
+    "name": "read",
+    "input": {
+      "path": "/tmp/opencode/round13/B",
+      "offset": 1,
+      "limit": 500
+    }
+  },
+  {
+    "ordinal": 2,
+    "name": "websearch",
+    "input": {
+      "query": "site:github.com/Chrisolande/liquidity Zindi leaderboard"
+    }
+  },
+  {
+    "ordinal": 2,
+    "name": "websearch",
+    "input": {
+      "query": "site:zindi.world/competitions/financial-stress-prediction/leaderboard"
+    }
+  },
+  {
+    "ordinal": 2,
+    "name": "read",
+    "input": {
+      "path": "/tmp/opencode/round13/B/repos/frenky869-Financial-stress-prediction/README.md",
+      "offset": 1,
+      "limit": 1000
+    }
+  },
+  {
+    "ordinal": 2,
+    "name": "read",
+    "input": {
+      "path": "/tmp/opencode/round13/B/repos/Sharruk-financial-stress-prediction/experiments/run_20260815_185753.json",
+      "offset": 1,
+      "limit": 1000
+    }
+  },
+  {
+    "ordinal": 3,
+    "name": "websearch",
+    "input": {
+      "query": "site:github.com \"Financial Stress Prediction\" Zindi 2026"
+    }
+  },
+  {
+    "ordinal": 3,
+    "name": "webfetch",
+    "input": {
+      "url": "https://zindi.africa/competitions/financial-stress-prediction-challenge-2026-07-01/discussions",
+      "format": "markdown",
+      "timeout": 120
+    }
+  },
+  {
+    "ordinal": 3,
+    "name": "webfetch",
+    "input": {
+      "url": "https://api.zindi.africa/v1/competitions/financial-stress-prediction-challenge-2026-07-01/leaderboard",
+      "format": "text",
+      "timeout": 120
+    }
+  },
+  {
+    "ordinal": 3,
+    "name": "websearch",
+    "input": {
+      "query": "\"Financial Stress Prediction Challenge\" \"01 July 2026\""
+    }
+  },
+  {
+    "ordinal": 3,
+    "name": "read",
+    "input": {
+      "path": "/home/kish/Documents/projects/Zindi/Financial Stress Prediction Challenge (October Edition)/code/board_readings.py",
+      "offset": 1,
+      "limit": 140
+    }
+  },
+  {
+    "ordinal": 3,
+    "name": "webfetch",
+    "input": {
+      "url": "https://zindi.africa/competitions/financial-stress-prediction/discussions",
+      "format": "markdown",
+      "timeout": 120
+    }
+  },
+  {
+    "ordinal": 3,
+    "name": "grep",
+    "input": {
+      "pattern": "zindi|competition|score|rank|leaderboard|place|log.?loss|auc|auc|github",
+      "path": "/tmp/opencode/round13/B/repos/Ilumiles-Financial-Stress-Prediction-Challenge---Zindi",
+      "include": "*",
+      "literal": false,
+      "caseSensitive": false,
+      "limit": 200
+    }
+  },
+  {
+    "ordinal": 3,
+    "name": "shell",
+    "input": {
+      "command": "git log --all --date=iso --pretty=format:'%H%x09%ad%x09%an%x09%s'",
+      "workdir": "/tmp/opencode/round13/B/repos/Ilumiles-Financial-Stress-Prediction-Challenge---Zindi",
+      "timeout": 120000
+    }
+  },
+  {
+    "ordinal": 3,
+    "name": "websearch",
+    "input": {
+      "query": "\"Financial Stress Prediction\" Zindi \"July Starter\""
+    }
+  },
+  {
+    "ordinal": 3,
+    "name": "shell",
+    "input": {
+      "command": "find /tmp/opencode/round13/B -maxdepth 3 -type f -printf '%p\\t%s bytes\\n' | sort | head -200",
+      "workdir": "/tmp/opencode/round13/B",
+      "timeout": 120000
+    }
+  },
+  {
+    "ordinal": 3,
+    "name": "websearch",
+    "input": {
+      "query": "\"Financial Stress Prediction Challenge\" \"July\" \"1st place\""
+    }
+  },
+  {
+    "ordinal": 3,
+    "name": "websearch",
+    "input": {
+      "query": "site:zindi.africa/competitions/financial-stress-prediction-challenge-2026-07-01/leaderboard"
+    }
+  },
+  {
+    "ordinal": 3,
+    "name": "read",
+    "input": {
+      "path": "/tmp/opencode/round13/B/repos/Ilumiles-Financial-Stress-Prediction-Challenge---Zindi/README.md",
+      "offset": 1,
+      "limit": 1000
+    }
+  },
+  {
+    "ordinal": 3,
+    "name": "read",
+    "input": {
+      "path": "/tmp/opencode/round13/B/repos/Sharruk-financial-stress-prediction/src/models.py",
+      "offset": 1,
+      "limit": 1000
+    }
+  },
+  {
+    "ordinal": 4,
+    "name": "websearch",
+    "input": {
+      "query": "site:github.com \"liquidity_stress_next_30d\""
+    }
+  },
+  {
+    "ordinal": 4,
+    "name": "webfetch",
+    "input": {
+      "url": "https://zindi.world/competitions/financial-stress-prediction-challenge-2026-07-01/leaderboard",
+      "format": "markdown",
+      "timeout": 120
+    }
+  },
+  {
+    "ordinal": 4,
+    "name": "webfetch",
+    "input": {
+      "url": "https://api.zindi.africa/v1/competitions/financial-stress-prediction-challenge-2026-07-01/discussions",
+      "format": "text",
+      "timeout": 120
+    }
+  },
+  {
+    "ordinal": 4,
+    "name": "websearch",
+    "input": {
+      "query": "\"Financial Stress Prediction Challenge\" \"28 September 2026\""
+    }
+  },
+  {
+    "ordinal": 4,
+    "name": "read",
+    "input": {
+      "path": "/home/kish/Documents/projects/Zindi/Financial Stress Prediction Challenge (October Edition)/code/platform_metric_probe.py",
+      "offset": 1,
+      "limit": 130
+    }
+  },
+  {
+    "ordinal": 4,
+    "name": "webfetch",
+    "input": {
+      "url": "https://zindi.world/competitions/financial-stress-prediction/leaderboard",
+      "format": "markdown",
+      "timeout": 120
+    }
+  },
+  {
+    "ordinal": 4,
+    "name": "websearch",
+    "input": {
+      "query": "\"financial-stress-prediction\" Zindi leaderboard"
+    }
+  },
+  {
+    "ordinal": 4,
+    "name": "websearch",
+    "input": {
+      "query": "\"Financial Stress Prediction Challenge\" \"July Edition\" Zindi 2026"
+    }
+  },
+  {
+    "ordinal": 4,
+    "name": "websearch",
+    "input": {
+      "query": "site:zindi.world/competitions/financial-stress-prediction-challenge-2026-07-01"
+    }
+  },
+  {
+    "ordinal": 4,
+    "name": "grep",
+    "input": {
+      "pattern": "0\\.2803389038|0\\.8806175245|log.?loss|roc.?auc|auc",
+      "path": "/tmp/opencode/round13/B/repos/Ilumiles-Financial-Stress-Prediction-Challenge---Zindi",
+      "include": "*.ipynb",
+      "literal": false,
+      "caseSensitive": false,
+      "limit": 100
+    }
+  },
+  {
+    "ordinal": 4,
+    "name": "read",
+    "input": {
+      "path": "/tmp/opencode/round13/B/repos/Sharruk-financial-stress-prediction/src/ensemble.py",
+      "offset": 1,
+      "limit": 1000
+    }
+  },
+  {
+    "ordinal": 5,
+    "name": "websearch",
+    "input": {
+      "query": "site:zindi.africa/competitions \"Financial Stress Prediction Challenge\""
+    }
+  },
+  {
+    "ordinal": 5,
+    "name": "webfetch",
+    "input": {
+      "url": "https://zindi.world/competitions/financial-stress-prediction-challenge-2026-07-01/discussions",
+      "format": "markdown",
+      "timeout": 120
+    }
+  },
+  {
+    "ordinal": 5,
+    "name": "websearch",
+    "input": {
+      "query": "\"financial-stress-prediction-challenge-2026-07-01\" leaderboard"
+    }
+  },
+  {
+    "ordinal": 5,
+    "name": "websearch",
+    "input": {
+      "query": "\"liquidity_stress_next_30d\" Zindi leaderboard"
+    }
+  },
+  {
+    "ordinal": 5,
+    "name": "websearch",
+    "input": {
+      "query": "\"financial-stress-prediction\" \"July\" Zindi winner"
+    }
+  },
+  {
+    "ordinal": 5,
+    "name": "websearch",
+    "input": {
+      "query": "site:zindi.africa/competitions \"Financial Stress Prediction Challenge\" leaderboard"
+    }
+  },
+  {
+    "ordinal": 5,
+    "name": "read",
+    "input": {
+      "path": "/tmp/opencode/round13/B/repos/Sharruk-financial-stress-prediction/src/features.py",
+      "offset": 1,
+      "limit": 1000
+    }
+  },
+  {
+    "ordinal": 6,
+    "name": "websearch",
+    "input": {
+      "query": "Zindi Financial Stress Prediction Challenge July 2026 winner"
+    }
+  },
+  {
+    "ordinal": 6,
+    "name": "websearch",
+    "input": {
+      "query": "\"financial stress prediction\" \"0.74\" Zindi July"
+    }
+  },
+  {
+    "ordinal": 6,
+    "name": "websearch",
+    "input": {
+      "query": "\"liquidity_stress_next_30d\" \"0.74\""
+    }
+  },
+  {
+    "ordinal": 6,
+    "name": "websearch",
+    "input": {
+      "query": "\"financial-stress-prediction\" \"runner-up\" Zindi"
+    }
+  },
+  {
+    "ordinal": 6,
+    "name": "websearch",
+    "input": {
+      "query": "site:zindi.world/competitions \"Financial Stress Prediction Challenge\" leaderboard"
+    }
+  },
+  {
+    "ordinal": 7,
+    "name": "websearch",
+    "input": {
+      "query": "site:github.com/Sharruk/financial-stress-prediction"
+    }
+  },
+  {
+    "ordinal": 7,
+    "name": "websearch",
+    "input": {
+      "query": "Zindi \"Financial Stress Prediction Challenge\" winner July Starter Track"
+    }
+  },
+  {
+    "ordinal": 7,
+    "name": "websearch",
+    "input": {
+      "query": "\"liquidity_stress_next_30d\" \"0.704\""
+    }
+  },
+  {
+    "ordinal": 7,
+    "name": "websearch",
+    "input": {
+      "query": "\"financial-stress-prediction\" \"2nd place\" Zindi"
+    }
+  },
+  {
+    "ordinal": 7,
+    "name": "websearch",
+    "input": {
+      "query": "\"financial-stress-prediction\" \"NathanielC\""
+    }
+  },
+  {
+    "ordinal": 8,
+    "name": "websearch",
+    "input": {
+      "query": "site:github.com/Ilumiles \"Financial-Stress-Prediction-Challenge---Zindi\""
+    }
+  },
+  {
+    "ordinal": 8,
+    "name": "websearch",
+    "input": {
+      "query": "site:zindi.africa/competitions/financial-stress-prediction-challenge-2026"
+    }
+  },
+  {
+    "ordinal": 8,
+    "name": "websearch",
+    "input": {
+      "query": "\"Financial Stress Prediction Challenge\" \"July\" \"Leaderboard\" Zindi"
+    }
+  },
+  {
+    "ordinal": 8,
+    "name": "websearch",
+    "input": {
+      "query": "\"financial-stress-prediction\" \"1st place\" Zindi"
+    }
+  },
+  {
+    "ordinal": 8,
+    "name": "websearch",
+    "input": {
+      "query": "\"financial-stress-prediction\" \"0.74\" Zindi July"
+    }
+  }
+]

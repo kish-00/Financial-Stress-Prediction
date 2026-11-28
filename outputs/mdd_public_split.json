@@ -1,0 +1,53 @@
+{
+  "round": 13,
+  "quantity": "one_sigma_sampling_standard_error_of_a_paired_board_difference",
+  "near_identical_oof_pair": {
+    "candidate": "struct_lgb_lopo_s42",
+    "comparator": "r11_structural_gated",
+    "mean_logloss_gain": 1.941908579208588e-05,
+    "paired_logloss_sd": 0.020712651822992627,
+    "test_probability_mad": 0.0033062842655662353,
+    "brackets_target_test_displacement": true
+  },
+  "sensitivity_pair": {
+    "candidate": "struct_lgb_pub_s20",
+    "comparator": "r11_structural_gated",
+    "paired_logloss_sd": 0.01653707421190764,
+    "test_probability_mad": 0.0024240858801766836,
+    "board_standard_error_at_9000_rows": 0.00017578090872222567
+  },
+  "test_prediction_pair": {
+    "candidate": "submission_external_O1.csv",
+    "comparator": "submission_r11_structural_alone.csv",
+    "probability_mad": 0.003028965274872495
+  },
+  "split_sizes": {
+    "6000": {
+      "log_loss_standard_error": 0.00026739918522081046,
+      "board_standard_error": 0.0002696462371974559
+    },
+    "9000": {
+      "log_loss_standard_error": 0.0002183305204756515,
+      "board_standard_error": 0.00022016523073174938
+    },
+    "30000": {
+      "log_loss_standard_error": 0.00011958455105635787,
+      "board_standard_error": 0.00012058946325010877
+    }
+  },
+  "working_public_split_rows": 9000,
+  "working_public_noise_estimate": 0.00022016523073174938,
+  "working_public_noise_estimate_rounded": 0.00022,
+  "promotion_bar_for_a_public_only_reading": 0.0003,
+  "interpretation": "The public split is fixed, so a repeated score for the same file is exact. This estimate describes how much the subset mean can move for a near-identical candidate when the labelled rows change. The working local pair's test displacement is larger than the actual O1-versus-slot-1 displacement, so its 9,000-row estimate is conservative. It is not a probability that a public ordering transfers to the private split.",
+  "source": {
+    "artefact_sha256": {
+      "outputs/cv_struct_lgb_lopo_s42.npz": "213aebe706dcd8c2226bc4b2d03a6361a1df6c17bd0906bd741a9b291d614952",
+      "outputs/cv_r11_structural_gated.npz": "c08745262b8d3d2cb2ac34c2e096180f102af267579d20267d1712120413f2ad",
+      "outputs/cv_struct_lgb_pub_s20.npz": "132ea85377ee87927a6e3fb1f56133ef916484c82dfe7f21ad395c29777deed6",
+      "submission_external_O1.csv": "60c231cdeb71ce05d1d7983df94320f0bb5e87dc8a37d25725207487ea25da0e",
+      "submission_r11_structural_alone.csv": "c62ba200a56eeccd847772d1ebf500d337321d3adf069e92686714a9c73f579c"
+    },
+    "paired_noise_reference": "outputs/paired_noise.json"
+  }
+}

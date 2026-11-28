@@ -10,10 +10,11 @@ customers from 6 months of mobile-money transaction history.
 
 * The official metric is **60% Log Loss + 40% ROC-AUC**, each component
   normalised by the platform. The Log Loss normalisation denominator is
-  edition-specific and unpublished, so offline `comp` metrics are *selection
-  proxies*, never the platform score. Ship decisions use
-  `code/ship_gate.py`, which evaluates the normalised score under every
-  plausible denominator.
+  edition-specific; round 13 measured October's own value as D = 0.595 from
+  hash-pinned third-party platform receipts (`outputs/october_metric_constant.json`),
+  so offline `comp` metrics are *selection proxies*, never the platform score.
+  Ship decisions use `code/ship_gate.py`, which evaluates the normalised score
+  under every plausible denominator.
 * Submissions use the schema `ID,Target`: one probability column. The board
   rejects any file that lacks `Target` ("Submission is missing the following
   columns: Target"). The schema `ID,TargetLogLoss,Target RAUC` belongs to the

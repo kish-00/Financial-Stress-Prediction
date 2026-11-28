@@ -1,0 +1,2691 @@
+[
+  {
+    "ordinal": 1,
+    "name": "read",
+    "status": "completed",
+    "input": {
+      "path": "/home/kish/.opencode/plan/round-13-winner-recon.md",
+      "offset": 1,
+      "limit": 2000
+    },
+    "time_created": 1795866830288
+  },
+  {
+    "ordinal": 2,
+    "name": "read",
+    "status": "completed",
+    "input": {
+      "path": "/home/kish/Documents/projects/Zindi/Financial Stress Prediction Challenge (October Edition)/CLAUDE.md",
+      "offset": 1,
+      "limit": 2000
+    },
+    "time_created": 1795866830292
+  },
+  {
+    "ordinal": 1,
+    "name": "grep",
+    "status": "completed",
+    "input": {
+      "pattern": "September|2026-09|2nd-place|AbderrahmaneTB|financial-stress-prediction-challenge",
+      "path": "/home/kish/Documents/projects/Zindi/Financial Stress Prediction Challenge (October Edition)",
+      "include": "*.{md,py,json,txt,csv}",
+      "literal": false,
+      "caseSensitive": false,
+      "limit": 100
+    },
+    "time_created": 1795866900605
+  },
+  {
+    "ordinal": 2,
+    "name": "websearch",
+    "status": "completed",
+    "input": {
+      "query": "site:zindi.africa \"Financial Stress Prediction Challenge\" \"September\""
+    },
+    "time_created": 1795866900609
+  },
+  {
+    "ordinal": 3,
+    "name": "websearch",
+    "status": "completed",
+    "input": {
+      "query": "site:zindi.africa/competitions \"financial stress\" 2026"
+    },
+    "time_created": 1795866900612
+  },
+  {
+    "ordinal": 4,
+    "name": "websearch",
+    "status": "completed",
+    "input": {
+      "query": "site:github.com \"financial stress prediction\" Zindi \"1st place\""
+    },
+    "time_created": 1795866900615
+  },
+  {
+    "ordinal": 5,
+    "name": "websearch",
+    "status": "completed",
+    "input": {
+      "query": "site:github.com \"liquidity_stress_next_30d\""
+    },
+    "time_created": 1795866900618
+  },
+  {
+    "ordinal": 6,
+    "name": "websearch",
+    "status": "completed",
+    "input": {
+      "query": "Zindi Financial Stress Prediction September 2026 leaderboard winner"
+    },
+    "time_created": 1795866900620
+  },
+  {
+    "ordinal": 7,
+    "name": "shell",
+    "status": "completed",
+    "input": {
+      "command": "python - <<'PY'\nimport requests\nq='liquidity_stress_next_30d'\nr=requests.get('https://api.github.com/search/code',params={'q':q},headers={'Accept':'application/vnd.github+json','User-Agent':'round13-recon'},timeout=30)\nprint(r.status_code)\nprint(r.text[:3000])\nPY",
+      "workdir": "/tmp/opencode",
+      "timeout": 120000,
+      "background": false
+    },
+    "time_created": 1795866900624
+  },
+  {
+    "ordinal": 1,
+    "name": "read",
+    "status": "completed",
+    "input": {
+      "path": "/home/kish/Documents/projects/Zindi/Financial Stress Prediction Challenge (October Edition)/README.md",
+      "offset": 1380,
+      "limit": 110
+    },
+    "time_created": 1795867024817
+  },
+  {
+    "ordinal": 2,
+    "name": "read",
+    "status": "completed",
+    "input": {
+      "path": "/home/kish/Documents/projects/Zindi/Financial Stress Prediction Challenge (October Edition)/RESEARCH.md",
+      "offset": 50,
+      "limit": 150
+    },
+    "time_created": 1795867024822
+  },
+  {
+    "ordinal": 3,
+    "name": "read",
+    "status": "completed",
+    "input": {
+      "path": "/home/kish/Documents/projects/Zindi/Financial Stress Prediction Challenge (October Edition)/docs/CLOSED_LEADS.md",
+      "offset": 1130,
+      "limit": 120
+    },
+    "time_created": 1795867024827
+  },
+  {
+    "ordinal": 4,
+    "name": "shell",
+    "status": "completed",
+    "input": {
+      "command": "set -e\nmkdir -p /tmp/opencode/round13/A\ncd /tmp/opencode/round13/A\ngit clone -q https://github.com/AbderrahmaneTB/financial-stress-prediction-2nd-place.git runnerup-context\ncd runnerup-context\ngit rev-parse HEAD\ngit log --all --oneline --decorate --date=iso --format='%H %ad %an %s' | head -30\nfind . -maxdepth 2 -type f -not -path './.git/*' -print | sort",
+      "workdir": "/tmp/opencode",
+      "timeout": 120000,
+      "background": false
+    },
+    "time_created": 1795867024829
+  },
+  {
+    "ordinal": 5,
+    "name": "webfetch",
+    "status": "completed",
+    "input": {
+      "url": "https://github.com/AbderrahmaneTB/financial-stress-prediction-2nd-place",
+      "format": "markdown",
+      "timeout": 30
+    },
+    "time_created": 1795867024832
+  },
+  {
+    "ordinal": 6,
+    "name": "websearch",
+    "status": "completed",
+    "input": {
+      "query": "\"financial-stress-prediction-2nd-place\""
+    },
+    "time_created": 1795867024834
+  },
+  {
+    "ordinal": 7,
+    "name": "websearch",
+    "status": "completed",
+    "input": {
+      "query": "\"financial-stress-prediction-2026-09\" Zindi"
+    },
+    "time_created": 1795867024836
+  },
+  {
+    "ordinal": 8,
+    "name": "websearch",
+    "status": "error",
+    "input": {
+      "query": "site:zindi.africa/competitions/financial-stress-prediction-challenge-2026-09"
+    },
+    "time_created": 1795867024838
+  },
+  {
+    "ordinal": 9,
+    "name": "websearch",
+    "status": "completed",
+    "input": {
+      "query": "site:github.com \"Financial Stress Prediction Challenge\" \"September\" Zindi"
+    },
+    "time_created": 1795867024840
+  },
+  {
+    "ordinal": 10,
+    "name": "websearch",
+    "status": "completed",
+    "input": {
+      "query": "site:linkedin.com Zindi \"Financial Stress Prediction\" winner"
+    },
+    "time_created": 1795867024842
+  },
+  {
+    "ordinal": 1,
+    "name": "webfetch",
+    "status": "completed",
+    "input": {
+      "url": "https://zindi.world/competitions/financial-stress-prediction-challenge-2026-09-01/leaderboard",
+      "format": "markdown",
+      "timeout": 60
+    },
+    "time_created": 1795867098439
+  },
+  {
+    "ordinal": 2,
+    "name": "webfetch",
+    "status": "completed",
+    "input": {
+      "url": "https://zindi.africa/competitions/financial-stress-prediction-challenge-2026-09-01/leaderboard",
+      "format": "markdown",
+      "timeout": 60
+    },
+    "time_created": 1795867098443
+  },
+  {
+    "ordinal": 3,
+    "name": "webfetch",
+    "status": "completed",
+    "input": {
+      "url": "https://zindi.world/competitions/financial-stress-prediction-challenge-2026-09-01",
+      "format": "markdown",
+      "timeout": 60
+    },
+    "time_created": 1795867098445
+  },
+  {
+    "ordinal": 4,
+    "name": "webfetch",
+    "status": "completed",
+    "input": {
+      "url": "https://zindi.world/competitions/financial-stress-prediction-challenge-2026-09-01/discussions",
+      "format": "markdown",
+      "timeout": 60
+    },
+    "time_created": 1795867098448
+  },
+  {
+    "ordinal": 5,
+    "name": "shell",
+    "status": "completed",
+    "input": {
+      "command": "python - <<'PY'\nimport requests\nurls=[\n'https://zindi.world/competitions/financial-stress-prediction-challenge-2026-09-01/leaderboard',\n'https://zindi.world/competitions/financial-stress-prediction-challenge-2026-09-01',\n'https://zindi.world/competitions/financial-stress-prediction-challenge-2026-09-01/discussions',\n'https://zindi.africa/competitions/financial-stress-prediction-challenge-2026-09-01/leaderboard',\n]\nfor u in urls:\n try:\n  r=requests.get(u,timeout=30,headers={'User-Agent':'Mozilla/5.0'})\n  print('\\nURL',u,'status',r.status_code,'len',len(r.content),'final',r.url)\n  print(r.text[:500].replace('\\n',' '))\n except Exception as e: print(u,e)\nPY",
+      "workdir": "/tmp/opencode/round13/A",
+      "timeout": 120000,
+      "background": false
+    },
+    "time_created": 1795867098451
+  },
+  {
+    "ordinal": 6,
+    "name": "websearch",
+    "status": "completed",
+    "input": {
+      "query": "\"financial-stress-prediction-challenge-2026-09-01\""
+    },
+    "time_created": 1795867098455
+  },
+  {
+    "ordinal": 7,
+    "name": "websearch",
+    "status": "completed",
+    "input": {
+      "query": "\"Abdo_VDL\" Zindi"
+    },
+    "time_created": 1795867098460
+  },
+  {
+    "ordinal": 8,
+    "name": "websearch",
+    "status": "completed",
+    "input": {
+      "query": "\"Financial Stress Prediction Challenge (September Edition)\""
+    },
+    "time_created": 1795867098463
+  },
+  {
+    "ordinal": 9,
+    "name": "websearch",
+    "status": "completed",
+    "input": {
+      "query": "\"Financial Stress Prediction Challenge\" \"1st place\" 2026"
+    },
+    "time_created": 1795867098465
+  },
+  {
+    "ordinal": 10,
+    "name": "websearch",
+    "status": "completed",
+    "input": {
+      "query": "\"Financial Stress Prediction\" \"winner\" \"Zindi\" \"September Edition\""
+    },
+    "time_created": 1795867098467
+  },
+  {
+    "ordinal": 1,
+    "name": "grep",
+    "status": "completed",
+    "input": {
+      "pattern": "api.zindi|leaderboard|competition|competitions/",
+      "path": "/home/kish/Documents/projects/Zindi/Financial Stress Prediction Challenge (October Edition)/code",
+      "include": "*.py",
+      "literal": false,
+      "caseSensitive": false,
+      "limit": 100
+    },
+    "time_created": 1795867167342
+  },
+  {
+    "ordinal": 2,
+    "name": "grep",
+    "status": "completed",
+    "input": {
+      "pattern": "September|September Edition|Abdo_VDL|2nd place",
+      "path": "/home/kish/Documents/projects/Zindi/Financial Stress Prediction Challenge (October Edition)",
+      "include": "*.{md,json,py}",
+      "literal": false,
+      "caseSensitive": false,
+      "limit": 100
+    },
+    "time_created": 1795867167345
+  },
+  {
+    "ordinal": 3,
+    "name": "shell",
+    "status": "completed",
+    "input": {
+      "command": "python - <<'PY'\nimport requests,re\nu='https://zindi.world/competitions/financial-stress-prediction-challenge-2026-09-01/leaderboard'\nr=requests.get(u,headers={'User-Agent':'Mozilla/5.0'},timeout=30)\nopen('/tmp/opencode/round13/A/zindi_sept_leaderboard_20261128.html','wb').write(r.content)\nprint(r.status_code,len(r.content))\nprint(r.text)\nPY",
+      "workdir": "/tmp/opencode/round13/A",
+      "timeout": 120000,
+      "background": false
+    },
+    "time_created": 1795867167347
+  },
+  {
+    "ordinal": 4,
+    "name": "webfetch",
+    "status": "completed",
+    "input": {
+      "url": "https://zindi.world/competitions/financial-stress-prediction-challenge-2026-09-01/leaderboard/teams",
+      "format": "markdown",
+      "timeout": 30
+    },
+    "time_created": 1795867167351
+  },
+  {
+    "ordinal": 5,
+    "name": "webfetch",
+    "status": "completed",
+    "input": {
+      "url": "https://zindi.world/competitions/financial-stress-prediction-challenge-2026-09-01/leaderboard/teams/competitions/financial-stress-prediction-challenge-2026-09-01",
+      "format": "markdown",
+      "timeout": 30
+    },
+    "time_created": 1795867167353
+  },
+  {
+    "ordinal": 6,
+    "name": "websearch",
+    "status": "error",
+    "input": {
+      "query": "site:zindi.world/competitions/financial-stress-prediction-challenge-2026-09-01/leaderboard"
+    },
+    "time_created": 1795867167356
+  },
+  {
+    "ordinal": 7,
+    "name": "websearch",
+    "status": "error",
+    "input": {
+      "query": "site:zindi.world/competitions/financial-stress-prediction-challenge-2026-09-01/discussions"
+    },
+    "time_created": 1795867167360
+  },
+  {
+    "ordinal": 8,
+    "name": "websearch",
+    "status": "completed",
+    "input": {
+      "query": "site:zindi.world \"financial-stress-prediction-challenge-2026-09-01\" \"1st Place\""
+    },
+    "time_created": 1795867167364
+  },
+  {
+    "ordinal": 9,
+    "name": "websearch",
+    "status": "completed",
+    "input": {
+      "query": "site:zindi.world \"financial-stress-prediction-challenge-2026-09-01\" winner"
+    },
+    "time_created": 1795867167366
+  },
+  {
+    "ordinal": 1,
+    "name": "read",
+    "status": "completed",
+    "input": {
+      "path": "/home/kish/Documents/projects/Zindi/Financial Stress Prediction Challenge (October Edition)/code/platform_metric_probe.py",
+      "offset": 1,
+      "limit": 180
+    },
+    "time_created": 1795867245073
+  },
+  {
+    "ordinal": 2,
+    "name": "shell",
+    "status": "completed",
+    "input": {
+      "command": "python - <<'PY'\nimport requests,json\nbase='https://api.zindi.world/v1'\nslug='financial-stress-prediction-challenge-2026-09-01'\nurls=[\n f'{base}/competitions/{slug}',\n f'{base}/competitions/{slug}/participations?page=0&per_page=100',\n f'{base}/competitions/{slug}/leaderboard?page=0&per_page=100',\n f'{base}/competitions/{slug}/discussions?page=0&per_page=100',\n f'{base}/competitions?search=financial-stress-prediction-challenge-2026-09-01',\n f'{base}/competitions?page=0&per_page=100&search=financial%20stress',\n]\nfor u in urls:\n try:\n  r=requests.get(u,timeout=30,headers={'User-Agent':'round13-recon'})\n  print('\\n',r.status_code,len(r.content),u)\n  print(r.text[:1200])\n except Exception as e:print(e)\nPY",
+      "workdir": "/tmp/opencode/round13/A",
+      "timeout": 120000,
+      "background": false
+    },
+    "time_created": 1795867245077
+  },
+  {
+    "ordinal": 3,
+    "name": "webfetch",
+    "status": "completed",
+    "input": {
+      "url": "https://api.zindi.world/v1/competitions/financial-stress-prediction-challenge-2026-09-01",
+      "format": "text",
+      "timeout": 30
+    },
+    "time_created": 1795867245079
+  },
+  {
+    "ordinal": 4,
+    "name": "webfetch",
+    "status": "error",
+    "input": {
+      "url": "https://api.zindi.world/v1/competitions/financial-stress-prediction-challenge-2026-09-01/participations?page=0&per_page=100",
+      "format": "text",
+      "timeout": 30
+    },
+    "time_created": 1795867245093
+  },
+  {
+    "ordinal": 5,
+    "name": "websearch",
+    "status": "completed",
+    "input": {
+      "query": "\"2026-09-01\" \"liquidity_stress_next_30d\""
+    },
+    "time_created": 1795867245097
+  },
+  {
+    "ordinal": 6,
+    "name": "websearch",
+    "status": "completed",
+    "input": {
+      "query": "\"2026-09-01\" \"Financial Stress Prediction Challenge\" Zindi GitHub"
+    },
+    "time_created": 1795867245098
+  },
+  {
+    "ordinal": 7,
+    "name": "websearch",
+    "status": "completed",
+    "input": {
+      "query": "\"September Edition\" \"liquidity stress\" Zindi GitHub"
+    },
+    "time_created": 1795867245100
+  },
+  {
+    "ordinal": 8,
+    "name": "websearch",
+    "status": "completed",
+    "input": {
+      "query": "\"September Edition\" \"Financial Stress Prediction\" GitHub"
+    },
+    "time_created": 1795867245101
+  },
+  {
+    "ordinal": 9,
+    "name": "websearch",
+    "status": "completed",
+    "input": {
+      "query": "\"0.735\" \"financial stress\" Zindi September"
+    },
+    "time_created": 1795867245102
+  },
+  {
+    "ordinal": 1,
+    "name": "read",
+    "status": "completed",
+    "input": {
+      "path": "/tmp/opencode/round13/A/runnerup-context/docs/DOCUMENTATION.md",
+      "offset": 1,
+      "limit": 2000
+    },
+    "time_created": 1795867301611
+  },
+  {
+    "ordinal": 2,
+    "name": "read",
+    "status": "completed",
+    "input": {
+      "path": "/tmp/opencode/round13/A/runnerup-context/README.md",
+      "offset": 1,
+      "limit": 1000
+    },
+    "time_created": 1795867301616
+  },
+  {
+    "ordinal": 3,
+    "name": "shell",
+    "status": "completed",
+    "input": {
+      "command": "cd /tmp/opencode/round13/A/runnerup-context\nrg -n -i \"winner|1st|first place|leader|leaderboard|rank|username|Abdo|team|score|private\" . --glob '!submissions/*' --glob '!*.pdf'\nsha256sum README.md docs/DOCUMENTATION.md docs/Documentation_Abdo_VDL.pdf best_model_r1mzf.py final_model_mz.py data_insights.py requirements.txt submissions/*",
+      "workdir": "/tmp/opencode/round13/A",
+      "timeout": 120000,
+      "background": false
+    },
+    "time_created": 1795867301620
+  },
+  {
+    "ordinal": 4,
+    "name": "shell",
+    "status": "completed",
+    "input": {
+      "command": "python - <<'PY'\nimport requests,json,re\nfrom pathlib import Path\nfor page in range(0,10):\n u=f'https://api.zindi.world/v1/competitions?page={page}&per_page=100'\n r=requests.get(u,timeout=30,headers={'User-Agent':'round13-recon'})\n data=r.json().get('data',[])\n hits=[]\n for x in data:\n  s=json.dumps(x).lower()\n  if 'financial' in s or 'stress' in s or 'liquidity' in s or '2026-09-01' in s:\n   hits.append(x)\n if hits:\n  print('PAGE',page)\n  for x in hits: print(json.dumps(x,indent=2))\n print('page',page,'n',len(data),'hits',len(hits))\nPY",
+      "workdir": "/tmp/opencode/round13/A",
+      "timeout": 120000,
+      "background": false
+    },
+    "time_created": 1795867301623
+  },
+  {
+    "ordinal": 5,
+    "name": "websearch",
+    "status": "completed",
+    "input": {
+      "query": "\"financial-stress-prediction-challenge-2026-09-01\" Zindi leaderboard"
+    },
+    "time_created": 1795867301626
+  },
+  {
+    "ordinal": 6,
+    "name": "websearch",
+    "status": "completed",
+    "input": {
+      "query": "\"financial-stress-prediction-challenge-2026-09-01\" score"
+    },
+    "time_created": 1795867301629
+  },
+  {
+    "ordinal": 7,
+    "name": "websearch",
+    "status": "completed",
+    "input": {
+      "query": "\"financial-stress-prediction-challenge-2026-09-01\" github"
+    },
+    "time_created": 1795867301632
+  },
+  {
+    "ordinal": 8,
+    "name": "websearch",
+    "status": "completed",
+    "input": {
+      "query": "\"financial-stress-prediction-challenge-2026-09-01\" rank"
+    },
+    "time_created": 1795867301633
+  },
+  {
+    "ordinal": 9,
+    "name": "websearch",
+    "status": "completed",
+    "input": {
+      "query": "\"financial stress prediction challenge\" \"0.735\""
+    },
+    "time_created": 1795867301635
+  },
+  {
+    "ordinal": 10,
+    "name": "websearch",
+    "status": "completed",
+    "input": {
+      "query": "\"Financial Stress Prediction Challenge\" \"0.744\""
+    },
+    "time_created": 1795867301636
+  },
+  {
+    "ordinal": 1,
+    "name": "shell",
+    "status": "completed",
+    "input": {
+      "command": "python - <<'PY'\nimport requests,json,urllib.parse\nurls=[\n 'https://web.archive.org/cdx/search/cdx?url=zindi.world/competitions/financial-stress-prediction-challenge-2026-09-01*&output=json&filter=statuscode:200&filter=mimetype:text/html&collapse=digest',\n 'https://web.archive.org/cdx/search/cdx?url=zindi.africa/competitions/financial-stress-prediction-challenge-2026-09-01*&output=json&filter=statuscode:200&collapse=digest',\n 'https://web.archive.org/cdx/search/cdx?url=api.zindi.world/v1/competitions/financial-stress-prediction-challenge-2026-09-01*&output=json&filter=statuscode:200&collapse=digest',\n 'https://arquivo.pt/textsearch?versionHistory='+urllib.parse.quote('https://zindi.world/competitions/financial-stress-prediction-challenge-2026-09-01/leaderboard')+'&maxItems=50',\n]\nfor i,u in enumerate(urls):\n try:\n  r=requests.get(u,timeout=60,headers={'User-Agent':'Mozilla/5.0 round13-recon'})\n  open(f'webarchive_{i}.txt','wb').write(r.content)\n  print('\\n',i,r.status_code,len(r.content),r.url, r.text[:2000])\n except Exception as e:print(i,e)\nPY",
+      "workdir": "/tmp/opencode/round13/A",
+      "timeout": 120000,
+      "background": false
+    },
+    "time_created": 1795867378203
+  },
+  {
+    "ordinal": 2,
+    "name": "shell",
+    "status": "completed",
+    "input": {
+      "command": "python - <<'PY'\nimport requests\nqueries=[\n '\"financial-stress-prediction-challenge-2026-09-01\"',\n '\"liquidity_stress_next_30d\"',\n '\"Financial Stress Prediction Challenge (September Edition)\"',\n '\"Financial Stress Prediction Challenge\" \"September Edition\"',\n '\"September Edition\" \"financial stress\"',\n]\nfor q in queries:\n u='https://grep.app/api/search'\n r=requests.get(u,params={'q':q},timeout=30,headers={'User-Agent':'round13-recon'})\n print('\\nQUERY',q,r.status_code,len(r.content))\n print(r.text[:5000])\nPY",
+      "workdir": "/tmp/opencode/round13/A",
+      "timeout": 120000,
+      "background": false
+    },
+    "time_created": 1795867378208
+  },
+  {
+    "ordinal": 3,
+    "name": "shell",
+    "status": "completed",
+    "input": {
+      "command": "python - <<'PY'\nimport requests,re,urllib.parse\nqueries=[\n 'financial-stress-prediction-challenge-2026-09-01',\n '\"financial stress prediction\" zindi september',\n 'liquidity_stress_next_30d',\n '\"Financial Stress Prediction Challenge\"',\n 'topic:zindi financial stress',\n]\nfor i,q in enumerate(queries):\n u='https://github.com/search?'+urllib.parse.urlencode({'q':q,'type':'repositories'})\n r=requests.get(u,timeout=45,headers={'User-Agent':'Mozilla/5.0'})\n open(f'github_repo_search_{i}.html','wb').write(r.content)\n print('\\nQUERY',q,r.status_code,len(r.content),r.url)\n # extract repo hrefs and titles rough\n hits=[]\n for m in re.finditer(r'href=\"(/[^/\\\"?#]+/[^/\\\"?#]+)\"',r.text):\n  x=m.group(1)\n  if x.count('/')==2 and x not in hits and not any(z in x for z in ['/login','/signup','/features','/topics','/marketplace','/pricing','/search','/about','/orgs','/collections','/sponsors','/settings','/notifications','/pulls','/issues']): hits.append(x)\n print(hits[:50])\nPY",
+      "workdir": "/tmp/opencode/round13/A",
+      "timeout": 120000,
+      "background": false
+    },
+    "time_created": 1795867378212
+  },
+  {
+    "ordinal": 4,
+    "name": "websearch",
+    "status": "completed",
+    "input": {
+      "query": "Zindi \"Financial Stress Prediction Challenge (September Edition)\" winner"
+    },
+    "time_created": 1795867378217
+  },
+  {
+    "ordinal": 5,
+    "name": "websearch",
+    "status": "completed",
+    "input": {
+      "query": "Zindi \"Financial Stress Prediction Challenge\" September \"1st\""
+    },
+    "time_created": 1795867378221
+  },
+  {
+    "ordinal": 6,
+    "name": "websearch",
+    "status": "completed",
+    "input": {
+      "query": "Zindi \"September Edition\" liquidity stress winner"
+    },
+    "time_created": 1795867378226
+  },
+  {
+    "ordinal": 7,
+    "name": "websearch",
+    "status": "completed",
+    "input": {
+      "query": "Zindi September financial stress challenge \"rank 1\""
+    },
+    "time_created": 1795867378230
+  },
+  {
+    "ordinal": 8,
+    "name": "websearch",
+    "status": "completed",
+    "input": {
+      "query": "Zindi financial stress challenge \"private leaderboard\" September"
+    },
+    "time_created": 1795867378232
+  },
+  {
+    "ordinal": 9,
+    "name": "websearch",
+    "status": "completed",
+    "input": {
+      "query": "Zindi financial stress challenge September \"GitHub\" \"1st place\""
+    },
+    "time_created": 1795867378234
+  },
+  {
+    "ordinal": 0,
+    "name": "shell",
+    "status": "completed",
+    "input": {
+      "command": "python - <<'PY'\nimport requests,json,urllib.parse,re\nqueries=[\n '\"Financial Stress Prediction Challenge\"',\n '\"Financial Stress Prediction\" zindi',\n 'liquidity stress zindi',\n 'financial stress zindi',\n 'financial-stress-prediction',\n 'September Edition zindi',\n]\nfor i,q in enumerate(queries):\n for typ in ['repositories','code']:\n  u='https://github.com/search?'+urllib.parse.urlencode({'q':q,'type':typ})\n  r=requests.get(u,timeout=60,headers={'User-Agent':'Mozilla/5.0'})\n  fn=f'gh_{typ}_{i}.html'; open(fn,'wb').write(r.content)\n  print('\\n',typ,q,r.status_code,len(r.content))\n  # find embedded payload names / result hrefs\n  names=[]\n  for pat in [r'\"repo\":{\"repository\":\\{\"name\":\"([^\"]+)','\"repoName\":\"([^\"]+)','\"path\":\"([^\"]+)\"']:\n   for m in re.finditer(pat,r.text):\n    x=m.group(1)\n    if x not in names:names.append(x)\n  print(names[:100])\nPY",
+      "workdir": "/tmp/opencode/round13/A",
+      "timeout": 120000,
+      "background": false
+    },
+    "time_created": 1795867475422
+  },
+  {
+    "ordinal": 1,
+    "name": "shell",
+    "status": "completed",
+    "input": {
+      "command": "python - <<'PY'\nimport requests,json,urllib.parse\n# GitHub GraphQL impossible no auth; use public repo search API and users API, rate status\nfor path,params in [\n ('/search/repositories',{'q':'\"Financial Stress Prediction Challenge\"','per_page':100}),\n ('/search/repositories',{'q':'financial stress zindi','per_page':100}),\n ('/search/repositories',{'q':'liquidity stress zindi','per_page':100}),\n ('/search/users',{'q':'Abdo_VDL','per_page':10}),\n ('/users/Abdo_VDL/repos',{'per_page':100}),\n]:\n r=requests.get('https://api.github.com'+path,params=params,timeout=30,headers={'Accept':'application/vnd.github+json','User-Agent':'round13-recon'})\n print('\\n',path,r.status_code,r.headers.get('x-ratelimit-remaining'),r.url)\n print(r.text[:1000])\nPY",
+      "workdir": "/tmp/opencode/round13/A",
+      "timeout": 120000,
+      "background": false
+    },
+    "time_created": 1795867475425
+  },
+  {
+    "ordinal": 2,
+    "name": "webfetch",
+    "status": "completed",
+    "input": {
+      "url": "https://github.com/Anik-Chowdhury/ZIndi-Beginner-Track-Financial-Stress-Prediction-Challenge-August-Edition-",
+      "format": "markdown",
+      "timeout": 30
+    },
+    "time_created": 1795867475427
+  },
+  {
+    "ordinal": 3,
+    "name": "webfetch",
+    "status": "completed",
+    "input": {
+      "url": "https://github.com/GeovanioH/Financial-Stress-Prediction-Challenge",
+      "format": "markdown",
+      "timeout": 30
+    },
+    "time_created": 1795867475430
+  },
+  {
+    "ordinal": 4,
+    "name": "webfetch",
+    "status": "completed",
+    "input": {
+      "url": "https://github.com/kiptoolangz-rizzy/Financial-Stress-Prediction-Challenge",
+      "format": "markdown",
+      "timeout": 30
+    },
+    "time_created": 1795867475433
+  },
+  {
+    "ordinal": 5,
+    "name": "webfetch",
+    "status": "completed",
+    "input": {
+      "url": "https://github.com/RockieRaheem/Financial-Stress-Prediction-Challenge",
+      "format": "markdown",
+      "timeout": 30
+    },
+    "time_created": 1795867475436
+  },
+  {
+    "ordinal": 6,
+    "name": "webfetch",
+    "status": "completed",
+    "input": {
+      "url": "https://github.com/Sagacity-Wurld/Machine-learning---Financial-stress-prediction-challenge",
+      "format": "markdown",
+      "timeout": 30
+    },
+    "time_created": 1795867475440
+  },
+  {
+    "ordinal": 7,
+    "name": "webfetch",
+    "status": "completed",
+    "input": {
+      "url": "https://github.com/konatesouleymane/financial-stress-prediction-2026",
+      "format": "markdown",
+      "timeout": 30
+    },
+    "time_created": 1795867475442
+  },
+  {
+    "ordinal": 0,
+    "name": "execute",
+    "status": "completed",
+    "input": {
+      "code": "const matches = ALL_TOOLS.filter(x => /browser|scrape|github|browse|fetch|search/i.test(x.name+\" \"+x.description)); text(matches);"
+    },
+    "time_created": 1795867514637
+  },
+  {
+    "ordinal": 0,
+    "name": "execute",
+    "status": "completed",
+    "input": {
+      "code": "text(search({query:\"browser scrape github browse web fetch search\",limit:50}));"
+    },
+    "time_created": 1795867551020
+  },
+  {
+    "ordinal": 0,
+    "name": "execute",
+    "status": "completed",
+    "input": {
+      "code": "const r = await search({query:\"browser scrape github browse web fetch search\",limit:50}); return r;"
+    },
+    "time_created": 1795867579965
+  },
+  {
+    "ordinal": 0,
+    "name": "skill",
+    "status": "completed",
+    "input": {
+      "id": "browse"
+    },
+    "time_created": 1795867613423
+  },
+  {
+    "ordinal": 0,
+    "name": "shell",
+    "status": "completed",
+    "input": {
+      "command": "~/.claude/skills/gstack/bin/gstack-skill-start --skill \"browse\" --model \"claude\"",
+      "workdir": "/tmp/opencode/round13/A",
+      "timeout": 120000,
+      "background": false
+    },
+    "time_created": 1795867670166
+  },
+  {
+    "ordinal": 0,
+    "name": "shell",
+    "status": "completed",
+    "input": {
+      "command": "_gs_d() { if command -v gtimeout >/dev/null; then gtimeout 30 \"$@\"; elif command -v timeout >/dev/null; then timeout 30 \"$@\"; elif command -v perl >/dev/null; then perl -e 'alarm(shift);exec(@ARGV)' 30 \"$@\"; else return 125; fi; }\n_A=aside; command -v aside >/dev/null || _A=$(command -v ~/.local/bin/aside)\nif [ \"${GSTACK_SKIP_ASIDE:-}\" = \"1\" ] || [ -z \"$_A\" ]; then echo \"NEEDS_ASIDE: ${GSTACK_PLATFORM:-$(uname)}\"; else\n _rc=0; _o=$(_gs_d \"$_A\" repl 'console.log(\"ASIDE_READY \" + pwd)' 2>&1) || _rc=$?\n case \"$_rc\" in\n 124|142) echo \"ASIDE_TIMEOUT: probe deadline exceeded\" ;;\n 125) echo \"ASIDE_UNAVAILABLE: bounded probe unavailable\" ;;\n 0) if printf '%s\\n' \"$_o\" | grep -q '^ASIDE_READY '; then echo \"READY: $_A\"; else echo \"ASIDE_NOT_RUNNING: no readiness marker\"; fi ;;\n *) case \"$_o\" in *\"isn't running\"*) echo \"ASIDE_NOT_RUNNING: app not running\" ;; *) echo \"ASIDE_CLI_ERROR: exit $_rc; inspect aside --help locally\" ;; esac ;;\n esac\nfi",
+      "workdir": "/tmp/opencode/round13/A",
+      "timeout": 120000,
+      "background": false
+    },
+    "time_created": 1795867713582
+  },
+  {
+    "ordinal": 0,
+    "name": "shell",
+    "status": "completed",
+    "input": {
+      "command": "_ROOT=$(git rev-parse --show-toplevel 2>/dev/null)\nB=\"\"\n[ -n \"$_ROOT\" ] && [ -x \"$_ROOT/.claude/skills/gstack/browse/dist/browse\" ] && B=\"$_ROOT/.claude/skills/gstack/browse/dist/browse\"\n[ -z \"$B\" ] && B=\"$HOME/.claude/skills/gstack/browse/dist/browse\"\n[ -x \"$B\" ] && \"${B%/browse/*}/bin/gstack-browser-ensure\" && echo \"READY: $B\" || echo \"NEEDS_SETUP\"",
+      "workdir": "/tmp/opencode/round13/A",
+      "timeout": 120000,
+      "background": false
+    },
+    "time_created": 1795867745317
+  },
+  {
+    "ordinal": 0,
+    "name": "read",
+    "status": "completed",
+    "input": {
+      "path": "/home/kish/.claude/skills/browse/sections/command-list.md",
+      "offset": 1,
+      "limit": 2000
+    },
+    "time_created": 1795867779255
+  },
+  {
+    "ordinal": 0,
+    "name": "shell",
+    "status": "completed",
+    "input": {
+      "command": "B=\"$HOME/.claude/skills/gstack/browse/dist/browse\"\n\"$B\" goto \"https://zindi.world/competitions/financial-stress-prediction-challenge-2026-09-01/leaderboard\"\n\"$B\" wait --networkidle || true\n\"$B\" url\n\"$B\" text\n\"$B\" network\n\"$B\" console --errors\n\"$B\" screenshot /tmp/opencode/round13/A/zindi_sept_leaderboard_browser.png\n\"$B\" closetab",
+      "workdir": "/tmp/opencode/round13/A",
+      "timeout": 120000,
+      "background": false
+    },
+    "time_created": 1795867805422
+  },
+  {
+    "ordinal": 0,
+    "name": "shell",
+    "status": "completed",
+    "input": {
+      "command": "python - <<'PY'\nimport requests,json,urllib.parse,time\nqueries=[\n '\"Financial Stress Prediction Challenge\"',\n 'financial stress zindi',\n 'liquidity stress zindi',\n 'financial-stress-prediction',\n 'September Edition zindi',\n 'topic:zindi stress',\n 'topic:financial-stress',\n 'topic:liquidity-stress',\n 'zindi winner',\n]\nout={}\nfor q in queries:\n r=requests.get('https://api.github.com/search/repositories',params={'q':q,'per_page':100},timeout=30,headers={'Accept':'application/vnd.github+json','User-Agent':'round13-recon'})\n print('\\n',q,r.status_code,r.headers.get('x-ratelimit-remaining'))\n if r.status_code==200:\n  j=r.json();out[q]=j\n  print('total',j['total_count'])\n  for x in j['items']:\n   print(x['full_name'],'created',x['created_at'],'updated',x['updated_at'],'desc',x['description'],'fork',x['fork'])\n else: print(r.text[:200])\n time.sleep(7)\nopen('github_api_repo_search.json','w').write(json.dumps(out,indent=2))\nPY",
+      "workdir": "/tmp/opencode/round13/A",
+      "timeout": 120000,
+      "background": false
+    },
+    "time_created": 1795867986758
+  },
+  {
+    "ordinal": 1,
+    "name": "shell",
+    "status": "completed",
+    "input": {
+      "command": "python - <<'PY'\nimport requests,json,urllib.parse,time\nqueries=[\n '\"financial-stress-prediction-challenge-2026-09-01\"',\n '\"liquidity_stress_next_30d\"',\n '\"Financial Stress Prediction Challenge (September Edition)\"',\n '\"Financial Stress Prediction Challenge\"',\n '\"m5_deposit_agents\"',\n '\"v14_all_MZF_s50_avg5_mrank\"',\n]\nfor q in queries:\n r=requests.get('https://api.github.com/search/code',params={'q':q,'per_page':100},timeout=30,headers={'Accept':'application/vnd.github+json','User-Agent':'round13-recon'})\n print('\\n',q,r.status_code,r.headers.get('x-ratelimit-remaining'))\n print(r.text[:1500])\n time.sleep(7)\nPY",
+      "workdir": "/tmp/opencode/round13/A",
+      "timeout": 120000,
+      "background": false
+    },
+    "time_created": 1795867986760
+  },
+  {
+    "ordinal": 2,
+    "name": "websearch",
+    "status": "completed",
+    "input": {
+      "query": "\"m5_deposit_agents\""
+    },
+    "time_created": 1795867986762
+  },
+  {
+    "ordinal": 3,
+    "name": "websearch",
+    "status": "completed",
+    "input": {
+      "query": "\"v14_all_MZF_s50_avg5_mrank\""
+    },
+    "time_created": 1795867986769
+  },
+  {
+    "ordinal": 4,
+    "name": "websearch",
+    "status": "completed",
+    "input": {
+      "query": "\"0.735747898\""
+    },
+    "time_created": 1795867986775
+  },
+  {
+    "ordinal": 5,
+    "name": "websearch",
+    "status": "completed",
+    "input": {
+      "query": "\"0.744624874\""
+    },
+    "time_created": 1795867986779
+  },
+  {
+    "ordinal": 6,
+    "name": "websearch",
+    "status": "completed",
+    "input": {
+      "query": "\"75o4hiai\""
+    },
+    "time_created": 1795867986781
+  },
+  {
+    "ordinal": 7,
+    "name": "websearch",
+    "status": "completed",
+    "input": {
+      "query": "\"Abdo_VDL\" financial stress"
+    },
+    "time_created": 1795867986785
+  },
+  {
+    "ordinal": 0,
+    "name": "shell",
+    "status": "completed",
+    "input": {
+      "command": "python - <<'PY'\nimport requests,json,urllib.parse,time\nqueries=[\n '\"Financial Stress Prediction Challenge\" in:readme',\n '\"Financial Stress Prediction Challenge\" in:description',\n '\"liquidity stress\" zindi in:readme',\n '\"financial stress\" zindi in:readme',\n '\"September Edition\" zindi in:readme',\n '\"2026-09-01\" zindi in:readme',\n '\"liquidity_stress_next_30d\" in:readme',\n '\"0.735\" \"financial stress\" in:readme',\n '\"1st place\" \"financial stress\" zindi in:readme',\n]\nout={}\nfor q in queries:\n r=requests.get('https://api.github.com/search/repositories',params={'q':q,'per_page':100},timeout=30,headers={'Accept':'application/vnd.github+json','User-Agent':'round13-recon'})\n print('\\n',q,r.status_code,r.headers.get('x-ratelimit-remaining'))\n if r.status_code==200:\n  j=r.json();out[q]=j\n  print('total',j['total_count'])\n  for x in j['items']:\n   print(x['full_name'],'created',x['created_at'],'updated',x['updated_at'],'desc',x['description'],'fork',x['fork'])\n else: print(r.text[:200])\n time.sleep(7)\nopen('github_api_repo_search_readme.json','w').write(json.dumps(out,indent=2))\nPY",
+      "workdir": "/tmp/opencode/round13/A",
+      "timeout": 120000,
+      "background": false
+    },
+    "time_created": 1795868112512
+  },
+  {
+    "ordinal": 1,
+    "name": "shell",
+    "status": "completed",
+    "input": {
+      "command": "python - <<'PY'\nimport requests,json,time\nusers=['Abdo_VDL','AbderrahmaneTB','clearout','Ethan233','Alihezaveh','Alikelzaveth','linoadeeb','Irnoaebeh','Summit','harshithvarma007','Chipistay_1','NathanielC','shalini_1506','Sharruk_S','mohboc','taiki34']\nfor u in users:\n for endpoint in [f'https://github.com/{u}.png?size=460',f'https://api.github.com/users/{u}']:\n  r=requests.get(endpoint,timeout=30,headers={'User-Agent':'round13-recon'})\n  if 'api.github' in endpoint:\n   print(u,r.status_code,r.headers.get('x-ratelimit-remaining'), (r.json().get('name'),r.json().get('bio'),r.json().get('blog'),r.json().get('company'),r.json().get('location')) if r.status_code==200 else r.text[:100])\n  else:\n   open(f'github_avatar_{u}.png','wb').write(r.content)\n   print(u,'avatar',r.status_code,len(r.content))\n  time.sleep(2)\nPY",
+      "workdir": "/tmp/opencode/round13/A",
+      "timeout": 120000,
+      "background": false
+    },
+    "time_created": 1795868112517
+  },
+  {
+    "ordinal": 2,
+    "name": "shell",
+    "status": "completed",
+    "input": {
+      "command": "python - <<'PY'\nimport requests,json\nfor u in ['AbderrahmaneTB','Abdo_VDL']:\n for path in [f'https://api.github.com/users/{u}',f'https://api.github.com/users/{u}/repos?per_page=100',f'https://api.github.com/users/{u}/events/public?per_page=100']:\n  r=requests.get(path,timeout=30,headers={'User-Agent':'round13-recon'})\n  print(path,r.status_code,r.headers.get('x-ratelimit-remaining'))\n  if r.status_code==200: print(r.text[:4000])\nPY",
+      "workdir": "/tmp/opencode/round13/A",
+      "timeout": 120000,
+      "background": false
+    },
+    "time_created": 1795868112522
+  },
+  {
+    "ordinal": 3,
+    "name": "websearch",
+    "status": "completed",
+    "input": {
+      "query": "site:github.com \"financial stress prediction challenge\" \"September\" \"winner\""
+    },
+    "time_created": 1795868112527
+  },
+  {
+    "ordinal": 4,
+    "name": "websearch",
+    "status": "completed",
+    "input": {
+      "query": "site:github.com \"financial stress prediction challenge\" \"September\" \"1st\""
+    },
+    "time_created": 1795868112532
+  },
+  {
+    "ordinal": 5,
+    "name": "websearch",
+    "status": "completed",
+    "input": {
+      "query": "site:github.com \"financial stress prediction challenge\" \"top\" \"September\""
+    },
+    "time_created": 1795868112536
+  },
+  {
+    "ordinal": 6,
+    "name": "websearch",
+    "status": "completed",
+    "input": {
+      "query": "site:github.com \"liquidity stress\" \"September Edition\""
+    },
+    "time_created": 1795868112539
+  },
+  {
+    "ordinal": 7,
+    "name": "websearch",
+    "status": "completed",
+    "input": {
+      "query": "site:github.com \"financial stress\" \"0.735\" zindi"
+    },
+    "time_created": 1795868112542
+  },
+  {
+    "ordinal": 1,
+    "name": "read",
+    "status": "completed",
+    "input": {
+      "path": "/home/kish/.opencode/plan/round-13-winner-recon.md",
+      "offset": 1,
+      "limit": 2000
+    },
+    "time_created": 1795868258221
+  },
+  {
+    "ordinal": 2,
+    "name": "read",
+    "status": "completed",
+    "input": {
+      "path": "/tmp/opencode/round13/A",
+      "offset": 1,
+      "limit": 2000
+    },
+    "time_created": 1795868258224
+  },
+  {
+    "ordinal": 3,
+    "name": "read",
+    "status": "completed",
+    "input": {
+      "path": "/tmp/opencode/round13/A/github_api_repo_search_readme.json",
+      "offset": 1,
+      "limit": 500
+    },
+    "time_created": 1795868258227
+  },
+  {
+    "ordinal": 4,
+    "name": "read",
+    "status": "completed",
+    "input": {
+      "path": "/tmp/opencode/round13/A/github_api_repo_search.json",
+      "offset": 1,
+      "limit": 500
+    },
+    "time_created": 1795868258231
+  },
+  {
+    "ordinal": 1,
+    "name": "read",
+    "status": "completed",
+    "input": {
+      "path": "/tmp/opencode/round13/A/runnerup-context/docs/DOCUMENTATION.md",
+      "offset": 1,
+      "limit": 1000
+    },
+    "time_created": 1795868302956
+  },
+  {
+    "ordinal": 2,
+    "name": "read",
+    "status": "completed",
+    "input": {
+      "path": "/tmp/opencode/round13/A/runnerup-context/README.md",
+      "offset": 1,
+      "limit": 500
+    },
+    "time_created": 1795868302960
+  },
+  {
+    "ordinal": 3,
+    "name": "grep",
+    "status": "completed",
+    "input": {
+      "pattern": "leader|winner|first|rank|score|0\\.7|private|public|September|handle|team",
+      "path": "/tmp/opencode/round13/A/runnerup-context",
+      "include": "*",
+      "literal": false,
+      "caseSensitive": false,
+      "limit": 200
+    },
+    "time_created": 1795868302963
+  },
+  {
+    "ordinal": 4,
+    "name": "shell",
+    "status": "completed",
+    "input": {
+      "command": "python - <<'PY'\nimport json\nfor fn in ['github_api_repo_search.json','github_api_repo_search_readme.json']:\n d=json.load(open(fn))\n print('\\nFILE',fn)\n for q,j in d.items():\n  print('\\nQ',q,'total',j.get('total_count'))\n  for x in j.get('items',[]):\n   print(f\"{x['full_name']} | created={x['created_at']} pushed={x['pushed_at']} size={x['size']} lang={x.get('language')} forks={x['forks_count']} | {x.get('description')}\")\nPY",
+      "workdir": "/tmp/opencode/round13/A",
+      "timeout": 120000,
+      "background": false
+    },
+    "time_created": 1795868302967
+  },
+  {
+    "ordinal": 1,
+    "name": "grep",
+    "status": "completed",
+    "input": {
+      "pattern": "api\\.zindi|zindi\\.world|leaderboard|participations|competition",
+      "path": "/home/kish/Documents/projects/Zindi/Financial Stress Prediction Challenge (October Edition)",
+      "include": "*.py",
+      "literal": false,
+      "caseSensitive": false,
+      "limit": 200
+    },
+    "time_created": 1795868396213
+  },
+  {
+    "ordinal": 2,
+    "name": "webfetch",
+    "status": "completed",
+    "input": {
+      "url": "https://zindi.world/competitions/financial-stress-prediction-challenge-2026-10-09/leaderboard",
+      "format": "html",
+      "timeout": 30
+    },
+    "time_created": 1795868396217
+  },
+  {
+    "ordinal": 3,
+    "name": "webfetch",
+    "status": "completed",
+    "input": {
+      "url": "https://api.zindi.world/v1/competitions/financial-stress-prediction-challenge-2026-10-09",
+      "format": "text",
+      "timeout": 30
+    },
+    "time_created": 1795868396222
+  },
+  {
+    "ordinal": 4,
+    "name": "webfetch",
+    "status": "completed",
+    "input": {
+      "url": "https://zindi.world/competitions",
+      "format": "markdown",
+      "timeout": 30
+    },
+    "time_created": 1795868396226
+  },
+  {
+    "ordinal": 5,
+    "name": "websearch",
+    "status": "completed",
+    "input": {
+      "query": "\"Financial Stress Prediction Challenge (September Edition)\""
+    },
+    "time_created": 1795868396229
+  },
+  {
+    "ordinal": 6,
+    "name": "websearch",
+    "status": "completed",
+    "input": {
+      "query": "\"Financial Stress Prediction Challenge\" \"September Edition\" Zindi winner"
+    },
+    "time_created": 1795868396231
+  },
+  {
+    "ordinal": 1,
+    "name": "shell",
+    "status": "completed",
+    "input": {
+      "command": "set -eu\nmkdir -p candidates\nrepos='\nRockieRaheem/Financial-Stress-Prediction-Challenge\nAnik-Chowdhury/ZIndi-Beginner-Track-Financial-Stress-Prediction-Challenge-August-Edition-\ntaiki34/financial-stress-prediction-study\nChrisolande/liquidity\nChrisolande/final_submission\nraybesiga/scuba\nkhalwaniev/financial-stress-prediction\nNeelM47/financial-stress-prediction\nirene2024hub/Financial-Stress-Prediction-using-Machine-Learning\nHeroVoltsy/FinancialStressPrediction\nRudolf-Staline/financial-stress-prediction\nSharruk/financial-stress-prediction\nGeovanioH/Financial-Stress-Prediction-Challenge\nkiptoolangz-rizzy/Financial-Stress-Prediction-Challenge\nesalimbacyberhub-lgtm/liquidity-stress-prediction\ncoleRodneyMigisha/zindi-financial-stress-prediction\namkkoussay/amkkoussay\nOgoun09gerbad/Home_Challenge_Zindi\n'\nfor repo in $repos; do\n  name=$(printf '%s' \"$repo\" | tr '/' '__')\n  if [ ! -e \"candidates/$name/.git\" ]; then\n    echo \"CLONE $repo\"\n    git clone --quiet --depth 1 \"https://github.com/$repo.git\" \"candidates/$name\" || echo \"FAILED $repo\"\n  fi\ndone\nfor d in candidates/*; do\n  [ -d \"$d/.git\" ] || continue\n  sha=$(git -C \"$d\" rev-parse HEAD)\n  dt=$(git -C \"$d\" log -1 --format='%cI')\n  echo \"$d $sha $dt\"\ndone",
+      "workdir": "/tmp/opencode/round13/A",
+      "timeout": 120000,
+      "background": false
+    },
+    "time_created": 1795868488792
+  },
+  {
+    "ordinal": 1,
+    "name": "shell",
+    "status": "completed",
+    "input": {
+      "command": "python - <<'PY'\nimport requests,re\nu='https://zindi-app.lon1.digitaloceanspaces.com/static-site/production/bundles/index.Cr2aEaPl.js'\nr=requests.get(u,timeout=60)\nopen('zindi_index_bundle.js','wb').write(r.content)\nprint(r.status_code,len(r.content))\nt=r.text\nfor pat in [r'https://api[^\"\\']+',r'/v1/[A-Za-z0-9_/?{}=&.-]+',r'participations',r'fullCompetitions',r'community']:\n print('\\nPAT',pat)\n vals=[]\n for m in re.finditer(pat,t,re.I):\n  x=m.group(0)\n  if x not in vals: vals.append(x)\n print(vals[:100])\nPY",
+      "workdir": "/tmp/opencode/round13/A",
+      "timeout": 120000,
+      "background": false
+    },
+    "time_created": 1795868674738
+  },
+  {
+    "ordinal": 2,
+    "name": "shell",
+    "status": "completed",
+    "input": {
+      "command": "python - <<'PY'\nimport requests\nbase=['https://api.zindi.world/v1','https://api.zindi.world/api/v1','https://zindi.world/api/v1','https://api.zindi.africa/v1']\npaths=['/competitions','/competitions?page=0&per_page=100','/competitions/?page=0&per_page=100','/community/leaderboard','/competitions/financial-stress-prediction-challenge-2026-09-01/leaderboard','/competitions/financial-stress-prediction-challenge-2026-09-01/participations?page=0&per_page=100']\nfor b in base:\n for p in paths:\n  try:\n   r=requests.get(b+p,timeout=20,headers={'Accept':'application/json','User-Agent':'Mozilla/5.0'})\n   print(r.status_code,len(r.content),r.url,r.text[:150].replace('\\n',' '))\n  except Exception as e:print('ERR',b+p,e)\nPY",
+      "workdir": "/tmp/opencode/round13/A",
+      "timeout": 120000,
+      "background": false
+    },
+    "time_created": 1795868674760
+  },
+  {
+    "ordinal": 3,
+    "name": "websearch",
+    "status": "completed",
+    "input": {
+      "query": "site:zindi.world/competitions \"September Edition\" \"Financial Stress\""
+    },
+    "time_created": 1795868674773
+  },
+  {
+    "ordinal": 4,
+    "name": "websearch",
+    "status": "error",
+    "input": {
+      "query": "site:zindi.world/competitions/financial-stress-prediction-challenge-2026-09-01"
+    },
+    "time_created": 1795868674783
+  },
+  {
+    "ordinal": 5,
+    "name": "websearch",
+    "status": "completed",
+    "input": {
+      "query": "site:zindi.world/leaderboard \"Abdo_VDL\""
+    },
+    "time_created": 1795868674790
+  },
+  {
+    "ordinal": 6,
+    "name": "websearch",
+    "status": "completed",
+    "input": {
+      "query": "site:zindi.world/community \"Abdo_VDL\""
+    },
+    "time_created": 1795868674799
+  },
+  {
+    "ordinal": 1,
+    "name": "shell",
+    "status": "completed",
+    "input": {
+      "command": "python - <<'PY'\nimport requests,json,urllib.parse,re\nbase='https://api.zindi.world/v1/competitions'\nfor params in [\n {'page':0,'per_page':100}, {'page':1,'per_page':100}, {'page':2,'per_page':100},\n {'search':'financial stress','page':0,'per_page':100},\n {'q':'financial stress','page':0,'per_page':100},\n {'filter':'financial stress','page':0,'per_page':100},\n {'limit':100,'offset':0},\n]:\n r=requests.get(base,params=params,timeout=30,headers={'Accept':'application/json','User-Agent':'Mozilla/5.0'})\n print('\\n',r.status_code,r.url,'len',len(r.content))\n try:\n  j=r.json();print('keys',j.keys(),'meta',j.get('meta'),'count',j.get('count'),'data',len(j.get('data',[])))\n  for x in j.get('data',[]):\n   s=json.dumps(x).lower()\n   if 'financial' in s or 'stress' in s or 'liquidity' in s: print(x.get('id'),x.get('title'),x.get('status'),x.get('end_time'))\n except Exception as e:print(r.text[:500],e)\nPY",
+      "workdir": "/tmp/opencode/round13/A",
+      "timeout": 120000,
+      "background": false
+    },
+    "time_created": 1795868762350
+  },
+  {
+    "ordinal": 1,
+    "name": "shell",
+    "status": "completed",
+    "input": {
+      "command": "du -sh /tmp/opencode/round13/A/* 2>/dev/null | sort -h | tail -25; df -h /tmp/opencode; du -sh /tmp/opencode/* 2>/dev/null | sort -h | tail -20",
+      "workdir": "/tmp/opencode/round13/A",
+      "timeout": 120000,
+      "background": false
+    },
+    "time_created": 1795868816638
+  },
+  {
+    "ordinal": 1,
+    "name": "shell",
+    "status": "completed",
+    "input": {
+      "command": "du -sh candidates/* 2>/dev/null | sort -h",
+      "workdir": "/tmp/opencode/round13/A",
+      "timeout": 120000,
+      "background": false
+    },
+    "time_created": 1795868870887
+  },
+  {
+    "ordinal": 1,
+    "name": "shell",
+    "status": "completed",
+    "input": {
+      "command": "python - <<'PY'\nfrom pathlib import Path\nimport re,os\nfor d in sorted(Path('candidates').iterdir()):\n if not d.is_dir():continue\n print('\\n'+'='*100+'\\n'+d.name)\n texts=[]\n for p in sorted(d.rglob('*')):\n  if p.is_file() and p.name.lower().startswith('readme'):\n   try:\n    t=p.read_text(errors='replace')\n   except:continue\n   print(f'--- {p.relative_to(d)} ({len(t)} chars) ---')\n   print(t[:12000])\n   texts.append((p,t))\n # search text-like files for relevant terms\n pats=re.compile(r'(?i)(leaderboard|rank(?:ed)?\\s*#?\\s*\\d+|private\\s+(?:leaderboard|score)|public\\s+(?:leaderboard|score)|september|october|july|august|username|zindi\\s+(?:user|handle)|submission\\s+id|0\\.73\\d{5,})')\n hits=[]\n for p in d.rglob('*'):\n  if not p.is_file() or '.git' in p.parts:continue\n  if p.suffix.lower() in {'.png','.jpg','.jpeg','.pkl','.joblib','.bin','.npy','.npz','.pdf','.csv','.parquet','.h5','.model','.xgb','.ubj'}:continue\n  if p.stat().st_size>20_000_000:continue\n  try:t=p.read_text(errors='ignore')\n  except:continue\n  ms=list(pats.finditer(t))\n  if ms:\n   snippets=[]\n   for m in ms[:12]:\n    s=t[max(0,m.start()-160):min(len(t),m.end()+240)].replace('\\n',' ')\n    snippets.append(s)\n   hits.append((str(p.relative_to(d)),snippets))\n for p,snips in hits[:30]:\n  print(f'*** HITS {p}')\n  for s in snips:print(' ',s[:700])\nPY",
+      "workdir": "/tmp/opencode/round13/A",
+      "timeout": 120000,
+      "background": false
+    },
+    "time_created": 1795868920401
+  },
+  {
+    "ordinal": 1,
+    "name": "read",
+    "status": "error",
+    "input": {
+      "path": "/home/kish/.local/share/opencode/shell/a63e02c7aab171fc7efbe386b7b0fea021b5bd34/sh_222210aa2001jQQixGo632eaP6.out",
+      "offset": 1,
+      "limit": 1000
+    },
+    "time_created": 1795868986670
+  },
+  {
+    "ordinal": 1,
+    "name": "shell",
+    "status": "completed",
+    "input": {
+      "command": "python - <<'PY'\nfrom pathlib import Path\nfor d in sorted(Path('candidates').iterdir()):\n if not d.is_dir():continue\n print('\\n'+'='*80+'\\n'+d.name)\n for p in sorted(d.rglob('*')):\n  if p.is_file() and '.git' not in p.parts:\n   print(p.relative_to(d),p.stat().st_size)\nPY",
+      "workdir": "/tmp/opencode/round13/A",
+      "timeout": 120000,
+      "background": false
+    },
+    "time_created": 1795869040909
+  },
+  {
+    "ordinal": 1,
+    "name": "read",
+    "status": "completed",
+    "input": {
+      "path": "/tmp/opencode/round13/A/candidates/RockieRaheem_Financial-Stress-Prediction-Challenge/README.md",
+      "offset": 1,
+      "limit": 1000
+    },
+    "time_created": 1795869111461
+  },
+  {
+    "ordinal": 2,
+    "name": "read",
+    "status": "completed",
+    "input": {
+      "path": "/tmp/opencode/round13/A/candidates/Anik-Chowdhury_ZIndi-Beginner-Track-Financial-Stress-Prediction-Challenge-August-Edition-/README.md",
+      "offset": 1,
+      "limit": 1000
+    },
+    "time_created": 1795869111476
+  },
+  {
+    "ordinal": 3,
+    "name": "read",
+    "status": "completed",
+    "input": {
+      "path": "/tmp/opencode/round13/A/candidates/Chrisolande_final_submission/README.md",
+      "offset": 1,
+      "limit": 1000
+    },
+    "time_created": 1795869111488
+  },
+  {
+    "ordinal": 4,
+    "name": "read",
+    "status": "completed",
+    "input": {
+      "path": "/tmp/opencode/round13/A/candidates/Chrisolande_liquidity/README.md",
+      "offset": 1,
+      "limit": 1000
+    },
+    "time_created": 1795869111503
+  },
+  {
+    "ordinal": 5,
+    "name": "read",
+    "status": "completed",
+    "input": {
+      "path": "/tmp/opencode/round13/A/candidates/NeelM47_financial-stress-prediction/main.py",
+      "offset": 1,
+      "limit": 1000
+    },
+    "time_created": 1795869111510
+  },
+  {
+    "ordinal": 6,
+    "name": "read",
+    "status": "completed",
+    "input": {
+      "path": "/tmp/opencode/round13/A/candidates/Rudolf-Staline_financial-stress-prediction/README.md",
+      "offset": 1,
+      "limit": 1000
+    },
+    "time_created": 1795869111521
+  },
+  {
+    "ordinal": 1,
+    "name": "grep",
+    "status": "completed",
+    "input": {
+      "pattern": "0\\.7[0-9]{6,}|leaderboard|zindi|rank|score|submission id|public|private|September|August|October",
+      "path": "/tmp/opencode/round13/A/candidates/RockieRaheem_Financial-Stress-Prediction-Challenge",
+      "include": "*.{py,md,json,toml,txt}",
+      "literal": false,
+      "caseSensitive": false,
+      "limit": 300
+    },
+    "time_created": 1795869193024
+  },
+  {
+    "ordinal": 2,
+    "name": "grep",
+    "status": "completed",
+    "input": {
+      "pattern": "0\\.7[0-9]{6,}|leaderboard|zindi|rank|score|public|private|September|August|October|username",
+      "path": "/tmp/opencode/round13/A/candidates/Chrisolande_final_submission",
+      "include": "*.{py,md,json,txt,yml,yaml}",
+      "literal": false,
+      "caseSensitive": false,
+      "limit": 300
+    },
+    "time_created": 1795869193034
+  },
+  {
+    "ordinal": 3,
+    "name": "grep",
+    "status": "completed",
+    "input": {
+      "pattern": "0\\.7[0-9]{6,}|leaderboard|zindi|rank|score|public|private|September|August|October|username",
+      "path": "/tmp/opencode/round13/A/candidates/Chrisolande_liquidity",
+      "include": "*.{py,md,json,txt,yml,yaml}",
+      "literal": false,
+      "caseSensitive": false,
+      "limit": 300
+    },
+    "time_created": 1795869193039
+  },
+  {
+    "ordinal": 4,
+    "name": "grep",
+    "status": "completed",
+    "input": {
+      "pattern": "0\\.7[0-9]{6,}|leaderboard|zindi|rank|score|public|private|September|August|October|username",
+      "path": "/tmp/opencode/round13/A/candidates/Anik-Chowdhury_ZIndi-Beginner-Track-Financial-Stress-Prediction-Challenge-August-Edition-",
+      "include": "*.{py,md,json,txt,yml,yaml}",
+      "literal": false,
+      "caseSensitive": false,
+      "limit": 300
+    },
+    "time_created": 1795869193045
+  },
+  {
+    "ordinal": 5,
+    "name": "shell",
+    "status": "completed",
+    "input": {
+      "command": "python - <<'PY'\nimport requests,json,time\nusers=['RockieRaheem','Anik-Chowdhury','Chrisolande','taiki34','khalwaniev','raybesiga','NeelM47','Rudolf-Staline','Sharruk','irene2024hub','HeroVoltsy']\nfor u in users:\n for suffix in ['', '/events/public?per_page=100']:\n  r=requests.get('https://api.github.com/users/'+u+suffix,timeout=30,headers={'Accept':'application/vnd.github+json','User-Agent':'round13-recon'})\n  print('\\n',u,suffix,r.status_code,r.headers.get('x-ratelimit-remaining'))\n  if r.status_code==200:\n   j=r.json()\n   if isinstance(j,list):\n    for e in j:\n     print(e.get('created_at'),e.get('type'),e.get('repo',{}).get('name'),repr(e.get('payload',{}).get('commits',[{}])[0].get('message','')[:200]))\n   else:\n    print({k:j.get(k) for k in ['name','bio','blog','company','location','twitter_username','created_at','updated_at','public_repos','followers']})\n  time.sleep(2)\nPY",
+      "workdir": "/tmp/opencode/round13/A",
+      "timeout": 120000,
+      "background": false
+    },
+    "time_created": 1795869193051
+  },
+  {
+    "ordinal": 1,
+    "name": "shell",
+    "status": "completed",
+    "input": {
+      "command": "python - <<'PY'\nimport requests,json,re,os\nallc=[]\nfor page in range(6):\n r=requests.get('https://api.zindi.world/v1/competitions',params={'page':page,'per_page':100},timeout=30,headers={'Accept':'application/json','User-Agent':'Mozilla/5.0'})\n j=r.json();allc+=j['data'];print(page,len(j['data']))\nprint('total',len(allc))\nopen('zindi_competitions_all_pages.json','w').write(json.dumps(allc,indent=2))\nfor x in allc:\n s=json.dumps(x).lower()\n if any(k in s for k in ['financial stress','liquidity stress','liquidity-stress','financial-stress']):\n  print(json.dumps({k:x.get(k) for k in ['id','title','end_time','start_time','status','has_finished','is_active']},indent=2))\nPY",
+      "workdir": "/tmp/opencode/round13/A",
+      "timeout": 120000,
+      "background": false
+    },
+    "time_created": 1795869357977
+  },
+  {
+    "ordinal": 1,
+    "name": "shell",
+    "status": "completed",
+    "input": {
+      "command": "python - <<'PY'\nfrom pathlib import Path\ns=Path('zindi_index_bundle.js').read_text(errors='replace')\nfor term in ['participations','PARTICIPATIONS','fullCompetitions','competitionId','leaderboard','leaderboardEntries','userParticipations','api.zindi.world/v1']:\n print('\\n###',term)\n pos=0\n for i in range(20):\n  p=s.find(term,pos)\n  if p<0:break\n  print('\\n',s[max(0,p-350):p+600])\n  pos=p+len(term)\nPY",
+      "workdir": "/tmp/opencode/round13/A",
+      "timeout": 120000,
+      "background": false
+    },
+    "time_created": 1795869437260
+  },
+  {
+    "ordinal": 1,
+    "name": "shell",
+    "status": "completed",
+    "input": {
+      "command": "python - <<'PY'\nfrom pathlib import Path\ns=Path('zindi_index_bundle.js').read_text(errors='replace')\nfor term in ['xg=t=>','xg=','const xg','GET_PARTICIPATIONS','\"/participations\"','participations?','/participations']:\n print('\\n###',term)\n pos=0\n for i in range(30):\n  p=s.find(term,pos)\n  if p<0:break\n  print('POS',p,s[max(0,p-600):p+1000])\n  pos=p+len(term)\nPY",
+      "workdir": "/tmp/opencode/round13/A",
+      "timeout": 120000,
+      "background": false
+    },
+    "time_created": 1795869490479
+  },
+  {
+    "ordinal": 1,
+    "name": "shell",
+    "status": "completed",
+    "input": {
+      "command": "python - <<'PY'\nimport requests,json,urllib.parse\nusers=['Abdo_VDL','AbderrahmaneTB','clearout','Ethan233','Alihezaveh','Alikelzaveth','linoadeeb','Irnoaebeh','Summit','harshithvarma007','Chipistay_1','NathanielC','shalini_1506','mohboc','taiki34']\nbase='https://api.zindi.world/v1'\nfor u in users:\n for path in [f'/users/{u}',f'/users/{u}/participations?page=0&per_page=1000&sort=rank']:\n  r=requests.get(base+path,timeout=30,headers={'Accept':'application/json','User-Agent':'Mozilla/5.0'})\n  print('\\n',u,path,r.status_code,len(r.content),r.headers.get('x-ratelimit-remaining'))\n  print(r.text[:1200].replace('\\n',' '))\nPY",
+      "workdir": "/tmp/opencode/round13/A",
+      "timeout": 120000,
+      "background": false
+    },
+    "time_created": 1795869584589
+  },
+  {
+    "ordinal": 1,
+    "name": "read",
+    "status": "completed",
+    "input": {
+      "path": "/home/kish/.opencode/plan/round-13-winner-recon.md",
+      "offset": 1,
+      "limit": 2000
+    },
+    "time_created": 1795869668247
+  },
+  {
+    "ordinal": 2,
+    "name": "read",
+    "status": "completed",
+    "input": {
+      "path": "/tmp/opencode/round13/A/candidates/RockieRaheem_Financial-Stress-Prediction-Challenge/README.md",
+      "offset": 1,
+      "limit": 400
+    },
+    "time_created": 1795869668250
+  },
+  {
+    "ordinal": 3,
+    "name": "read",
+    "status": "completed",
+    "input": {
+      "path": "/tmp/opencode/round13/A/candidates/Chrisolande_final_submission/README.md",
+      "offset": 1,
+      "limit": 400
+    },
+    "time_created": 1795869668252
+  },
+  {
+    "ordinal": 4,
+    "name": "shell",
+    "status": "completed",
+    "input": {
+      "command": "du -sh /tmp/opencode/round13/A/* 2>/dev/null | sort -h; df -h /tmp",
+      "workdir": "/tmp/opencode/round13/A",
+      "timeout": 120000
+    },
+    "time_created": 1795869668254
+  },
+  {
+    "ordinal": 1,
+    "name": "shell",
+    "status": "completed",
+    "input": {
+      "command": "python - <<'PY'\nfrom pathlib import Path\ns=Path('zindi_index_bundle.js').read_text(errors='replace')\nterms=['participations/','participations?','/participations','leaderboard','leaderboardEntries','userParticipations','competitionParticipations','participation','competition_id','competitionId']\nfor term in terms:\n print('\\n###',term)\n pos=0;n=0\n while n<20:\n  p=s.find(term,pos)\n  if p<0:break\n  print('POS',p,repr(s[max(0,p-240):p+500]))\n  pos=p+len(term);n+=1\nPY",
+      "workdir": "/tmp/opencode/round13/A",
+      "timeout": 120000
+    },
+    "time_created": 1795869770333
+  },
+  {
+    "ordinal": 2,
+    "name": "shell",
+    "status": "completed",
+    "input": {
+      "command": "for d in RockieRaheem_Financial-Stress-Prediction-Challenge Chrisolande_liquidity Chrisolande_final_submission Anik-Chowdhury_ZIndi-Beginner-Track-Financial-Stress-Prediction-Challenge-August-Edition-; do echo \"### $d\"; git -C \"$d\" remote -v 2>/dev/null; git -C \"$d\" log --all --date=iso-strict --pretty='format:%H%x09%aI%x09%an%x09%s' -n 30 2>/dev/null; done",
+      "workdir": "/tmp/opencode/round13/A/candidates",
+      "timeout": 120000
+    },
+    "time_created": 1795869770336
+  },
+  {
+    "ordinal": 3,
+    "name": "shell",
+    "status": "completed",
+    "input": {
+      "command": "python - <<'PY'\nimport requests,json,urllib.parse,os\nbase='https://api.zindi.world/v1'\nslug='financial-stress-prediction-challenge-2026-09-01'\npaths=[\n f'/competitions/{slug}/participations', f'/competitions/{slug}/leaderboard',f'/competitions/{slug}/leaderboard_entries',f'/leaderboard/{slug}',f'/leaderboard_entries/{slug}',f'/participations?competition={slug}',f'/competitions/{slug}/submissions',f'/competitions/{slug}/discussions',f'/competition-participations/{slug}',f'/competitions/{slug}',f'/users/Abdo_VDL/participations'\n]\nfor p in paths:\n try:\n  r=requests.get(base+p,timeout=30,headers={'Accept':'application/json','User-Agent':'Mozilla/5.0'})\n  print(p, r.status_code, len(r.content), r.text[:300].replace('\\n',' '))\n except Exception as e:print(p,e)\nPY",
+      "workdir": "/tmp/opencode/round13/A",
+      "timeout": 120000
+    },
+    "time_created": 1795869770340
+  },
+  {
+    "ordinal": 4,
+    "name": "shell",
+    "status": "completed",
+    "input": {
+      "command": "python - <<'PY'\nimport requests,json,time\nusers=['RockieRaheem','Anik-Chowdhury','Chrisolande','taiki34','khalwaniev','raybesiga','NeelM47','Rudolf-Staline','Sharruk','irene2024hub','HeroVoltsy']\nfor u in users:\n r=requests.get(f'https://api.github.com/users/{u}',timeout=30,headers={'Accept':'application/vnd.github+json','User-Agent':'round13-recon'})\n if r.status_code==200:\n  j=r.json();print(json.dumps({'login':u,'name':j.get('name'),'bio':j.get('bio'),'blog':j.get('blog'),'twitter':j.get('twitter_username'),'created_at':j.get('created_at'),'updated_at':j.get('updated_at'),'public_repos':j.get('public_repos')},ensure_ascii=False))\n time.sleep(2.2)\nPY",
+      "workdir": "/tmp/opencode/round13/A",
+      "timeout": 120000
+    },
+    "time_created": 1795869770342
+  },
+  {
+    "ordinal": 1,
+    "name": "shell",
+    "status": "completed",
+    "input": {
+      "command": "python - <<'PY'\nimport requests,json,os\nu='Abdo_VDL'; r=requests.get(f'https://api.zindi.world/v1/users/{u}/participations',timeout=60,headers={'Accept':'application/json','User-Agent':'Mozilla/5.0'})\nprint(r.status_code,len(r.content),r.headers.get('x-ratelimit-remaining'))\nopen('zindi_Abdo_VDL_participations.json','wb').write(r.content)\nj=r.json(); d=j.get('data',[]); print('n',len(d))\nfor x in d:\n print(json.dumps({k:x.get(k) for k in ['id','competition_id','competition','title','best_public_score','best_private_score','public_rank','private_rank','rank','created_at','updated_at','submission_count','submission_id','is_team']},ensure_ascii=False))\nPY",
+      "workdir": "/tmp/opencode/round13/A",
+      "timeout": 120000
+    },
+    "time_created": 1795870879269
+  },
+  {
+    "ordinal": 2,
+    "name": "shell",
+    "status": "completed",
+    "input": {
+      "command": "python - <<'PY'\nimport requests\nr=requests.get('https://api.github.com/rate_limit',timeout=30,headers={'Accept':'application/vnd.github+json','User-Agent':'round13-recon'})\nprint(r.status_code,r.text[:2000])\nPY",
+      "workdir": "/tmp/opencode/round13/A",
+      "timeout": 120000
+    },
+    "time_created": 1795870879273
+  },
+  {
+    "ordinal": 3,
+    "name": "shell",
+    "status": "completed",
+    "input": {
+      "command": "python - <<'PY'\nimport requests,json\nfor u in ['RockieRaheem','Anik-Chowdhury','Chrisolande','taiki34','khalwaniev','raybesiga','NeelM47','Rudolf-Staline','Sharruk','irene2024hub','HeroVoltsy']:\n r=requests.get(f'https://api.github.com/users/{u}',timeout=30,headers={'Accept':'application/vnd.github+json','User-Agent':'round13-recon'})\n print(u,r.status_code,len(r.content),r.headers.get('x-ratelimit-remaining'))\n if r.status_code==200:\n  j=r.json();print(json.dumps({k:j.get(k) for k in ['login','name','bio','blog','twitter_username','created_at','updated_at','public_repos']},ensure_ascii=False))\nPY",
+      "workdir": "/tmp/opencode/round13/A",
+      "timeout": 120000
+    },
+    "time_created": 1795870879276
+  },
+  {
+    "ordinal": 4,
+    "name": "shell",
+    "status": "completed",
+    "input": {
+      "command": "python - <<'PY'\nimport requests,json\nbase='https://api.zindi.world/v1'\nfor u in ['clearout','Ethan233','Alihezaveh','Alikelzaveth','linoadeeb','Irnoaebeh','Summit','harshithvarma007','Chipistay_1','NathanielC','shalini_1506','mohboc']:\n r=requests.get(f'{base}/users/{u}',timeout=30,headers={'Accept':'application/json','User-Agent':'Mozilla/5.0'})\n print(u,r.status_code,len(r.content))\n if r.status_code==200:\n  j=r.get('data',{}); print(json.dumps({k:j.get(k) for k in ['username','name','bio_text','points','rank','best_rank','created_at','count_of_competitions','count_of_submissions','github_url','twitter','linkedin','website']},ensure_ascii=False))\nPY",
+      "workdir": "/tmp/opencode/round13/A",
+      "timeout": 120000
+    },
+    "time_created": 1795870879279
+  },
+  {
+    "ordinal": 1,
+    "name": "shell",
+    "status": "completed",
+    "input": {
+      "command": "python - <<'PY'\nimport json\np='zindi_Abdo_VDL_participations.json';j=json.load(open(p));d=j['data'];print('n=',len(d))\nfor x in d:\n c=x.get('competition') or {}\n print('\\t'.join(str(v) for v in [c.get('id'),c.get('title'),x.get('best_public_score'),x.get('best_private_score'),x.get('public_rank'),x.get('private_rank'),x.get('submission_count'),x.get('created_at'),x.get('updated_at'),x.get('id')]))\nPY",
+      "workdir": "/tmp/opencode/round13/A",
+      "timeout": 120000
+    },
+    "time_created": 1795871070891
+  },
+  {
+    "ordinal": 2,
+    "name": "shell",
+    "status": "completed",
+    "input": {
+      "command": "date -u -d @1795871385 '+%FT%TZ'; date -u '+%FT%TZ'",
+      "workdir": "/tmp/opencode/round13/A",
+      "timeout": 120000
+    },
+    "time_created": 1795871070895
+  },
+  {
+    "ordinal": 3,
+    "name": "shell",
+    "status": "completed",
+    "input": {
+      "command": "python - <<'PY'\nimport requests,json,time\nbase='https://api.zindi.world/v1'\nusers=['clearout','Ethan233','Alihezaveh','Alikelzaveth','linoadeeb','Irnoaebeh','Summit','harshithvarma007','Chipistay_1','NathanielC','shalini_1506','mohboc','taiki34']\nfor u in users:\n try:\n  r=requests.get(f'{base}/users/{u}',timeout=30,headers={'Accept':'application/json','User-Agent':'Mozilla/5.0'})\n  print(u,r.status_code,len(r.content))\n  if r.status_code==200:\n   j=r.json().get('data',{}); print(json.dumps({k:j.get(k) for k in ['username','name','bio_text','points','rank','best_rank','created_at','count_of_competitions','count_of_submissions','github_url','twitter','linkedin','website']},ensure_ascii=False))\n except Exception as e:print(u,type(e).__name__,e)\nPY",
+      "workdir": "/tmp/opencode/round13/A",
+      "timeout": 120000
+    },
+    "time_created": 1795871070898
+  },
+  {
+    "ordinal": 4,
+    "name": "shell",
+    "status": "completed",
+    "input": {
+      "command": "python - <<'PY'\nimport requests,json\nfor u in ['RockieRaheem','Anik-Chowdhury','Chrisolande','taiki34','khalwaniev','raybesiga','NeelM47','Rudolf-Staline','Sharruk','irene2024hub','HeroVoltsy']:\n for endpoint in [f'https://github.com/{u}.json',f'https://api.github.com/users/{u}']:\n  r=requests.get(endpoint,timeout=30,headers={'Accept':'application/vnd.github+json','User-Agent':'Mozilla/5.0'})\n  print(u,endpoint,r.status_code,len(r.content))\n  if r.status_code==200:\n   j=r.json();\n   if endpoint.endswith('.json'): j=json.loads(j['content'])\n   print(json.dumps({k:j.get(k) for k in ['login','name','bio','blog','twitter_username','created_at','updated_at','public_repos']},ensure_ascii=False));break\nPY",
+      "workdir": "/tmp/opencode/round13/A",
+      "timeout": 120000
+    },
+    "time_created": 1795871070901
+  },
+  {
+    "ordinal": 1,
+    "name": "shell",
+    "status": "completed",
+    "input": {
+      "command": "python - <<'PY'\nimport json\nx=json.load(open('zindi_Abdo_VDL_participations.json'))['data'][3]\nprint('participation keys',sorted(x.keys()))\nfor k,v in x.items():\n if k!='competition':print(k,repr(v))\nc=x['competition'];print('\\ncompetition keys',sorted(c.keys()))\nfor k in sorted(c.keys()):\n if k not in ['rules','description','content_html','content_text','searchable']:\n  v=c[k]; print(k,repr(v)[:1000])\nPY",
+      "workdir": "/tmp/opencode/round13/A",
+      "timeout": 120000
+    },
+    "time_created": 1795871202069
+  },
+  {
+    "ordinal": 2,
+    "name": "shell",
+    "status": "completed",
+    "input": {
+      "command": "python - <<'PY'\nfrom pathlib import Path\ns=Path('zindi_index_bundle.js').read_text(errors='replace')\n# Print all template literal URL fragments near function definitions and identify xg/bg definitions\nfor pat in ['const xg=', 'xg=', 'const bg=', 'bg=', 'xg=t=>', 'bg=t=>', 'function xg', 'function bg']:\n print('\\nPAT',pat)\n pos=0\n for _ in range(20):\n  p=s.find(pat,pos)\n  if p<0:break\n  print(p, s[max(0,p-1000):p+1500])\n  pos=p+len(pat)\nPY",
+      "workdir": "/tmp/opencode/round13/A",
+      "timeout": 120000
+    },
+    "time_created": 1795871202073
+  },
+  {
+    "ordinal": 3,
+    "name": "shell",
+    "status": "completed",
+    "input": {
+      "command": "python - <<'PY'\nimport requests,json,urllib.parse\nbase='https://api.zindi.world/v1'\nslug='financial-stress-prediction-challenge-2026-09-01'\nids=['235206','19']\nqueries=[\n '/competitions/235206', '/competitions/235206/participations','/competitions/235206/leaderboard','/competitions/235206/rankings',\n '/participations/235206','/participation/235206','/leaderboard?competition_id=235206','/leaderboard?competition_id='+slug,\n '/users?query='+urllib.parse.quote('financial stress')+'&leaderboard_type=competition',\n '/users?query='+urllib.parse.quote('financial stress'),\n '/competitions?include_hidden=true&per_page=1000','/competitions?status=all&per_page=1000',\n]\nfor p in queries:\n r=requests.get(base+p,timeout=30,headers={'Accept':'application/json','User-Agent':'Mozilla/5.0'})\n print(p,r.status_code,len(r.content),r.text[:500].replace('\\n',' '))\nPY",
+      "workdir": "/tmp/opencode/round13/A",
+      "timeout": 120000
+    },
+    "time_created": 1795871202077
+  },
+  {
+    "ordinal": 4,
+    "name": "shell",
+    "status": "completed",
+    "input": {
+      "command": "python - <<'PY'\nimport requests,json\nfor u in ['Abdo_VDL','clearout','Ethan233','AliHezaveh','mohboc','Summit','harshithvarma007','NathanielC','shalini_1506']:\n r=requests.get(f'https://api.zindi.world/v1/users/{u}/participations',timeout=60,headers={'Accept':'application/json','User-Agent':'Mozilla/5.0'})\n print('\\n',u,r.status_code,len(r.content))\n if r.status_code==200:\n  for x in r.json().get('data',[]):\n   c=x.get('competition') or {}\n   if 'financial-stress' in str(c.get('id')) or 'Financial Stress' in str(c.get('title')):\n    print(json.dumps({k:x.get(k) for k in ['id','best_public_score','best_private_score','public_rank','private_rank','submission_count','created_at','updated_at']},ensure_ascii=False),json.dumps({k:c.get(k) for k in ['id','title','start_time','end_time','entries_close_at']},ensure_ascii=False))\nPY",
+      "workdir": "/tmp/opencode/round13/A",
+      "timeout": 120000
+    },
+    "time_created": 1795871202081
+  },
+  {
+    "ordinal": 1,
+    "name": "read",
+    "status": "completed",
+    "input": {
+      "path": "/tmp/opencode/round13/A/zindi_sept_leaderboard_20261128.html",
+      "offset": 1,
+      "limit": 250
+    },
+    "time_created": 1795871412938
+  },
+  {
+    "ordinal": 2,
+    "name": "shell",
+    "status": "completed",
+    "input": {
+      "command": "python - <<'PY'\nfrom pathlib import Path\ns=Path('zindi_index_bundle.js').read_text(errors='replace')\nfor term in ['GET_PARTICIPATIONS','GET_USER_PARTICIPATIONS']:\n print(term,[i for i in range(len(s)) if s.startswith(term,i)][:20])\nfor term in ['/users/:username/participations','users/:username/participations','/participations','participations`','participations\"','participations?']:\n print(term,s.count(term))\n pos=0\n for _ in range(10):\n  p=s.find(term,pos)\n  if p<0:break\n  print(' ',p,repr(s[max(0,p-200):p+400]));pos=p+1\nPY",
+      "workdir": "/tmp/opencode/round13/A",
+      "timeout": 120000
+    },
+    "time_created": 1795871412941
+  },
+  {
+    "ordinal": 3,
+    "name": "shell",
+    "status": "completed",
+    "input": {
+      "command": "python - <<'PY'\nimport requests,json\nfor path in ['/users','/users?page=0&per_page=10','/users?page=1&per_page=10','/users?page=0&per_page=100']:\n r=requests.get('https://api.zindi.world/v1'+path,timeout=30,headers={'Accept':'application/json','User-Agent':'Mozilla/5.0'})\n print(path,r.status_code,len(r.content),r.text[:300].replace('\\n',' '))\nPY",
+      "workdir": "/tmp/opencode/round13/A",
+      "timeout": 120000
+    },
+    "time_created": 1795871412942
+  },
+  {
+    "ordinal": 4,
+    "name": "shell",
+    "status": "completed",
+    "input": {
+      "command": "python - <<'PY'\nimport requests,re\nu='https://zindi.world/competitions/financial-stress-prediction-challenge-2026-09-01'\nr=requests.get(u,timeout=60,headers={'User-Agent':'Mozilla/5.0'})\nopen('zindi_sept_retry.html','wb').write(r.content)\nprint(r.status_code,len(r.content),r.url)\nfor x in sorted(set(re.findall(r'<script[^>]+src=[\"\\']([^\"\\']+)',r.text))):print(x)\nPY",
+      "workdir": "/tmp/opencode/round13/A",
+      "timeout": 120000
+    },
+    "time_created": 1795871412944
+  },
+  {
+    "ordinal": 1,
+    "name": "shell",
+    "status": "completed",
+    "input": {
+      "command": "python - <<'PY'\nimport requests,json,urllib.parse\nbase='https://api.zindi.world/v1/competitions/financial-stress-prediction-challenge-2026-09-01/participations'\nvariants=['', '?page=0&per_page=50','?page=0&per_page=50&metric_type=&metric_id=&metric_order=','?per_page=300','?page=1&per_page=50','?page=0&per_page=50&sort=rank','?competition_id=financial-stress-prediction-challenge-2026-09-01']\nfor q in variants:\n for hdr in [False,True]:\n  h={'Accept':'application/json','User-Agent':'Mozilla/5.0'}\n  if hdr:h.update({'X-Requested-With':'XMLHttpRequest','Referer':'https://zindi.world/'})\n  r=requests.get(base+q,timeout=30,headers=h)\n  print(q,'ajax' if hdr else 'plain',r.status_code,len(r.content),r.text[:300].replace('\\n',' '))\nPY",
+      "workdir": "/tmp/opencode/round13/A",
+      "timeout": 120000
+    },
+    "time_created": 1795871523874
+  },
+  {
+    "ordinal": 2,
+    "name": "shell",
+    "status": "completed",
+    "input": {
+      "command": "python - <<'PY'\nimport requests,json\nfor slug in ['liquidity-stress-early-warning-challenge','financial-stress-prediction-challenge-2026-10-09','financial-stress-prediction-challenge-2026-08-01','financial-stress-prediction-challenge-2026-07-01']:\n u=f'https://api.zindi.world/v1/competitions/{slug}/participations?page=0&per_page=5'\n r=requests.get(u,timeout=30,headers={'Accept':'application/json','User-Agent':'Mozilla/5.0'})\n print(slug,r.status_code,len(r.content),r.text[:200].replace('\\n',' '))\nPY",
+      "workdir": "/tmp/opencode/round13/A",
+      "timeout": 120000
+    },
+    "time_created": 1795871523880
+  },
+  {
+    "ordinal": 3,
+    "name": "shell",
+    "status": "completed",
+    "input": {
+      "command": "python - <<'PY'\nimport requests,json\nu='https://api.zindi.world/v1/users'\nr=requests.get(u,params={'page':0,'per_page':100},timeout=30,headers={'Accept':'application/json','User-Agent':'Mozilla/5.0'})\nprint(r.status_code,len(r.content));j=r.json();print(j.get('meta'));print([x['username'] for x in j['data'][:20]])\nopen('zindi_users_page0_100.json','w').write(json.dumps(j,indent=2))\nPY",
+      "workdir": "/tmp/opencode/round13/A",
+      "timeout": 120000
+    },
+    "time_created": 1795871523882
+  },
+  {
+    "ordinal": 4,
+    "name": "shell",
+    "status": "completed",
+    "input": {
+      "command": "python - <<'PY'\nimport requests,json\nfor u in ['mohboc','taiki34','RockieRaheem','Anik-Chowdhury','Chrisolande','khalwaniev','raybesiga','NeelM47','Rudolf-Staline','Sharruk','irene2024hub','HeroVoltsy']:\n for spelling in [u,u.lower(),u.replace('-','')]:\n  r=requests.get(f'https://api.zindi.world/v1/users/{spelling}/participations?page=0&per_page=1000&sort=rank',timeout=60,headers={'Accept':'application/json','User-Agent':'Mozilla/5.0'})\n  if r.status_code==200:\n   found=[]\n   for x in r.json().get('data',[]):\n    c=x.get('competition') or {}\n    if c.get('id')=='financial-stress-prediction-challenge-2026-09-01':\n     found.append({k:x.get(k) for k in ['id','best_public_score','best_private_score','public_rank','private_rank','submission_count','created_at','updated_at']})\n   print(u,'=>',spelling,'found=',found)\n   break\n else: print(u,'not found')\nPY",
+      "workdir": "/tmp/opencode/round13/A",
+      "timeout": 120000
+    },
+    "time_created": 1795871523886
+  },
+  {
+    "ordinal": 1,
+    "name": "read",
+    "status": "completed",
+    "input": {
+      "path": "/tmp/opencode/round13/A/zindi_users_page0_100.json",
+      "offset": 1,
+      "limit": 250
+    },
+    "time_created": 1795871609937
+  },
+  {
+    "ordinal": 1,
+    "name": "shell",
+    "status": "completed",
+    "input": {
+      "command": "python - <<'PY'\nfrom pathlib import Path\ns=Path('zindi_index_bundle.js').read_text(errors='replace')\nfor term in ['function qp','qp=', 'leaderboard_type', 'leaderboardType', 'competition_id:', 'competitionId:', 'competition_id', 'season']:\n print('\\n###',term,'count',s.count(term))\n pos=0\n for _ in range(15):\n  p=s.find(term,pos)\n  if p<0:break\n  print('POS',p,repr(s[max(0,p-350):p+700]));pos=p+len(term)\nPY",
+      "workdir": "/tmp/opencode/round13/A",
+      "timeout": 120000
+    },
+    "time_created": 1795871716228
+  },
+  {
+    "ordinal": 2,
+    "name": "shell",
+    "status": "completed",
+    "input": {
+      "command": "python - <<'PY'\nimport requests,json,urllib.parse\nbase='https://api.zindi.world/v1/users'\nvariants=[\n {'page':0,'per_page':100,'leaderboard_type':'competition'},\n {'page':0,'per_page':100,'leaderboard_type':'competition','competition_id':'financial-stress-prediction-challenge-2026-09-01'},\n {'page':0,'per_page':100,'leaderboard_type':'competition','competitionId':'financial-stress-prediction-challenge-2026-09-01'},\n {'page':0,'per_page':100,'competition_id':'financial-stress-prediction-challenge-2026-09-01'},\n {'page':0,'per_page':100,'query':'Abdo_VDL'},\n {'page':0,'per_page':100,'query':'Abdo'},\n {'page':0,'per_page':100,'country':'dz'},\n]\nfor v in variants:\n r=requests.get(base,params=v,timeout=30,headers={'Accept':'application/json','User-Agent':'Mozilla/5.0'})\n try:j=r.json();names=[x.get('username') for x in j.get('data',[])];m=j.get('meta')\n except: names=[];m=r.text[:100]\n print(v,r.status_code,len(r.content),'meta',m,'names',names[:10])\nPY",
+      "workdir": "/tmp/opencode/round13/A",
+      "timeout": 120000
+    },
+    "time_created": 1795871716234
+  },
+  {
+    "ordinal": 3,
+    "name": "shell",
+    "status": "completed",
+    "input": {
+      "command": "python - <<'PY'\nimport requests,json\nfor path in ['/leaderboards','/leaderboard','/competitions/financial-stress-prediction-challenge-2026-09-01/leaderboard/','/competitions/financial-stress-prediction-challenge-2026-09-01/leaderboard?page=0&per_page=50','/competitions/financial-stress-prediction-challenge-2026-09-01/participations?page=0&per_page=50&sort=rank']:\n for domain in ['https://api.zindi.world/v1','https://api.zindi.africa/v1','https://api.zindi.world/api/v1']:\n  r=requests.get(domain+path,timeout=20,headers={'Accept':'application/json','User-Agent':'Mozilla/5.0'})\n  print(domain+path,r.status_code,len(r.content),r.text[:120].replace('\\n',' '))\nPY",
+      "workdir": "/tmp/opencode/round13/A",
+      "timeout": 120000
+    },
+    "time_created": 1795871716238
+  },
+  {
+    "ordinal": 1,
+    "name": "shell",
+    "status": "completed",
+    "input": {
+      "command": "python - <<'PY'\nimport requests,json,time\nbase='https://api.zindi.world/v1/users'\nslug='financial-stress-prediction-challenge-2026-09-01'\nall=[]\nfor p in range(4):\n r=requests.get(base,params={'page':p,'per_page':100,'competition_id':slug},timeout=60,headers={'Accept':'application/json','User-Agent':'Mozilla/5.0'})\n print('page',p,r.status_code,len(r.content),r.headers.get('x-ratelimit-remaining'))\n open(f'zindi_sept_users_rank_page{p}.json','wb').write(r.content)\n j=r.json();all += j.get('data',[]); print(j.get('meta'))\n time.sleep(.5)\nprint('total',len(all))\nfor i,x in enumerate(all[:20]):print(i+1,json.dumps(x,ensure_ascii=False))\nopen('zindi_sept_competition_users_all.json','w').write(json.dumps(all,indent=2,ensure_ascii=False))\nPY",
+      "workdir": "/tmp/opencode/round13/A",
+      "timeout": 120000
+    },
+    "time_created": 1795871832573
+  },
+  {
+    "ordinal": 2,
+    "name": "shell",
+    "status": "completed",
+    "input": {
+      "command": "python - <<'PY'\nimport requests,json\nfor u in ['hamzalal','james_mayen','Rahmat9009','DamonC','meganomaly','DengJokAkuany','Zithobe','loGan7','Deysholey','Satoshi']:\n r=requests.get(f'https://api.zindi.world/v1/users/{u}',timeout=30,headers={'Accept':'application/json','User-Agent':'Mozilla/5.0'})\n print('\\n',u,r.status_code,len(r.content))\n if r.status_code==200:\n  j=r.json().get('data',{}); print(json.dumps({k:j.get(k) for k in ['username','name','bio_text','points','rank','best_rank','created_at','count_of_competitions','count_of_submissions','github_url','twitter','linkedin','website','primary_affiliation_title']},ensure_ascii=False))\nPY",
+      "workdir": "/tmp/opencode/round13/A",
+      "timeout": 120000
+    },
+    "time_created": 1795871832582
+  },
+  {
+    "ordinal": 3,
+    "name": "shell",
+    "status": "completed",
+    "input": {
+      "command": "python - <<'PY'\nimport requests,json\nslug='financial-stress-prediction-challenge-2026-09-01'\nfor u in ['hamzalal','james_mayen','Rahmat9009','DamonC','meganomaly','DengJokAkuany','Zithobe','loGan7','Deysholey','Satoshi','Abdo_VDL']:\n r=requests.get(f'https://api.zindi.world/v1/users/{u}/participations?page=0&per_page=1000&sort=rank',timeout=60,headers={'Accept':'application/json','User-Agent':'Mozilla/5.0'})\n found=[]\n if r.status_code==200:\n  for x in r.json().get('data',[]):\n   c=x.get('competition') or {}\n   if c.get('id')==slug:found.append(x)\n print('\\n',u,r.status_code,'found',len(found))\n for x in found:print(json.dumps({k:x.get(k) for k in ['id','best_public_score','best_private_score','public_rank','private_rank','submission_count','created_at','updated_at','best_public_submitted_at','best_private_submitted_at','best_private_submission_public_score','best_public_scoring_rubric','best_private_scoring_rubric','best_private_submission_private_scoring_rubric','best_private_submission_public_scoring_rubric']},ensure_ascii=False))\nPY",
+      "workdir": "/tmp/opencode/round13/A",
+      "timeout": 120000
+    },
+    "time_created": 1795871832589
+  },
+  {
+    "ordinal": 1,
+    "name": "shell",
+    "status": "completed",
+    "input": {
+      "command": "python - <<'PY'\nimport requests,json,time,concurrent.futures,os\nslug='financial-stress-prediction-challenge-2026-09-01'\nusers=[x['username'] for x in json.load(open('zindi_sept_competition_users_all.json'))]\nbase='https://api.zindi.world/v1/users'\ndef one(u):\n try:\n  r=requests.get(f'{base}/{u}/participations',params={'page':0,'per_page':1000,'sort':'rank'},timeout=60,headers={'Accept':'application/json','User-Agent':'Mozilla/5.0'})\n  if r.status_code!=200:return {'username':u,'status':r.status_code,'error':r.text[:200]}\n  ds=r.json().get('data',[]); hits=[x for x in ds if (x.get('competition') or {}).get('id')==slug]\n  return {'username':u,'status':r.status_code,'hit':hits[0] if hits else None}\n except Exception as e:return {'username':u,'status':'ERR','error':repr(e)}\nout=[]\nwith concurrent.futures.ThreadPoolExecutor(max_workers=12) as ex:\n for i,z in enumerate(ex.map(one,users),1):\n  out.append(z)\n  if i%25==0:print(i,'hits',sum(bool(x.get('hit')) for x in out),'errors',sum(x['status']!='200' for x in out))\nopen('zindi_sept_participations_by_user.json','w').write(json.dumps(out,indent=2,ensure_ascii=False))\nhits=[x['hit'] for x in out if x.get('hit')]\nprint('done users',len(out),'hits',len(hits),'errors',sum(x['status']!=200 for x in out))\nprint('\\nPRIVATE TOP')\nfor x in sorted(hits,key=lambda x:(x.get('private_rank') is None,x.get('private_rank') or 999999))[:30]:\n print(x.get('private_rank'),x.get('public_rank'),x.get('best_private_score'),x.get('best_public_score'),x.get('submission_count'),next(y['username'] for y in out if y.get('hit') is x))\nprint('\\nPUBLIC TOP')\nfor x in sorted(hits,key=lambda x:(x.get('public_rank') is None,x.get('public_rank') or 999999))[:30]:\n print(x.get('public_rank'),x.get('private_rank'),x.get('best_public_score'),x.get('best_private_score'),x.get('submission_count'),next(y['username'] for y in out if y.get('hit') is x))\nPY",
+      "workdir": "/tmp/opencode/round13/A",
+      "timeout": 600000
+    },
+    "time_created": 1795871995957
+  },
+  {
+    "ordinal": 1,
+    "name": "shell",
+    "status": "completed",
+    "input": {
+      "command": "python - <<'PY'\nimport requests,json\nfor u in ['zaher-m','Deysholey','Arcieeh','devinaasa','Abdo_VDL']:\n r=requests.get(f'https://api.zindi.world/v1/users/{u}',timeout=30,headers={'Accept':'application/json','User-Agent':'Mozilla/5.0'})\n open(f'zindi_profile_{u}.json','w').write(json.dumps(r.json(),indent=2,ensure_ascii=False))\n print('\\n###',u,r.status_code); print(json.dumps(r.json().get('data',{}),indent=2,ensure_ascii=False)[:10000])\nPY",
+      "workdir": "/tmp/opencode/round13/A",
+      "timeout": 120000
+    },
+    "time_created": 1795872109614
+  },
+  {
+    "ordinal": 2,
+    "name": "shell",
+    "status": "completed",
+    "input": {
+      "command": "python - <<'PY'\nimport json\nout=json.load(open('zindi_sept_participations_by_user.json'))\nfor rec in out:\n if rec['username'] in ['zaher-m','Deysholey','Arcieeh','devinaasa','Abdo_VDL']:\n  print('\\n###',rec['username']); print(json.dumps(rec['hit'],indent=2,ensure_ascii=False)[:20000])\nPY",
+      "workdir": "/tmp/opencode/round13/A",
+      "timeout": 120000
+    },
+    "time_created": 1795872109623
+  },
+  {
+    "ordinal": 3,
+    "name": "shell",
+    "status": "completed",
+    "input": {
+      "command": "python - <<'PY'\nimport requests\nbase='https://api.zindi.world/v1'\npaths=['/users/zaher-m/teams','/users/zaher-m/participations/235','/users/zaher-m','/competitions/financial-stress-prediction-challenge-2026-09-01/my_team','/users/zaher-m/my_team','/teams?user_username=zaher-m','/users/zaher-m/participations?competition_id=financial-stress-prediction-challenge-2026-09-01','/users?competition_id=financial-stress-prediction-challenge-2026-09-01&query=zaher']\nfor p in paths:\n r=requests.get(base+p,timeout=30,headers={'Accept':'application/json','User-Agent':'Mozilla/5.0'})\n print(p,r.status_code,len(r.content),r.text[:500].replace('\\n',' '))\nPY",
+      "workdir": "/tmp/opencode/round13/A",
+      "timeout": 120000
+    },
+    "time_created": 1795872109629
+  },
+  {
+    "ordinal": 4,
+    "name": "shell",
+    "status": "completed",
+    "input": {
+      "command": "python - <<'PY'\nimport requests,json\nqueries=['\"zaher-m\"','\"zaher m\" zindi','\"financial-stress-prediction-challenge-2026-09-01\"','\"Beginner Track: Financial Stress Prediction Challenge (September Edition)\"','\"0.735756159\"','\"0.744620606\"']\nfor q in queries:\n r=requests.get('https://api.github.com/search/repositories',params={'q':q,'per_page':100},timeout=60,headers={'Accept':'application/vnd.github+json','User-Agent':'round13-recon'})\n print('\\n',q,r.status_code,len(r.content),r.headers.get('x-ratelimit-remaining'))\n if r.status_code==200:\n  j=r.json();print('total',j.get('total_count'))\n  for x in j.get('items',[]):print(x['full_name'],x['html_url'],x.get('description'))\nPY",
+      "workdir": "/tmp/opencode/round13/A",
+      "timeout": 120000
+    },
+    "time_created": 1795872109637
+  },
+  {
+    "ordinal": 1,
+    "name": "shell",
+    "status": "completed",
+    "input": {
+      "command": "python - <<'PY'\nimport requests,json,time\nh={'Accept':'application/vnd.github+json','User-Agent':'round13-recon'}\nfor u in ['zaher-m','Deysholey','Arcieeh','devinaasa','AbderrahmaneTB']:\n r=requests.get('https://api.github.com/users/'+u,timeout=30,headers=h);print('\\n',u,r.status_code,r.headers.get('x-ratelimit-remaining'))\n if r.status_code==200:\n  j=r.json();print(json.dumps({k:j.get(k) for k in ['login','name','bio','blog','company','location','twitter_username','created_at','updated_at','public_repos','followers']},ensure_ascii=False))\n time.sleep(2.2)\nPY",
+      "workdir": "/tmp/opencode/round13/A",
+      "timeout": 120000
+    },
+    "time_created": 1795872196487
+  },
+  {
+    "ordinal": 2,
+    "name": "shell",
+    "status": "completed",
+    "input": {
+      "command": "python - <<'PY'\nimport requests,json\nh={'Accept':'application/vnd.github+json','User-Agent':'round13-recon'}\nfor u in ['zaher-m','Deysholey','Arcieeh','devinaasa']:\n for ep in ['repos?per_page=100&sort=updated','events/public?per_page=100']:\n  r=requests.get(f'https://api.github.com/users/{u}/{ep}',timeout=60,headers=h);print('\\n',u,ep,r.status_code,len(r.content),r.headers.get('x-ratelimit-remaining'))\n  if r.status_code==200:\n   j=r.json()\n   if 'repos?' in ep:\n    for x in j:print(json.dumps({k:x.get(k) for k in ['full_name','html_url','description','fork','created_at','updated_at','pushed_at','default_branch','topics']},ensure_ascii=False))\n   else:\n    for e in j:\n     print(e.get('created_at'),e.get('type'),e.get('repo',{}).get('name'),repr(e.get('payload',{}).get('commits',[{}])[0].get('message','')[:200]))\nPY",
+      "workdir": "/tmp/opencode/round13/A",
+      "timeout": 120000
+    },
+    "time_created": 1795872196498
+  },
+  {
+    "ordinal": 3,
+    "name": "shell",
+    "status": "completed",
+    "input": {
+      "command": "python - <<'PY'\nimport requests,re\nfor u in ['zaher-m','Deysholey','Arcieeh','devinaasa']:\n for tab in ['','?tab=repositories','?tab=stars','?tab=followers']:\n  r=requests.get(f'https://github.com/{u}{tab}',timeout=60,headers={'User-Agent':'Mozilla/5.0'})\n  print(u,tab or '/',r.status_code,len(r.content),r.url)\n  open(f'github_{u.replace(\"-\",\"_\")}_{tab.replace(\"?tab=\",\"\") or \"profile\"}.html','wb').write(r.content)\nPY",
+      "workdir": "/tmp/opencode/round13/A",
+      "timeout": 120000
+    },
+    "time_created": 1795872196508
+  },
+  {
+    "ordinal": 4,
+    "name": "shell",
+    "status": "completed",
+    "input": {
+      "command": "python - <<'PY'\nimport requests,json\n# Try API filters for competition participants including ordering/sorting and rank fields\nbase='https://api.zindi.world/v1/users'\nvariants=[\n {'competition_id':'financial-stress-prediction-challenge-2026-09-01','per_page':10},\n {'competition_id':'financial-stress-prediction-challenge-2026-09-01','per_page':10,'sort':'rank'},\n {'competition_id':'financial-stress-prediction-challenge-2026-09-01','per_page':10,'order':'asc'},\n {'competition_id':'financial-stress-prediction-challenge-2026-09-01','per_page':10,'leaderboard':'private'},\n {'competition_id':'financial-stress-prediction-challenge-2026-09-01','per_page':10,'leaderboard_type':'private'},\n]\nfor v in variants:\n r=requests.get(base,params=v,timeout=30,headers={'Accept':'application/json','User-Agent':'Mozilla/5.0'})\n try:j=r.json();names=[x['username'] for x in j.get('data',[])];m=j.get('meta')\n except: names=[];m=r.text[:100]\n print(v,r.status_code,len(r.content),m,names)\nPY",
+      "workdir": "/tmp/opencode/round13/A",
+      "timeout": 120000
+    },
+    "time_created": 1795872196517
+  },
+  {
+    "ordinal": 1,
+    "name": "shell",
+    "status": "completed",
+    "input": {
+      "command": "python - <<'PY'\nimport json\nout=json.load(open('zindi_sept_participations_by_user.json'))\nfor rec in out:\n if rec['username']=='zaher-m':\n  x=rec['hit'];print('keys',sorted(x.keys()));print('team',json.dumps(x.get('team'),indent=2,ensure_ascii=False));\n  print('id',x.get('id'),'public',x.get('public_rank'),x.get('best_public_score'),'private',x.get('private_rank'),x.get('best_private_score'))\n  print('private rubric',json.dumps(x.get('best_private_submission_private_scoring_rubric'),indent=2))\n  print('public rubric',json.dumps(x.get('best_public_scoring_rubric'),indent=2))\nPY",
+      "workdir": "/tmp/opencode/round13/A",
+      "timeout": 120000
+    },
+    "time_created": 1795872326125
+  },
+  {
+    "ordinal": 2,
+    "name": "shell",
+    "status": "completed",
+    "input": {
+      "command": "python - <<'PY'\nimport requests,json,time\nh={'Accept':'application/vnd.github+json','User-Agent':'round13-recon'}\nqueries=['author:zaher-m financial','author:zaher-m liquidity','author:zaher-m zindi','author:zaher-m stress','author:zaher-m competition','user:zaher-m zindi','user:zaher-m financial','user:zaher-m liquidity']\nfor typ in ['commits','repositories']:\n print('\\n===',typ)\n for q in queries:\n  r=requests.get('https://api.github.com/search/'+typ,params={'q':q,'per_page':100},timeout=60,headers=h)\n  print(q,r.status_code,len(r.content),r.headers.get('x-ratelimit-remaining'))\n  if r.status_code==200:\n   j=r.json();print(' total',j.get('total_count'))\n   for x in j.get('items',[])[:20]:\n    if typ=='commits':print(x['html_url'],x['repository']['full_name'],repr(x['commit']['message'][:180]))\n    else:print(x['full_name'],x['html_url'],x.get('description'))\n  time.sleep(2.2)\nPY",
+      "workdir": "/tmp/opencode/round13/A",
+      "timeout": 240000
+    },
+    "time_created": 1795872326145
+  },
+  {
+    "ordinal": 3,
+    "name": "shell",
+    "status": "completed",
+    "input": {
+      "command": "python - <<'PY'\nimport requests,json,time\nh={'Accept':'application/vnd.github+json','User-Agent':'round13-recon'}\nqueries=['\"financial stress\" zindi','\"liquidity stress\" zindi','\"financial-stress-prediction\"','\"liquidity_stress_next_30d\"','\"financial stress prediction challenge\"','\"September Edition\" zindi']\nfor typ in ['commits','repositories','issues']:\n print('\\n===',typ)\n for q in queries:\n  r=requests.get('https://api.github.com/search/'+typ,params={'q':q,'per_page':100},timeout=60,headers=h)\n  print(q,r.status_code,len(r.content),r.headers.get('x-ratelimit-remaining'))\n  if r.status_code==200:\n   j=r.json();print(' total',j.get('total_count'))\n   for x in j.get('items',[])[:50]:\n    if typ=='commits':print(x['repository']['full_name'],x['html_url'],repr(x['commit']['message'][:160]))\n    elif typ=='repositories':print(x['full_name'],x['html_url'],x.get('description'))\n    else:print(x['html_url'],x['title'])\n  time.sleep(2.2)\nPY",
+      "workdir": "/tmp/opencode/round13/A",
+      "timeout": 360000
+    },
+    "time_created": 1795872326155
+  },
+  {
+    "ordinal": 4,
+    "name": "shell",
+    "status": "completed",
+    "input": {
+      "command": "python - <<'PY'\nimport requests,re,html\nfor u in ['zaher-m','MahmoudZaher','Mahmoud-Zaher','MahmoudZaherr','MahmoudZaher1','MahmoudZaherAI']:\n for q in [u+' zindi financial stress', '\"Mahmoud Zaher\" zindi', '\"Mahmoud Zaher\" \"financial stress\"']:\n  r=requests.get('https://www.google.com/search',params={'q':q},timeout=30,headers={'User-Agent':'Mozilla/5.0'})\n  print(u,repr(q),r.status_code,len(r.content),r.url)\n  if r.status_code==200:open('google_'+re.sub(r'[^a-z0-9]+','_',q.lower())+'.html','wb').write(r.content)\nPY",
+      "workdir": "/tmp/opencode/round13/A",
+      "timeout": 120000
+    },
+    "time_created": 1795872326173
+  },
+  {
+    "ordinal": 1,
+    "name": "websearch",
+    "status": "completed",
+    "input": {
+      "query": "\"zaher-m\" Zindi financial stress"
+    },
+    "time_created": 1795872511060
+  },
+  {
+    "ordinal": 2,
+    "name": "websearch",
+    "status": "completed",
+    "input": {
+      "query": "\"Mahmoud Zaher\" Zindi \"financial stress\""
+    },
+    "time_created": 1795872511071
+  },
+  {
+    "ordinal": 3,
+    "name": "websearch",
+    "status": "completed",
+    "input": {
+      "query": "\"financial-stress-prediction-challenge-2026-09-01\""
+    },
+    "time_created": 1795872511079
+  },
+  {
+    "ordinal": 4,
+    "name": "websearch",
+    "status": "completed",
+    "input": {
+      "query": "site:zindi.africa \"Financial Stress Prediction Challenge\" \"September\" winner"
+    },
+    "time_created": 1795872511087
+  },
+  {
+    "ordinal": 5,
+    "name": "websearch",
+    "status": "completed",
+    "input": {
+      "query": "site:linkedin.com Zindi \"Financial Stress Prediction\" September 2026 winner"
+    },
+    "time_created": 1795872511093
+  },
+  {
+    "ordinal": 6,
+    "name": "websearch",
+    "status": "completed",
+    "input": {
+      "query": "\"0.735756159\" Zindi"
+    },
+    "time_created": 1795872511100
+  },
+  {
+    "ordinal": 7,
+    "name": "websearch",
+    "status": "completed",
+    "input": {
+      "query": "\"0.744620606\" Zindi"
+    },
+    "time_created": 1795872511111
+  },
+  {
+    "ordinal": 8,
+    "name": "websearch",
+    "status": "completed",
+    "input": {
+      "query": "github \"zaher-m\" \"financial stress\""
+    },
+    "time_created": 1795872511120
+  },
+  {
+    "ordinal": 9,
+    "name": "shell",
+    "status": "completed",
+    "input": {
+      "command": "python - <<'PY'\nimport requests,json,urllib.parse\nbase='https://api.zindi.world/v1'\nslug='financial-stress-prediction-challenge-2026-09-01'\nqueries=[\n ('/discussions',{'competition_id':slug,'page':0,'per_page':100,'include_competitions':'true','include_content':'true'}),\n ('/discussions',{'competitionId':slug,'page':0,'per_page':100}),\n ('/discussions',{'query':'financial stress','page':0,'per_page':100}),\n ('/discussions',{'query':'September Edition','page':0,'per_page':100}),\n ('/users/zaher-m/discussions',{'page':0,'per_page':100}),\n ('/blog_posts',{'page':0,'per_page':100,'query':'financial stress'}),\n ('/blog_posts',{'page':0,'per_page':100,'search':'financial stress'}),\n]\nfor path,params in queries:\n r=requests.get(base+path,params=params,timeout=60,headers={'Accept':'application/json','User-Agent':'Mozilla/5.0'})\n print('\\n',r.url,r.status_code,len(r.content));print(r.text[:1500].replace('\\n',' '))\nPY",
+      "workdir": "/tmp/opencode/round13/A",
+      "timeout": 120000
+    },
+    "time_created": 1795872511127
+  },
+  {
+    "ordinal": 10,
+    "name": "shell",
+    "status": "completed",
+    "input": {
+      "command": "python - <<'PY'\nimport requests,re,html\nqueries=['\"zaher-m\" \"financial stress\"','\"Mahmoud Zaher\" \"Zindi\"','\"financial stress prediction\" \"September Edition\" Zindi','\"0.735756159\"','\"0.744620606\"','\"zaher-m\" zindi','site:github.com/zaher-m financial','site:linkedin.com/in \"Mahmoud Zaher\" Zindi']\nfor i,q in enumerate(queries):\n for engine,url,params in [('bing','https://www.bing.com/search',{'q':q}),('ddg','https://html.duckduckgo.com/html/',{'q':q})]:\n  try:\n   r=requests.get(url,params=params,timeout=60,headers={'User-Agent':'Mozilla/5.0'})\n   print('\\n',engine,q,r.status_code,len(r.content),r.url)\n   open(f'search_{engine}_{i}.html','wb').write(r.content)\n   text=re.sub(r'<[^>]+>',' ',r.text);text=html.unescape(re.sub(r'\\s+',' ',text))\n   print(text[:1500])\n  except Exception as e:print(engine,q,e)\nPY",
+      "workdir": "/tmp/opencode/round13/A",
+      "timeout": 240000
+    },
+    "time_created": 1795872511133
+  },
+  {
+    "ordinal": 1,
+    "name": "shell",
+    "status": "completed",
+    "input": {
+      "command": "du -ah /tmp/opencode/round13/A/candidates 2>/dev/null | sort -h | tail -40; du -sh /tmp/opencode/round13/A/* 2>/dev/null | sort -h | tail -20; df -h /tmp",
+      "workdir": "/tmp/opencode/round13/A",
+      "timeout": 120000
+    },
+    "time_created": 1795872628204
+  },
+  {
+    "ordinal": 1,
+    "name": "shell",
+    "status": "completed",
+    "input": {
+      "command": "df -i /tmp; quota -v 2>/dev/null || true; find /tmp/opencode/round13/A/candidates -type f -size +5M -printf '%s %p\\n' | sort -nr | head -60",
+      "workdir": "/tmp/opencode/round13/A",
+      "timeout": 120000
+    },
+    "time_created": 1795872714723
+  },
+  {
+    "ordinal": 1,
+    "name": "shell",
+    "status": "completed",
+    "input": {
+      "command": "python - <<'PY'\nfrom pathlib import Path\nroot=Path('/tmp/opencode/round13/A/candidates')\n# Preserve compact metadata and key source text; remove bulky datasets, model artifacts, caches, and git object packs.\nkeep_suffixes={'.md','.py','.toml','.txt','.yml','.yaml','.json','.ipynb'}\nfor p in sorted(root.rglob('*'),reverse=True):\n if not p.is_file(): continue\n rel=p.relative_to(root)\n # remove datasets, model artifacts, mlruns, checkpoints, generated outputs, git objects\n if any(part.lower() in {'data','datasets','mlruns','models','checkpoints_package.tar.gz','.ipynb_checkpoints','visualizations','artifacts','evidence'} for part in rel.parts):\n  try:p.unlink()\n  except:pass\n if '.git' in rel.parts and ('objects' in rel.parts or 'lfs' in rel.parts):\n  try:p.unlink()\n  except:pass\n # remove big files regardless of extension\n try:\n  if p.stat().st_size>5_000_000:p.unlink()\n except:pass\nPY\n# remove empty bulky dirs\nfind /tmp/opencode/round13/A/candidates -type d -empty -delete\ndu -sh /tmp/opencode/round13/A/candidates; df -h /tmp; touch /tmp/opencode/round13/A/write_test && rm /tmp/opencode/round13/A/write_test && echo WRITE_OK",
+      "workdir": "/tmp/opencode/round13/A",
+      "timeout": 120000
+    },
+    "time_created": 1795872834850
+  },
+  {
+    "ordinal": 1,
+    "name": "shell",
+    "status": "completed",
+    "input": {
+      "command": "python - <<'PY'\nimport requests,json\nu='https://api.zindi.world/v1/discussions'\nr=requests.get(u,params={'page':0,'per_page':100,'include_competitions':'true','include_content':'true'},timeout=60,headers={'Accept':'application/json','User-Agent':'Mozilla/5.0'})\nprint(r.status_code,len(r.content));j=r.json();print(j.get('meta'));print('keys',j['data'][0].keys());print('competition',j['data'][0].get('competition'));print(json.dumps(j['data'][0],indent=2)[:4000])\nPY",
+      "workdir": "/tmp/opencode/round13/A",
+      "timeout": 120000
+    },
+    "time_created": 1795872945439
+  },
+  {
+    "ordinal": 2,
+    "name": "shell",
+    "status": "completed",
+    "input": {
+      "command": "python - <<'PY'\nimport requests,json,re\n# GitHub code search page and alternate code indexes; do not save large pages.\nurls=[\n ('ghcode','https://github.com/search',{'q':'\"liquidity_stress_next_30d\"','type':'code'}),\n ('ghcode_user','https://github.com/search',{'q':'\"liquidity_stress_next_30d\" user:zaher-m','type':'code'}),\n ('ghcommits','https://github.com/search',{'q':'author:zaher-m','type':'commits'}),\n ('ghrepos','https://github.com/search',{'q':'user:zaher-m','type':'repositories'}),\n ('grepapp','https://grep.app/api/search',{'q':'liquidity_stress_next_30d'}),\n ('grepapp2','https://grep.app/api/search',{'q':'financial-stress-prediction-challenge-2026-09-01'}),\n ('grepapp3','https://grep.app/api/search',{'q':'zaher-m'}),\n]\nfor name,u,p in urls:\n try:\n  r=requests.get(u,params=p,timeout=60,headers={'Accept':'application/json,text/html','User-Agent':'Mozilla/5.0'})\n  print('\\n',name,r.status_code,len(r.content),r.url,r.headers.get('x-ratelimit-remaining'))\n  print(r.text[:1200].replace('\\n',' '))\n except Exception as e:print(name,e)\nPY",
+      "workdir": "/tmp/opencode/round13/A",
+      "timeout": 180000
+    },
+    "time_created": 1795872945442
+  },
+  {
+    "ordinal": 3,
+    "name": "shell",
+    "status": "completed",
+    "input": {
+      "command": "python - <<'PY'\nimport requests,json,time\nh={'Accept':'application/vnd.github+json','User-Agent':'round13-recon'}\n# Forks can reveal a deleted/renamed upstream. Check source and network for each Zaher repo.\nr=requests.get('https://api.github.com/users/zaher-m/repos',params={'per_page':100,'type':'all'},timeout=60,headers=h)\nprint('repos',r.status_code,len(r.content),r.headers.get('x-ratelimit-remaining'))\nif r.status_code==200:\n repos=r.json();open('github_zaher_m_repos_api.json','w').write(json.dumps(repos,indent=2))\n print('count',len(repos))\n for x in repos:\n  rr=requests.get(x['forks_url'],params={'per_page':100},timeout=30,headers=h)\n  if rr.status_code==200:\n   fs=rr.json()\n   if fs: print('network',x['full_name'],[(f['full_name'],f.get('created_at')) for f in fs])\n  time.sleep(.4)\nPY",
+      "workdir": "/tmp/opencode/round13/A",
+      "timeout": 180000
+    },
+    "time_created": 1795872945445
+  },
+  {
+    "ordinal": 4,
+    "name": "shell",
+    "status": "completed",
+    "input": {
+      "command": "python - <<'PY'\nimport requests,re,html\n# Parse Bing result cards (rather than save full HTML).\nqueries=['\"zaher-m\" \"financial stress\"','\"Mahmoud Zaher\" Zindi','\"financial stress prediction\" \"September Edition\" Zindi','\"0.735756159\"','\"0.744620606\"','\"zaher-m\" zindi','site:github.com \"financial stress prediction challenge\" \"September\"','site:linkedin.com/in Zindi \"Financial Stress Prediction Challenge\"']\nfor q in queries:\n r=requests.get('https://www.bing.com/search',params={'q':q,'count':50},timeout=60,headers={'User-Agent':'Mozilla/5.0'})\n print('\\n###',q,r.status_code,len(r.content))\n # pull result headings/urls/snippets\n for block in re.findall(r'<li class=\"b_algo\".*?</li>',r.text,re.S)[:20]:\n  m=re.search(r'<h2[^>]*><a[^>]+href=\"([^\"]+)\"[^>]*>(.*?)</a>',block,re.S)\n  if not m:continue\n  url=html.unescape(m.group(1)); title=html.unescape(re.sub('<[^>]+>','',m.group(2)))\n  sn=re.search(r'<p[^>]*>(.*?)</p>',block,re.S);snippet=html.unescape(re.sub('<[^>]+>',' ',sn.group(1))) if sn else ''\n  print(title,'|',url,'|',re.sub(r'\\s+',' ',snippet)[:350])\nPY",
+      "workdir": "/tmp/opencode/round13/A",
+      "timeout": 180000
+    },
+    "time_created": 1795872945447
+  },
+  {
+    "ordinal": 1,
+    "name": "shell",
+    "status": "completed",
+    "input": {
+      "command": "python - <<'PY'\nimport requests,json\nfor params in [\n {'page':0,'per_page':100},\n {'page':0,'per_page':100,'include_competitions':'true','include_content':'true'},\n {'page':0,'per_page':100,'competition_id':'financial-stress-prediction-challenge-2026-09-01'},\n {'page':0,'per_page':100,'competitionId':'financial-stress-prediction-challenge-2026-09-01'},\n]:\n r=requests.get('https://api.zindi.world/v1/discussions',params=params,timeout=60,headers={'Accept':'application/json','User-Agent':'Mozilla/5.0'})\n try:j=r.json();print(params,'status',r.status_code,'meta',j.get('meta'),'firstid',j.get('data',[{}])[0].get('id'),'firstcomp',(j.get('data',[{}])[0].get('competition') or {}).get('id'))\n except Exception as e:print(params,r.status_code,r.text[:200])\nPY",
+      "workdir": "/tmp/opencode/round13/A",
+      "timeout": 120000
+    },
+    "time_created": 1795873102728
+  },
+  {
+    "ordinal": 2,
+    "name": "shell",
+    "status": "completed",
+    "input": {
+      "command": "python - <<'PY'\nimport requests,json,re,html\nh={'User-Agent':'Mozilla/5.0'}\nqueries=['author:zaher-m','author:\"Mahmoud Zaher\"','author:zaher-m financial','author:zaher-m stress','author:zaher-m zindi','author:zaher-m liquidity']\nfor q in queries:\n print('\\n###',q)\n for p in range(1,6):\n  r=requests.get('https://github.com/search',params={'q':q,'type':'commits','p':p},headers=h,timeout=60)\n  try:j=r.json();b=j['payload']['blackbirdSearchRoute'];results=b.get('results',[])\n  except Exception as e:print('parseerr',r.status_code,r.text[:100]);break\n  print('page',p,'count',b.get('result_count'),'results',len(results))\n  for x in results:\n   repo=x.get('repository',{});rr=repo.get('repository',repo)\n   print(x.get('author_date'),rr.get('owner_login'),rr.get('name'),x.get('sha'),repr(x.get('message','')[:200]))\n  if len(results)<10:break\nPY",
+      "workdir": "/tmp/opencode/round13/A",
+      "timeout": 240000
+    },
+    "time_created": 1795873102734
+  },
+  {
+    "ordinal": 3,
+    "name": "shell",
+    "status": "completed",
+    "input": {
+      "command": "python - <<'PY'\nimport requests,json\nrepos=json.load(open('github_zaher_m_repos_api.json'))\nfor x in repos:\n print(x['full_name'],'fork='+str(x['fork']),x['created_at'],x['pushed_at'],repr(x.get('description')))\nPY",
+      "workdir": "/tmp/opencode/round13/A",
+      "timeout": 120000
+    },
+    "time_created": 1795873102738
+  },
+  {
+    "ordinal": 4,
+    "name": "shell",
+    "status": "completed",
+    "input": {
+      "command": "python - <<'PY'\nimport requests,json,time\nh={'Accept':'application/vnd.github+json','User-Agent':'round13-recon'}\nfor ep in ['gists?per_page=100','stars?per_page=100']:\n r=requests.get('https://api.github.com/users/zaher-m/'+ep,timeout=60,headers=h);print('\\n',ep,r.status_code,len(r.content),r.headers.get('x-ratelimit-remaining'))\n if r.status_code==200:\n  j=r.json();\n  for x in j: print(x.get('html_url'),x.get('description'),x.get('created_at'),x.get('updated_at'),x.get('repository',{}).get('full_name'))\nPY",
+      "workdir": "/tmp/opencode/round13/A",
+      "timeout": 120000
+    },
+    "time_created": 1795873102745
+  },
+  {
+    "ordinal": 1,
+    "name": "shell",
+    "status": "completed",
+    "input": {
+      "command": "python - <<'PY'\nimport requests,json,time,sys\nslug='financial-stress-prediction-challenge-2026-09-01'\nbase='https://api.zindi.world/v1/discussions'\nmatches=[]; comp_seen={}; n=0\nfor p in range(78):\n r=requests.get(base,params={'page':p,'per_page':100,'include_competitions':'true','include_content':'true'},timeout=90,headers={'Accept':'application/json','User-Agent':'Mozilla/5.0'})\n if r.status_code!=200:\n  print('ERR',p,r.status_code,r.text[:200]);time.sleep(3);continue\n j=r.json();ds=j.get('data',[]);n+=len(ds)\n for d in ds:\n  c=d.get('competition') or {};cid=c.get('id')\n  if cid:comp_seen[cid]=comp_seen.get(cid,0)+1\n  txt=' '.join(str(d.get(k) or '') for k in ['title','content_text','url_title']).lower()\n  if cid==slug or any(q in txt for q in ['financial stress','liquidity_stress','financial-stress-prediction','september edition']):\n   matches.append({'id':d.get('id'),'title':d.get('title'),'published_at':d.get('published_at'),'user':(d.get('user') or {}).get('username'),'competition_id':cid,'competition_title':c.get('title'),'url_title':d.get('url_title'),'content_text':d.get('content_text'),'comments_count':d.get('comments_count')})\n if (p+1)%10==0:print('page',p+1,'scanned',n,'matches',len(matches),flush=True)\nopen('zindi_global_discussion_matches_sept.json','w').write(json.dumps(matches,indent=2,ensure_ascii=False))\nopen('zindi_discussion_comp_counts.json','w').write(json.dumps(comp_seen,indent=2))\nprint('done scanned',n,'matches',len(matches))\nfor m in matches:print(json.dumps({k:m[k] for k in ['id','title','published_at','user','competition_id','competition_title','url_title','comments_count']},ensure_ascii=False))\nPY",
+      "workdir": "/tmp/opencode/round13/A",
+      "timeout": 900000
+    },
+    "time_created": 1795873286766
+  },
+  {
+    "ordinal": 2,
+    "name": "shell",
+    "status": "completed",
+    "input": {
+      "command": "python - <<'PY'\nimport requests,json\nh={'Accept':'application/json','User-Agent':'Mozilla/5.0'}\nqueries=['author:zaher-m','author:\"Mahmoud Zaher\"','author:zaher-m financial','author:zaher-m stress','author:zaher-m zindi','author:zaher-m liquidity']\nfor q in queries:\n print('\\n###',q)\n for p in range(1,6):\n  r=requests.get('https://github.com/search',params={'q':q,'type':'commits','p':p},headers=h,timeout=60)\n  try:j=r.json();b=j['payload']['blackbirdSearchRoute'];results=b.get('results',[])\n  except Exception as e:print('parseerr',r.status_code,r.text[:120]);break\n  print('page',p,'count',b.get('result_count'),'results',len(results))\n  for x in results:\n   repo=x.get('repository',{});rr=repo.get('repository',repo)\n   print(x.get('author_date'),rr.get('owner_login'),rr.get('name'),x.get('sha'),repr(x.get('message','')[:200]))\n  if len(results)<10:break\nPY",
+      "workdir": "/tmp/opencode/round13/A",
+      "timeout": 240000
+    },
+    "time_created": 1795873286771
+  },
+  {
+    "ordinal": 3,
+    "name": "shell",
+    "status": "completed",
+    "input": {
+      "command": "python - <<'PY'\nimport json\nout=json.load(open('zindi_sept_participations_by_user.json'))\nfor rec in out:\n if rec['username']=='zaher-m':\n  x=rec['hit']\n  for k in ['id','created_at','updated_at','best_public_score','best_public_submitted_at','public_rank','best_private_score','best_private_submitted_at','private_rank','best_private_submission_public_score','submission_count']:\n   print(k,x.get(k))\n  for k in ['best_public_scoring_rubric','best_private_submission_public_scoring_rubric','best_private_submission_private_scoring_rubric']:\n   print(k,json.dumps(x.get(k),ensure_ascii=False))\nPY",
+      "workdir": "/tmp/opencode/round13/A",
+      "timeout": 120000
+    },
+    "time_created": 1795873286774
+  },
+  {
+    "ordinal": 4,
+    "name": "shell",
+    "status": "completed",
+    "input": {
+      "command": "python - <<'PY'\nimport requests,json\nh={'Accept':'application/vnd.github+json','User-Agent':'round13-recon'}\nfor ep in ['gists?per_page=100','stars?per_page=100']:\n r=requests.get('https://api.github.com/users/zaher-m/'+ep,timeout=60,headers=h);print('\\n',ep,r.status_code,len(r.content),r.headers.get('x-ratelimit-remaining'))\n if r.status_code==200:\n  j=r.json();\n  for x in j: print(x.get('html_url'),x.get('description'),x.get('created_at'),x.get('updated_at'),x.get('repository',{}).get('full_name'))\nPY",
+      "workdir": "/tmp/opencode/round13/A",
+      "timeout": 120000
+    },
+    "time_created": 1795873286776
+  },
+  {
+    "ordinal": 1,
+    "name": "read",
+    "status": "completed",
+    "input": {
+      "path": "/tmp/opencode/round13/A/zindi_discussion_comp_counts.json",
+      "offset": 1,
+      "limit": 1000
+    },
+    "time_created": 1795873689281
+  },
+  {
+    "ordinal": 1,
+    "name": "shell",
+    "status": "completed",
+    "input": {
+      "command": "python - <<'PY'\nimport json,collections\nout=json.load(open('zindi_sept_participations_by_user.json'))\nhits=[r['hit'] for r in out if r.get('hit')]\nids=collections.Counter(x['id'] for x in hits)\npr=collections.Counter(x.get('private_rank') for x in hits)\npub=collections.Counter(x.get('public_rank') for x in hits)\nprint('hits',len(hits),'unique_ids',len(ids),'duplicates',{k:v for k,v in ids.items() if v>1})\nprint('private rank min/max',min(x for x in pr if x is not None),max(x for x in pr if x is not None),'distinct',len([x for x in pr if x is not None]))\nmissing=[r for r in range(1,213) if r not in pr]\nprint('missing private ranks',missing)\nprint('errors',sum(r['status']!=200 for r in out))\nprint('private rank1 entries',[(r['username'],r['hit']['id'],r['hit']['best_private_score']) for r in out if r.get('hit') and r['hit'].get('private_rank')==1])\nprint('public rank1 entries',[(r['username'],r['hit']['id'],r['hit']['best_public_score'],r['hit'].get('private_rank')) for r in out if r.get('hit') and r['hit'].get('public_rank')==1])\nPY\nsha256sum zindi_profile_zaher-m.json zindi_Abdo_VDL_participations.json zindi_sept_users_rank_page0.json zindi_sept_users_rank_page1.json zindi_sept_users_rank_page2.json zindi_sept_users_rank_page3.json zindi_sept_competition_users_all.json zindi_sept_participations_by_user.json zindi_global_discussion_matches_sept.json zindi_discussion_comp_counts.json github_zaher_m_repos_api.json 2>/dev/null",
+      "workdir": "/tmp/opencode/round13/A",
+      "timeout": 120000
+    },
+    "time_created": 1795873851621
+  },
+  {
+    "ordinal": 1,
+    "name": "shell",
+    "status": "completed",
+    "input": {
+      "command": "sha256sum \\\n'candidates/RockieRaheem_Financial-Stress-Prediction-Challenge/README.md' \\\n'candidates/Anik-Chowdhury_ZIndi-Beginner-Track-Financial-Stress-Prediction-Challenge-August-Edition-/README.md' \\\n'candidates/Chrisolande_liquidity/README.md' \\\n'candidates/Chrisolande_final_submission/README.md' \\\n'candidates/NeelM47_financial-stress-prediction/main.py' \\\n'candidates/Rudolf-Staline_financial-stress-prediction/README.md' \\\n'runnerup-context/README.md' \\\n'runnerup-context/docs/DOCUMENTATION.md' \\\n'runnerup-context/docs/Documentation_Abdo_VDL.pdf' \\\n'runnerup-context/best_model_r1mzf.py' \\\n'runnerup-context/final_model_mz.py' \\\n'runnerup-context/data_insights.py' \\\n'runnerup-context/requirements.txt' \\\n'runnerup-context/submissions/v14_all_MZF_s50_avg5_mrank.csv' \\\n'runnerup-context/submissions/v14_all_MZF_s50_avg5_mrank_t200.csv'",
+      "workdir": "/tmp/opencode/round13/A",
+      "timeout": 120000
+    },
+    "time_created": 1795874034662
+  },
+  {
+    "ordinal": 1,
+    "name": "shell",
+    "status": "completed",
+    "input": {
+      "command": "sha256sum zindi_competitions_all_pages.json zindi_sept_leaderboard_20261128.html zindi_sept_retry.html webarchive_0.txt webarchive_1.txt webarchive_2.txt webarchive_3.txt 2>/dev/null",
+      "workdir": "/tmp/opencode/round13/A",
+      "timeout": 120000
+    },
+    "time_created": 1795874164893
+  },
+  {
+    "ordinal": 1,
+    "name": "read",
+    "status": "completed",
+    "input": {
+      "path": "/home/kish/.opencode/plan/round-13-winner-recon.md",
+      "offset": 1,
+      "limit": 2000
+    },
+    "time_created": 1795874227131
+  },
+  {
+    "ordinal": 2,
+    "name": "read",
+    "status": "completed",
+    "input": {
+      "path": "/tmp/opencode/round13/A",
+      "offset": 1,
+      "limit": 2000
+    },
+    "time_created": 1795874227136
+  },
+  {
+    "ordinal": 3,
+    "name": "read",
+    "status": "completed",
+    "input": {
+      "path": "/tmp/opencode/round13/A/zindi_global_discussion_matches_sept.json",
+      "offset": 1,
+      "limit": 2000
+    },
+    "time_created": 1795874227141
+  },
+  {
+    "ordinal": 4,
+    "name": "read",
+    "status": "completed",
+    "input": {
+      "path": "/tmp/opencode/round13/A/github_zaher_m_repos_api.json",
+      "offset": 1,
+      "limit": 2000
+    },
+    "time_created": 1795874227146
+  },
+  {
+    "ordinal": 5,
+    "name": "read",
+    "status": "completed",
+    "input": {
+      "path": "/tmp/opencode/round13/A/zindi_profile_zaher-m.json",
+      "offset": 1,
+      "limit": 2000
+    },
+    "time_created": 1795874227150
+  },
+  {
+    "ordinal": 6,
+    "name": "read",
+    "status": "completed",
+    "input": {
+      "path": "/tmp/opencode/round13/A/zindi_Abdo_VDL_participations.json",
+      "offset": 1,
+      "limit": 2000
+    },
+    "time_created": 1795874227157
+  },
+  {
+    "ordinal": 1,
+    "name": "read",
+    "status": "completed",
+    "input": {
+      "path": "/tmp/opencode/round13/A/candidates",
+      "offset": 1,
+      "limit": 1000
+    },
+    "time_created": 1795874301869
+  },
+  {
+    "ordinal": 2,
+    "name": "read",
+    "status": "completed",
+    "input": {
+      "path": "/tmp/opencode/round13/A/github_api_repo_search.json",
+      "offset": 1,
+      "limit": 2000
+    },
+    "time_created": 1795874301878
+  },
+  {
+    "ordinal": 3,
+    "name": "read",
+    "status": "completed",
+    "input": {
+      "path": "/tmp/opencode/round13/A/github_api_repo_search_readme.json",
+      "offset": 1,
+      "limit": 2000
+    },
+    "time_created": 1795874301884
+  },
+  {
+    "ordinal": 4,
+    "name": "read",
+    "status": "completed",
+    "input": {
+      "path": "/tmp/opencode/round13/A/runnerup-context/README.md",
+      "offset": 1,
+      "limit": 500
+    },
+    "time_created": 1795874301892
+  },
+  {
+    "ordinal": 5,
+    "name": "read",
+    "status": "completed",
+    "input": {
+      "path": "/tmp/opencode/round13/A/runnerup-context/docs/DOCUMENTATION.md",
+      "offset": 1,
+      "limit": 1000
+    },
+    "time_created": 1795874301900
+  },
+  {
+    "ordinal": 6,
+    "name": "read",
+    "status": "completed",
+    "input": {
+      "path": "/tmp/opencode/round13/A/zindi_sept_leaderboard_20261128.html",
+      "offset": 1,
+      "limit": 120
+    },
+    "time_created": 1795874301907
+  },
+  {
+    "ordinal": 1,
+    "name": "shell",
+    "status": "completed",
+    "input": {
+      "command": "python - <<'PY'\nimport os, json, subprocess\nfrom pathlib import Path\nroot=Path('/tmp/opencode/round13/A/candidates')\nfor d in sorted(root.iterdir()):\n    if not d.is_dir(): continue\n    cfg=d/'.git/config'\n    remote=''\n    head=''\n    if cfg.exists():\n        for line in cfg.read_text(errors='replace').splitlines():\n            s=line.strip()\n            if s.startswith('url = '): remote=s[6:]\n        refs=d/'.git/refs/heads/main'\n        packed=d/'.git/packed-refs'\n        if refs.exists(): head=refs.read_text().strip()\n        elif packed.exists():\n            for line in packed.read_text(errors='replace').splitlines():\n                if line.endswith(' refs/heads/main'): head=line.split()[0]\n    print('\\nDIR',d.name,'\\nURL',remote,'\\nHEAD-main',head)\n    files=[]\n    for p in d.rglob('*'):\n        if p.is_file() and '.git' not in p.relative_to(d).parts:\n            files.append(p)\n    for p in sorted(files):\n        if p.stat().st_size<=2_000_000:\n            h=subprocess.check_output(['sha256sum',str(p)],text=True).split()[0]\n            print(' FILE',p.relative_to(d),h,p.stat().st_size)\nPY",
+      "workdir": "/tmp/opencode/round13/A",
+      "timeout": 120000
+    },
+    "time_created": 1795874446744
+  },
+  {
+    "ordinal": 2,
+    "name": "shell",
+    "status": "completed",
+    "input": {
+      "command": "python - <<'PY'\nimport json\nfor fn in ['github_api_repo_search.json','github_api_repo_search_readme.json']:\n print('\\n',fn)\n d=json.load(open(fn))\n for q,v in d.items():\n  print('QUERY',q,'count',v.get('total_count'))\n  for x in v.get('items',[]):\n   print(' ',x.get('full_name'),x.get('html_url'),x.get('fork'),x.get('created_at'),x.get('pushed_at'),repr(x.get('description')))\nPY",
+      "workdir": "/tmp/opencode/round13/A",
+      "timeout": 120000
+    },
+    "time_created": 1795874446747
+  },
+  {
+    "ordinal": 3,
+    "name": "shell",
+    "status": "completed",
+    "input": {
+      "command": "python - <<'PY'\nfrom pathlib import Path\nimport re,html,json\nfor fn in sorted(Path('.').glob('gh_*.html'))+sorted(Path('.').glob('github_repo_search_*.html')):\n s=fn.read_text(errors='replace')\n title=re.search(r'<title[^>]*>(.*?)</title>',s,re.S|re.I)\n # pull query= values and search-box values\n qs=[]\n for pat in [r'name=\"q\"\\s+value=\"([^\"]*)\"',r'value=\"([^\"]*)\"\\s+name=\"q\"',r'query=([^&\" ]+)']:\n  qs += re.findall(pat,s)\n print('\\nFILE',fn,'bytes',fn.stat().st_size,'title',html.unescape(re.sub('<[^>]+>','',title.group(1))).strip() if title else '')\n for q in dict.fromkeys(qs[:20]): print(' Q',html.unescape(q))\n for needle in ['topic:zindi','financial-stress','liquidity','September','1st place','zindi winner','liquidity_stress_next_30d']:\n  if needle.lower() in s.lower(): print(' HAS',needle)\nPY",
+      "workdir": "/tmp/opencode/round13/A",
+      "timeout": 120000
+    },
+    "time_created": 1795874446749
+  },
+  {
+    "ordinal": 4,
+    "name": "shell",
+    "status": "completed",
+    "input": {
+      "command": "printf '%s\\n' \"$OPENCODE_SESSION_ID\"; find ~/.local/share/opencode ~/.cache/opencode ~/.config/opencode -maxdepth 5 -type f 2>/dev/null | head -80",
+      "workdir": "/tmp/opencode/round13/A",
+      "timeout": 120000
+    },
+    "time_created": 1795874446752
+  },
+  {
+    "ordinal": 1,
+    "name": "shell",
+    "status": "completed",
+    "input": {
+      "command": "python - <<'PY'\nimport sqlite3,os\np=os.path.expanduser('~/.local/share/opencode/opencode.db')\nc=sqlite3.connect(p)\nprint(c.execute(\"select name,sql from sqlite_master where type='table'\").fetchall())\nPY",
+      "workdir": "/tmp/opencode/round13/A",
+      "timeout": 120000
+    },
+    "time_created": 1795874571163
+  },
+  {
+    "ordinal": 2,
+    "name": "shell",
+    "status": "completed",
+    "input": {
+      "command": "python - <<'PY'\nfrom pathlib import Path\nimport subprocess, json\nroot=Path('/tmp/opencode/round13/A/candidates')\nrows=[]\nfor d in sorted(root.iterdir()):\n    if not d.is_dir(): continue\n    cfg=d/'.git/config'; remote=''; head=''\n    if cfg.exists():\n        for line in cfg.read_text(errors='replace').splitlines():\n            s=line.strip()\n            if s.startswith('url = '): remote=s[6:]\n        refs=d/'.git/refs/heads/main'; packed=d/'.git/packed-refs'\n        if refs.exists(): head=refs.read_text().strip()\n        elif packed.exists():\n            for line in packed.read_text(errors='replace').splitlines():\n                if line.endswith(' refs/heads/main'): head=line.split()[0]\n    print(f'{d.name}\\n  URL {remote}\\n  HEAD {head}')\n    decisive=[]\n    for p in d.rglob('*'):\n        if not p.is_file() or '.git' in p.relative_to(d).parts: continue\n        rel=p.relative_to(d).as_posix()\n        if p.stat().st_size>2_000_000: continue\n        h=subprocess.check_output(['sha256sum',str(p)],text=True).split()[0]\n        rows.append(f'{h}  {d.name}/{rel}')\n        if rel.lower() in {'readme.md','main.py','financial.ipynb','docs/documentation.md','docs/methodology.md','docs/experiments.md','configs/final_model.json'} or rel.lower().endswith('.ipynb') or rel.endswith('final_submission.py'):\n            decisive.append((rel,h,p.stat().st_size))\n    for rel,h,size in decisive[:20]: print(f'  {rel}  {h}  {size}')\nPath('candidate_file_manifest.sha256').write_text('\\n'.join(rows)+'\\n')\nprint('\\nMANIFEST candidate_file_manifest.sha256',len(rows),'files')\nPY\nsha256sum candidate_file_manifest.sha256",
+      "workdir": "/tmp/opencode/round13/A",
+      "timeout": 120000
+    },
+    "time_created": 1795874571167
+  },
+  {
+    "ordinal": 3,
+    "name": "shell",
+    "status": "completed",
+    "input": {
+      "command": "python - <<'PY'\nimport json\np='zindi_sept_participations_by_user.json'\nout=json.load(open(p))\nfor rec in out:\n if rec['username']=='zaher-m':\n  x=rec['hit']\n  print('PARTICIPATION_ID',x['id'])\n  for k in ['created_at','updated_at','best_public_score','best_public_submitted_at','public_rank','best_private_score','best_private_submitted_at','private_rank','best_private_submission_public_score','submission_count']:\n   print(k,x.get(k))\n  for k in ['best_public_scoring_rubric','best_private_submission_public_scoring_rubric','best_private_submission_private_scoring_rubric','team']:\n   print(k,json.dumps(x.get(k),ensure_ascii=False))\nPY\nsha256sum candidate_file_manifest.sha256",
+      "workdir": "/tmp/opencode/round13/A",
+      "timeout": 120000
+    },
+    "time_created": 1795874571171
+  },
+  {
+    "ordinal": 1,
+    "name": "shell",
+    "status": "completed",
+    "input": {
+      "command": "python - <<'PY'\nimport sqlite3,os,json\np=os.path.expanduser('~/.local/share/opencode/opencode.db')\nc=sqlite3.connect(p)\nsid=os.environ.get('OPENCODE_SESSION_ID')\nprint('sid',sid)\nfor table in ['session','session_v2','message','session_message','part','session_part']:\n try:\n  cols=[r[1] for r in c.execute(f'pragma table_info({table})')]\n  where='id=?' if 'id' in cols else ('session_id=?' if 'session_id' in cols else '')\n  rows=c.execute(f'select * from {table} where {where} limit 3',(sid,) if where else ()).fetchall()\n  print(table,'cols',cols,'rows',len(rows))\n  for row in rows:\n   d=dict(zip(cols,row))\n   for k,v in d.items():\n    if isinstance(v,(bytes,bytearray)): d[k]=f'<bytes {len(v)}>'\n    elif isinstance(v,str) and len(v)>1000: d[k]=v[:1000]+'...'\n   print(json.dumps(d,ensure_ascii=False)[:3000])\n except Exception as e:print(table,e)\nPY",
+      "workdir": "/tmp/opencode/round13/A",
+      "timeout": 120000
+    },
+    "time_created": 1795874681515
+  },
+  {
+    "ordinal": 1,
+    "name": "shell",
+    "status": "completed",
+    "input": {
+      "command": "python - <<'PY'\nimport sqlite3,os,json,re\np=os.path.expanduser('~/.local/share/opencode/opencode.db')\nc=sqlite3.connect(p)\nsid='ses_dde048c40ffexcLxqJYH1o2gPb'\nprint('parent',c.execute('select id,title,time_created,time_updated from session_v2 where id=?',(sid,)).fetchall())\nrows=c.execute('select ordinal,type,data from session_part where session_id=? order by time_created,ordinal',(sid,)).fetchall()\nprint('parts',len(rows))\nfor o,t,d in rows:\n try:j=json.loads(d)\n except:continue\n if t=='tool':\n  st=j.get('state',{}); inp=st.get('input',{})\n  name=j.get('name')\n  print('\\nTOOL',name,'status',st.get('status'))\n  s=json.dumps(inp,ensure_ascii=False)\n  print(s[:5000])\nPY",
+      "workdir": "/tmp/opencode/round13/A",
+      "timeout": 120000
+    },
+    "time_created": 1795874788166
+  },
+  {
+    "ordinal": 1,
+    "name": "grep",
+    "status": "completed",
+    "input": {
+      "pattern": "initial_query|search_query|query_text|blackbirdSearchRoute|financial-stress-prediction|topic:zindi|liquidity_stress_next_30d|September Edition|1st place|zindi winner",
+      "path": "/tmp/opencode/round13/A",
+      "include": "gh_*.html",
+      "literal": false,
+      "caseSensitive": false,
+      "limit": 100
+    },
+    "time_created": 1795875012645
+  },
+  {
+    "ordinal": 2,
+    "name": "grep",
+    "status": "completed",
+    "input": {
+      "pattern": "initial_query|search_query|query_text|blackbirdSearchRoute|financial-stress-prediction|topic:zindi|liquidity_stress_next_30d|September Edition|1st place|zindi winner",
+      "path": "/tmp/opencode/round13/A",
+      "include": "github_repo_search_*.html",
+      "literal": false,
+      "caseSensitive": false,
+      "limit": 100
+    },
+    "time_created": 1795875012654
+  },
+  {
+    "ordinal": 3,
+    "name": "grep",
+    "status": "completed",
+    "input": {
+      "pattern": "zaher-m|Mahmoud Zaher|financial-stress-prediction-challenge-2026-09-01|September Edition|0.735756159|0.744620606|financial stress prediction challenge",
+      "path": "/tmp/opencode/round13/A",
+      "include": "search_*.html",
+      "literal": false,
+      "caseSensitive": false,
+      "limit": 100
+    },
+    "time_created": 1795875012660
+  },
+  {
+    "ordinal": 4,
+    "name": "grep",
+    "status": "completed",
+    "input": {
+      "pattern": "Mahmoud|Zindi|financial stress|financial-stress-prediction-challenge-2026-09-01|September Edition",
+      "path": "/tmp/opencode/round13/A",
+      "include": "google_*.html",
+      "literal": false,
+      "caseSensitive": false,
+      "limit": 100
+    },
+    "time_created": 1795875012665
+  },
+  {
+    "ordinal": 1,
+    "name": "shell",
+    "status": "completed",
+    "input": {
+      "command": "python - <<'PY'\nfrom pathlib import Path\nimport re,html,json\nfor pat in ['gh_code_*.html','gh_repositories_*.html','github_repo_search_*.html']:\n print('\\nPATTERN',pat)\n for fn in sorted(Path('.').glob(pat)):\n  s=fn.read_text(errors='replace')\n  m=re.search(r'<h1 class=\"sr-only\">(?:repositories |code )?Search Results · (.*?)</h1>',s,re.S|re.I)\n  if not m:\n   m=re.search(r'initial-path=\"/search\\?q=(.*?)&type=',s,re.S)\n  q=html.unescape(m.group(1)) if m else 'UNKNOWN'\n  print(fn.name,repr(q))\nPY",
+      "workdir": "/tmp/opencode/round13/A",
+      "timeout": 120000
+    },
+    "time_created": 1795875155976
+  },
+  {
+    "ordinal": 1,
+    "name": "shell",
+    "status": "completed",
+    "input": {
+      "command": "python - <<'PY'\nimport json\nfor fn in ['github_api_repo_search.json','github_api_repo_search_readme.json']:\n d=json.load(open(fn)); print(fn)\n for q,v in d.items(): print(' ',repr(q),'total',v.get('total_count'))\nPY",
+      "workdir": "/tmp/opencode/round13/A",
+      "timeout": 120000
+    },
+    "time_created": 1795875256429
+  },
+  {
+    "ordinal": 1,
+    "name": "grep",
+    "status": "completed",
+    "input": {
+      "pattern": "financial-stress-prediction-challenge-2026-09-01|github_zaher_m|runnerup-context|candidate_file_manifest",
+      "path": "/home/kish/.local/share/opencode/log",
+      "include": "opencode.log",
+      "literal": false,
+      "caseSensitive": false,
+      "limit": 100
+    },
+    "time_created": 1795875375781
+  },
+  {
+    "ordinal": 2,
+    "name": "grep",
+    "status": "completed",
+    "input": {
+      "pattern": "financial-stress-prediction-challenge-2026-09-01|github_zaher_m|runnerup-context|candidate_file_manifest",
+      "path": "/home/kish/.local/share/opencode/shell",
+      "include": "*.out",
+      "literal": false,
+      "caseSensitive": false,
+      "limit": 100
+    },
+    "time_created": 1795875375797
+  },
+  {
+    "ordinal": 3,
+    "name": "shell",
+    "status": "completed",
+    "input": {
+      "command": "python - <<'PY'\nimport sqlite3,os,json,re\np=os.path.expanduser('~/.local/share/opencode/opencode.db')\nc=sqlite3.connect(p)\n# Search every session_part JSON for this slug; print tool inputs only.\nrows=c.execute(\"select session_id,ordinal,type,data from session_part where data like '%financial-stress-prediction-challenge-2026-09-01%' order by time_created\").fetchall()\nprint('matching parts',len(rows))\nseen=set()\nfor sid,o,t,d in rows:\n try:j=json.loads(d)\n except:continue\n if t!='tool':continue\n st=j.get('state',{}); inp=st.get('input',{})\n s=json.dumps(inp,ensure_ascii=False,sort_keys=True)\n key=(sid,j.get('name'),s)\n if key in seen:continue\n seen.add(key)\n print('\\nSESSION',sid,'ORD',o,'TOOL',j.get('name'),'STATUS',st.get('status'))\n print(s[:12000])\nPY",
+      "workdir": "/tmp/opencode/round13/A",
+      "timeout": 120000
+    },
+    "time_created": 1795875375816
+  },
+  {
+    "ordinal": 1,
+    "name": "shell",
+    "status": "running",
+    "input": {
+      "command": "python - <<'PY'\nimport sqlite3,os,json\np=os.path.expanduser('~/.local/share/opencode/opencode.db')\nc=sqlite3.connect(p)\nsid=os.environ['OPENCODE_SESSION_ID']\nrows=c.execute(\"select ordinal,type,data,time_created from session_part where session_id=? order by time_created,ordinal\",(sid,)).fetchall()\nout=[]\nfor o,t,d,tc in rows:\n try:j=json.loads(d)\n except:continue\n if t!='tool':continue\n st=j.get('state',{}); inp=st.get('input',{})\n out.append({'ordinal':o,'name':j.get('name'),'status':st.get('status'),'input':inp,'time_created':tc})\nopen('tool-calls-transcript.json','w').write(json.dumps(out,indent=2,ensure_ascii=False))\nprint('tool calls',len(out))\nfrom collections import Counter\nprint(Counter((x['name'],x['status']) for x in out))\nPY\nsha256sum tool-calls-transcript.json",
+      "workdir": "/tmp/opencode/round13/A",
+      "timeout": 120000
+    },
+    "time_created": 1795875482212
+  }
+]

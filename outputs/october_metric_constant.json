@@ -1,0 +1,54 @@
+{
+  "round": 13,
+  "competition_slug": "financial-stress-prediction-challenge-2026-10-09",
+  "formula": "board = 0.6 * (1 - LogLoss / D) + 0.4 * ROC-AUC",
+  "denominator": 0.595,
+  "denominator_estimates": [
+    0.5949999984514159,
+    0.5949999980032229
+  ],
+  "denominator_agreement_spread": 4.4819303823828704e-10,
+  "maximum_absolute_error_from_0_595": 1.9967770770179527e-09,
+  "receipts": [
+    {
+      "candidate": "N2",
+      "external_board_id": "DLVqDUUK",
+      "public_score": 0.744792129,
+      "public_logloss": 0.223489094,
+      "public_auc": 0.925398208,
+      "denominator_estimate": 0.5949999984514159,
+      "reconstructed_score_at_estimate": 0.744792129,
+      "mapping_confirmed_in_source": true,
+      "source_role": "public_results mapping_confirmed row"
+    },
+    {
+      "candidate": "O1",
+      "external_board_id": "M1qc6htr",
+      "public_score": 0.74479532,
+      "public_logloss": 0.223485123,
+      "public_auc": 0.925396175,
+      "denominator_estimate": 0.5949999980032229,
+      "reconstructed_score_at_estimate": 0.7447953199999999,
+      "mapping_confirmed_in_source": false,
+      "source_role": "public_best_metrics row"
+    }
+  ],
+  "source": {
+    "repository": "Izzytech254/Financial-Stress-Prediction",
+    "commit": "a8c5a355c947aab777a029be303b7192a44541f3",
+    "reports": [
+      {
+        "file": "reports/submission_candidates_N.json",
+        "sha256": "ee653f8c3221323685b90bc688577d65fec5aca7b2f5ce4113732e6123e50a70",
+        "raw_url": "https://raw.githubusercontent.com/Izzytech254/Financial-Stress-Prediction/a8c5a355c947aab777a029be303b7192a44541f3/reports/submission_candidates_N.json"
+      },
+      {
+        "file": "reports/submission_candidates_O.json",
+        "sha256": "b4f47436e1ca207f8bce47ddd75bd41ba0e3181b8e21eb632495c0efc2dd8437",
+        "raw_url": "https://raw.githubusercontent.com/Izzytech254/Financial-Stress-Prediction/a8c5a355c947aab777a029be303b7192a44541f3/reports/submission_candidates_O.json"
+      }
+    ]
+  },
+  "evidence_class": "third_party_transcription_of_platform_receipts",
+  "limitation": "These are the external repository author's platform receipts, not an authenticated receipt from our own Zindi account. They identify the October rule and denominator but do not decompose our own submission IDs."
+}

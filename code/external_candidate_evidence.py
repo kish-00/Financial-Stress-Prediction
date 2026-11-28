@@ -1,9 +1,13 @@
-"""Pinned provenance contracts for the round-12 external candidates.
+"""Pinned provenance contracts for the external candidates and round 13.
 
 The four external prediction vectors, their supporting evidence reports, and
 the competition-data identity are all tied to one immutable public commit:
 
     Izzytech254/Financial-Stress-Prediction@a8c5a355...
+
+Round 13 adds two more reports from that same commit (the consolidated final
+report and the N-batch report); their pins are independent of the round-12
+candidate pins and are consumed only by `code/round13_evidence.py`.
 
 This module owns the hashes, the durable slot-2 decision-policy pin, and the
 small amount of report parsing shared by staging, the ship gate, and the
@@ -61,6 +65,57 @@ REPORT_SHA256 = {
 
 README_FILE = "README.md"
 README_SHA256 = "5400d9330782f172cb50a883b9f3d66f754e3c9e5fbb3f244cdbe09810a718d0"
+
+# Round 13 uses one additional report from the same immutable commit: the
+# repository's consolidated final report.  It is the source for the public
+# outcomes of the F/O submission batches and therefore for the OOF-to-board
+# transfer table.  Pinning it separately keeps the round-13 evidence bound to
+# exact bytes without changing any round-12 candidate pin.
+ROUND13_FINAL_REPORT_FILE = "reports/FINAL_REPORT.md"
+ROUND13_FINAL_REPORT_SHA256 = (
+    "eff78104ff03f41e8052ad8123fddf29d582a29668dc848deed4b0ddaecc2526"
+)
+ROUND13_N_REPORT_FILE = "reports/submission_candidates_N.json"
+ROUND13_N_REPORT_SHA256 = (
+    "ee653f8c3221323685b90bc688577d65fec5aca7b2f5ce4113732e6123e50a70"
+)
+
+# The remaining batch reports back the exact frozen-CV deltas used by the
+# round-13 transfer table.  Each file is pinned independently before use.
+ROUND13_TRANSFER_REPORTS = {
+    "E": (
+        "reports/submission_candidates_E.json",
+        "08b450a089cce879eff1271c54925742795383cfcf1c16a8d3b2ccf1e1e522bc",
+    ),
+    "F": (
+        "reports/submission_candidates_F.json",
+        "7118475c6d068685d388519167af940621c82372154a0fea5cb66f75b6602846",
+    ),
+    "G": (
+        "reports/submission_candidates_G.json",
+        "b247420547b951f538e29b718ba712b514fb53e7f5cecc8f9562eae51cb8a460",
+    ),
+    "H": (
+        "reports/submission_candidates_H.json",
+        "8b17b7c859634d0eb5514f55387fc04714390dd38ad1776945fd66063391a922",
+    ),
+    "I": (
+        "reports/submission_candidates_I.json",
+        "f1a11135dd781139147fe589dec8893854cc59c2d12e82f864f918dbb52ccd7a",
+    ),
+    "K": (
+        "reports/submission_candidates_K.json",
+        "256710b4b4e4589c628d5a9a659aa25714371c511e1ca1ce75509bb8b4b96262",
+    ),
+    "L": (
+        "reports/submission_candidates_L.json",
+        "afd8c66ff45843b9d7f44ad6e169c2e241d8f52eae6284b05bd6e21c46ee945c",
+    ),
+    "M": (
+        "reports/submission_candidates_M.json",
+        "979e2351660384a6de4d9990cfc7417c5ca0b470c7dd1a62d399c06f7effb8ba",
+    ),
+}
 
 SOURCE_FILES = {
     "drop_m5": "submission_v6_residual_dropm5.csv",
@@ -254,6 +309,56 @@ def report_url(name: str) -> str:
 
 def readme_path() -> Path:
     return CACHE_ROOT / README_FILE
+
+
+def round13_final_report_path() -> Path:
+    """The pinned consolidated report used by the round-13 transfer audit."""
+    return CACHE_ROOT / ROUND13_FINAL_REPORT_FILE
+
+
+def load_round13_final_report() -> str:
+    """Load the round-13 consolidated report after verifying its digest."""
+    path = round13_final_report_path()
+    if not path.exists():
+        raise FileNotFoundError(f"missing pinned final report: {path}")
+    digest = sha256_file(path)
+    if digest != ROUND13_FINAL_REPORT_SHA256:
+        raise ValueError(
+            f"round-13 final report SHA-256 mismatch; expected "
+            f"{ROUND13_FINAL_REPORT_SHA256}, got {digest}"
+        )
+    return path.read_text()
+
+
+def load_round13_n_report() -> dict:
+    """Load the pinned N-batch report used for exact N1/N2 OOF deltas."""
+    path = CACHE_ROOT / ROUND13_N_REPORT_FILE
+    if not path.exists():
+        raise FileNotFoundError(f"missing pinned N report: {path}")
+    digest = sha256_file(path)
+    if digest != ROUND13_N_REPORT_SHA256:
+        raise ValueError(
+            f"round-13 N report SHA-256 mismatch; expected "
+            f"{ROUND13_N_REPORT_SHA256}, got {digest}"
+        )
+    return json.loads(path.read_text())
+
+
+def load_round13_transfer_report(batch: str) -> dict:
+    """Load one pinned batch report behind the round-13 transfer table."""
+    if batch not in ROUND13_TRANSFER_REPORTS:
+        raise KeyError(f"unknown round-13 transfer batch {batch!r}")
+    file_name, expected = ROUND13_TRANSFER_REPORTS[batch]
+    path = CACHE_ROOT / file_name
+    if not path.exists():
+        raise FileNotFoundError(f"missing pinned {batch} report: {path}")
+    digest = sha256_file(path)
+    if digest != expected:
+        raise ValueError(
+            f"round-13 {batch} report SHA-256 mismatch; expected "
+            f"{expected}, got {digest}"
+        )
+    return json.loads(path.read_text())
 
 
 def _validate_report(name: str, report: dict) -> None:

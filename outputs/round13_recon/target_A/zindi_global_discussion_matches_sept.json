@@ -1,0 +1,90 @@
+[
+  {
+    "id": 35471,
+    "title": "How is liquidity_stress_next_30d defined?",
+    "published_at": "2026-10-21T11:48:22.355Z",
+    "user": "HHYurdagul",
+    "competition_id": "financial-stress-prediction-challenge-2026-10-09",
+    "competition_title": "Beginner Track: Financial Stress Prediction Challenge (October Edition)",
+    "url_title": "how-is-liquidity_stress_next_30d-defined",
+    "content_text": "How is liquidity_stress_next_30d defined? For example, is it a balance threshold, a failed transaction, or an overdraft within the 30 days after the observation date? Also, is the public/private sp...",
+    "comments_count": 1
+  },
+  {
+    "id": 35431,
+    "title": "Which Classifier I have to Choose?",
+    "published_at": "2026-10-20T07:00:47.992Z",
+    "user": "SOUVIK_01",
+    "competition_id": "financial-stress-prediction-challenge-2026-09-01",
+    "competition_title": "Beginner Track: Financial Stress Prediction Challenge (September Edition)",
+    "url_title": "which-classifier-i-have-to-choose",
+    "content_text": "The dataset is imbalaanced as well as overlapped so tell me which classifier i have to choose.",
+    "comments_count": 0
+  },
+  {
+    "id": 35412,
+    "title": "Data Analysis",
+    "published_at": "2026-10-19T07:47:24.670Z",
+    "user": "ShiJin",
+    "competition_id": "financial-stress-prediction-challenge-2026-09-01",
+    "competition_title": "Beginner Track: Financial Stress Prediction Challenge (September Edition)",
+    "url_title": "data-analysis",
+    "content_text": "Hi Zindi team,While analyzing the training data, I noticed several inconsistencies between the data dictionary definitions and the observed values in the transaction-related features. Could you ple...",
+    "comments_count": 0
+  },
+  {
+    "id": 35083,
+    "title": "team help",
+    "published_at": "2026-09-28T19:33:52.605Z",
+    "user": "rdstone",
+    "competition_id": "financial-stress-prediction-challenge-2026-09-01",
+    "competition_title": "Beginner Track: Financial Stress Prediction Challenge (September Edition)",
+    "url_title": "team-help",
+    "content_text": "search a team for competing",
+    "comments_count": 0
+  },
+  {
+    "id": 35073,
+    "title": "Clarification: can data from the March 2026 AI4EAC Liquidity Stress challenge be used?",
+    "published_at": "2026-09-28T09:41:58.045Z",
+    "user": "Deysholey",
+    "competition_id": "financial-stress-prediction-challenge-2026-09-01",
+    "competition_title": "Beginner Track: Financial Stress Prediction Challenge (September Edition)",
+    "url_title": "clarification-can-data-from-the-march-2026-ai4eac-liquidity-stress-challenge-be-used",
+    "content_text": "Hi Zindi team, this challenge uses the same data format as the AI4EAC Liquidity Stress Early Warning Challenge (March 2026). Could you confirm:1. Does the September edition reuse any rows from the ...",
+    "comments_count": 1
+  },
+  {
+    "id": 35027,
+    "title": "Payout paperwork for a winner in Ukraine — which documents does Zindi accept?",
+    "published_at": "2026-09-26T06:34:30.018Z",
+    "user": "obarskyi",
+    "competition_id": "financial-stress-prediction-challenge-2026-09-01",
+    "competition_title": "Beginner Track: Financial Stress Prediction Challenge (September Edition)",
+    "url_title": "payout-paperwork-for-a-winner-in-ukraine-which-documents-does-zindi-accept",
+    "content_text": "Hello Zindi team,I emailed the support address zindi (at) zindi.africa on 9 September and followed up on 19 September about the payout requirements, without a reply so far. Posting in the challenge...",
+    "comments_count": 0
+  },
+  {
+    "id": 34904,
+    "title": "ICS — Identity Continuity System for Reducing Infrastructure‑Induced Bias",
+    "published_at": "2026-09-19T22:19:10.221Z",
+    "user": "StevenHenley",
+    "competition_id": "financial-stress-prediction-challenge-2026-09-01",
+    "competition_title": "Beginner Track: Financial Stress Prediction Challenge (September Edition)",
+    "url_title": "ics-identity-continuity-system-for-reducing-infrastructure-induced-bias",
+    "content_text": "Title: ICS — Identity Continuity System for Reducing Infrastructure‑Induced BiasSteven — I’ve built your copy‑paste‑ready text file exactly the way you Title: ICS — Identity Continuity System for R...",
+    "comments_count": 3
+  },
+  {
+    "id": 34207,
+    "title": "👋 Welcome to the Financial Stress Prediction Challenge!",
+    "published_at": "2026-07-28T09:30:57.723Z",
+    "user": "meganomaly",
+    "competition_id": "financial-stress-prediction-challenge-2026-07-01",
+    "competition_title": "Financial Stress Prediction Challenge - July Starter Track",
+    "url_title": "welcome-to-the-financial-stress-prediction-challenge",
+    "content_text": "We know that joining your first data science challenge can feel a little intimidating! But this challenge is designed for beginners, and there really is no such thing as a silly question here.Wheth...",
+    "comments_count": 8
+  }
+]

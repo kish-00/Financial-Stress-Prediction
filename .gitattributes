@@ -1,0 +1,6 @@
+# Round-13 recon captures are immutable evidence: web pages, API responses and
+# agent reports are committed byte-for-byte so their SHA-256 pins remain valid.
+# They are not source files and may contain trailing whitespace from the remote
+# service or Markdown hard line breaks, so exclude them from whitespace checks
+# and from textual diffs without modifying the bytes.
+outputs/round13_recon/** -diff

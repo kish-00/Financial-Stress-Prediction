@@ -14,7 +14,7 @@ mobile-money transaction history. Output is a probability per `ID`.
 | Train rows | 40,000 |
 | Test rows  | 30,000 |
 | Target rate | 15 % positive |
-| Metric (public) | **60% Log Loss + 40% ROC-AUC**, each component normalised by the platform. The Log Loss normalisation denominator is edition-specific and **not published** for October, so the offline `0.6*LogLoss + 0.4*(1-ROC-AUC)` is an *unnormalised selection proxy*, not the platform score (see below) |
+| Metric (public) | **60% Log Loss + 40% ROC-AUC**, each component normalised by the platform. The Log Loss normalisation denominator is edition-specific; round 13 measured October's own value as **D = 0.595** from hash-pinned platform receipts (third-party-reported, not an authenticated pull for our IDs), so the offline `0.6*LogLoss + 0.4*(1-ROC-AUC)` remains an *unnormalised selection proxy*, not the platform score (see below) |
 | Per-row features | 184 raw columns, expanded to 707 engineered features |
 | Key constraint | Probabilities only — **no thresholding / rounding**; open-source libs only; max 10 submissions/day, 200 total |
 
@@ -1143,8 +1143,8 @@ same proxy: the structural member alone beats the whole blend.
 
 ## The exact ship gate
 
-`code/ship_gate.py` is the decision procedure, because the platform's Log Loss
-normalisation denominator is unpublished:
+`code/ship_gate.py` is the decision procedure, and it still evaluates every
+denominator assumption rather than trusting one receipt:
 
 * nested calibrated blend (`prob` + `poly3`) — weights, calibrator and
   calibration shift are all fitted out of fold;

@@ -7,8 +7,10 @@ levers lives in `docs/CLOSED_LEADS.md` and the shipped-state story in `README.md
 
 **Board metric:** the official October rule is **Log Loss 60% + ROC-AUC 40%**,
 with each component normalised by the platform. The Log Loss normalisation
-denominator is **edition-specific and unpublished**, so the offline
-`comp_metric = 0.6*LogLoss + 0.4*(1-AUC)` is an *unnormalised selection
+denominator is **edition-specific**; round 13 measured October's directly from
+hash-pinned platform receipts as **D = 0.595** (§10), while the sibling edition's
+0.595061 remains its own value. The offline
+`comp_metric = 0.6*LogLoss + 0.4*(1-AUC)` is still an *unnormalised selection
 proxy*, not the platform score; every ship decision is re-checked with the
 normalised score under every denominator assumption tested. Round 11's level
 probes falsified the old `1 - RMSE` reading three ways, and the round-10
@@ -602,3 +604,96 @@ Artifacts: `outputs/board_readings_external_a8c5a35.json`,
 `outputs/ship_gate_external_slot2.json`,
 `outputs/reproduction_struct_lgb_external_dropm5_s50.json`, and
 `docs/EXTERNAL_BATCH_R12.md`.
+
+---
+
+## 10. Round 13: October's metric, the leader gap, and the transfer filter
+
+Round 13 was a web-only recon round. No GPU job, feature change, model refit, or
+mass board probe was funded. Its purpose was to decide whether any *published*
+recipe could beat the existing pair before the 30 Nov private reveal; the full
+survey, including a negative result, is recorded in `docs/CLOSED_LEADS.md` §25.
+Nothing in this section changes the private slots: slot 1 remains
+`submission_r11_structural_alone.csv` and slot 2 remains
+`submission_external_O1.csv`.
+
+### October's denominator is measured, not borrowed
+
+The pinned third-party commit
+`Izzytech254/Financial-Stress-Prediction@a8c5a355c947aab777a029be303b7192a44541f3`
+contains two October platform receipts with both raw components:
+
+| candidate | public score | Log Loss | ROC-AUC | implied D |
+|---|---:|---:|---:|---:|
+| N2 | 0.744792129 | 0.223489094 | 0.925398208 | 0.5949999984514159 |
+| O1 | 0.744795320 | 0.223485123 | 0.925396175 | 0.5949999980032229 |
+
+Solving `board = 0.6·(1 − LL/D) + 0.4·AUC` gives a spread of `4.48e-10` between
+the two receipts and reconstructs each published score exactly. October's
+denominator is therefore **D = 0.595**. The sibling edition's 0.595061 is not
+October's value, though the 6.1e-5 difference changes no decision. Evidence:
+`outputs/october_metric_constant.json`; script: `code/round13_evidence.py`;
+contract: `code/test_round13_evidence.py`.
+
+The receipts are a *third-party transcription* of platform values. They identify
+the October rule and constant, but they are not an authenticated platform receipt
+for our own submission IDs. Target E (a per-metric receipt for `YVgAtjSJ` or
+`D8NBR4Zw`) was not available, so the decomposition below is algebraic, not a
+measurement of the leader's raw components.
+
+### The public gap to the leader is one small metric move
+
+With O1's raw components held fixed, the leader's `0.745028417` implies:
+
+| held fixed | leader must have | delta vs O1 |
+|---|---:|---:|
+| AUC = 0.925396175 | public Log Loss ≤ **0.223253969** | −0.000231154 |
+| Log Loss = 0.223485123 | public AUC ≥ **0.925978916** | +0.000582741 |
+
+Against our staged O1 reading of `0.744792747`, the public gap is
+`+0.000235670`. Either a ~2.3e-4 Log Loss gain or a ~5.8e-4 AUC gain closes it;
+we do not know which half the leader won with. This is why a public-only reading
+that is smaller than the promotion bar is not evidence of private superiority.
+
+### OOF gain is not a ranking rule
+
+`outputs/transfer_table_external_a8c5a35.json` audits every candidate in the
+pinned repository for which the same frozen protocol produced both an OOF delta
+and a public score. The decisive rows are:
+
+| family | representative candidates | measured transfer ratio | verdict |
+|---|---|---:|---|
+| regularized logistic calibration | F2, F3, G1, H1, I1 | 0.45–0.71 | transfers |
+| moderate logistic interaction | K2, L1, L2, N1, N2, O1 | 0.45–0.55 | transfers at moderate dose |
+| high-weight expanded interaction | M1, M2, M3 | −0.43–0.05 | does not transfer |
+| v8 structural blend | C, D | −0.63–−0.60 | does not transfer |
+| rank/isotonic | A | −2.98 | does not transfer |
+
+The trap is explicit: C and D had the repository's best OOF gains (`+5.18e-4`
+and `+6.21e-4`) and still lost on the board by `−3.29e-4` and `−3.70e-4`.
+A candidate from a family with no measured transfer ratio is treated as zero,
+not as its OOF gain.
+
+### The promotion bar is measured for a paired difference
+
+`outputs/mdd_public_split.json` estimates the one-sigma sampling error of a
+*difference* between near-identical predictions on a fixed public subset. It uses
+labelled OOF rows, because the unlabelled test rows cannot expose paired
+log-loss dispersion. The working local pair (`struct_lgb_lopo_s42` versus
+`r11_structural_gated`) has test probability MAD `0.003306`, which is larger than
+the actual O1-versus-slot-1 MAD `0.003029`; its 9,000-row board standard error is
+`0.000220165`, confirming the plan's ≈`2.2e-4` estimate. The same calculation at
+6,000 rows gives `0.000269646` and at 30,000 rows `0.000120589`. A smaller local
+pair with test MAD `0.002424` gives `0.000175781`, so the working number is the
+conservative end of the bracket. The public split is fixed: this is subset
+sampling variability, not randomness in a repeated board score. A public-only
+decision therefore needs at least **3.0e-4** before it can promote a candidate.
+
+Artifacts: `outputs/october_metric_constant.json`,
+`outputs/transfer_table_external_a8c5a35.json`,
+`outputs/mdd_public_split.json`, `outputs/round13_recon_index.json`,
+`code/round13_evidence.py`, `code/round13_recon_evidence.py`,
+`code/test_round13_evidence.py`, `code/test_round13_recon_evidence.py`, and the
+ten newly pinned raw reports under
+`outputs/external_raw/izzytech254_a8c5a35/reports/` (the consolidated final
+report plus batches E, F, G, H, I, K, L, M, N and the already-pinned O report).

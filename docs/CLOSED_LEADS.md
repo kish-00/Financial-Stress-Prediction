@@ -1034,6 +1034,14 @@ Three findings, in order of how much they change:
    D (the offsets absorb it), which is exactly why the sibling's rubric was
    the right place to get the constant.
 
+5. **Round 13 update — October's own value is now measured.** Two independent
+   October platform receipts transcribed in the pinned external repository give
+   `D = 0.5949999984514159` (N2) and `D = 0.5949999980032229` (O1), agreeing to
+   `4.5e-10`. October's constant is **0.595**, not the sibling's 0.595061. The
+   evidence is third-party-reported, not an authenticated pull from our own
+   account; the limitation and the exact file hashes are in
+   `outputs/october_metric_constant.json`. The ship gate bracket is unchanged.
+
 What the measurement unlocks: an invertible board model. Given a candidate's
 AUC, a target public score has a required Log Loss; given the calibrated
 mapping, that is a required OOF Log Loss (`code/board_score.py` section 4):
@@ -1461,3 +1469,295 @@ Artifacts: `docs/EXTERNAL_BATCH_R12.md`,
 `code/external_candidate_evidence.py`,
 `code/stage_external_candidates.py`, `code/board_readings_external.py`,
 `code/check_external_reproduction.py`.
+
+## 25. Round-13 winner recon (28 Nov 2026): result and source ledger
+
+**Scope.** Track 2 only: web-only recon for a stronger *published* recipe before
+the 30 Nov private reveal. No GPU, no feature work, no model refit, no noise
+mining, and no mass board probing were funded. Zero board submissions were made
+during this round. The two private slots were not changed.
+
+### Source pins used before any evidence was read
+
+All new round-13 evidence comes from one immutable public commit,
+`Izzytech254/Financial-Stress-Prediction@a8c5a355c947aab777a029be303b7192a44541f3`.
+It was already pinned by round 12; round 13 adds ten reports. Each file below was
+fetched from
+`https://raw.githubusercontent.com/<repo>/<sha>/<file>` and its SHA-256 matched
+against the committed byte copy before use:
+
+| report | SHA-256 |
+|---|---|
+| `reports/FINAL_REPORT.md` | `eff78104ff03f41e8052ad8123fddf29d582a29668dc848deed4b0ddaecc2526` |
+| `reports/submission_candidates_E.json` | `08b450a089cce879eff1271c54925742795383cfcf1c16a8d3b2ccf1e1e522bc` |
+| `reports/submission_candidates_F.json` | `7118475c6d068685d388519167af940621c82372154a0fea5cb66f75b6602846` |
+| `reports/submission_candidates_G.json` | `b247420547b951f538e29b718ba712b514fb53e7f5cecc8f9562eae51cb8a460` |
+| `reports/submission_candidates_H.json` | `8b17b7c859634d0eb5514f55387fc04714390dd38ad1776945fd66063391a922` |
+| `reports/submission_candidates_I.json` | `f1a11135dd781139147fe589dec8893854cc59c2d12e82f864f918dbb52ccd7a` |
+| `reports/submission_candidates_K.json` | `256710b4b4e4589c628d5a9a659aa25714371c511e1ca1ce75509bb8b4b96262` |
+| `reports/submission_candidates_L.json` | `afd8c66ff45843b9d7f44ad6e169c2e241d8f52eae6284b05bd6e21c46ee945c` |
+| `reports/submission_candidates_M.json` | `979e2351660384a6de4d9990cfc7417c5ca0b470c7dd1a62d399c06f7effb8ba` |
+| `reports/submission_candidates_N.json` | `ee653f8c3221323685b90bc688577d65fec5aca7b2f5ce4113732e6123e50a70` |
+
+The already-pinned round-12 `reports/submission_candidates_O.json`
+(SHA-256 `b4f47436e1ca207f8bce47ddd75bd41ba0e3181b8e21eb632495c0efc2dd8437`)
+is also used. The pins are owned by
+`code/external_candidate_evidence.py` and are enforced on every script run;
+`code/test_round13_evidence.py` proves that a changed digest is rejected.
+
+### Measurements that change no slots
+
+1. **October's denominator is `D = 0.595`.** Two independent October receipts
+   (N2 and O1) give `0.5949999984514159` and `0.5949999980032229`, agreeing to
+   `4.5e-10` and reconstructing each published score exactly. This is a
+   third-party transcription of platform values, not an authenticated receipt for
+   our own submissions, but it identifies the edition constant. Artifact:
+   `outputs/october_metric_constant.json`.
+
+2. **The leader's gap is one small metric move.** Holding O1's AUC fixed, the
+   leader needs public LL ≤ `0.223253969` (−`0.000231154`); holding O1's LL fixed,
+   the leader needs AUC ≥ `0.925978916` (`+0.000582741`). Against our staged O1
+   reading the public gap is `+0.000235670`. We cannot decompose the leader's own
+   LL/AUC because Target E was skipped by the user, so this remains algebra,
+   not a measurement of the leader.
+
+3. **OOF rank is not a candidate rank.** The pinned repository's own public
+   outcomes show the trap directly: C and D had the best frozen-CV gains
+   (`+0.000518241`, `+0.000620754`) and lost on the board (`−0.000328948`,
+   `−0.000369579`); A's rank/isotonic map lost by `−0.0011436`; M1–M3 regressed
+   monotonically with expanded-interaction weight. The only families that
+   transferred were regularized logistic calibration (ratio 0.45–0.71) and
+   moderate logistic interaction (0.45–0.55). Artifact:
+   `outputs/transfer_table_external_a8c5a35.json`.
+
+4. **The public-only promotion bar stays `3.0e-4`.** A paired local structural
+   pair whose test probability MAD (`0.003306`) brackets the actual O1-versus-slot-1
+   MAD (`0.003029`) gives a 9,000-row board standard error of `0.000220165`,
+   confirming the plan's ≈`2.2e-4` estimate. A public split is fixed, so this is
+   subset-to-subset variability, not randomness in a repeated board score.
+   Artifact: `outputs/mdd_public_split.json`.
+
+### Target A — September edition winner: NEGATIVE
+
+Target A resolved the final September winner as **`zaher-m` / Mahmoud Zaher**,
+private rank **1** at `0.735756159`, public rank 4 at `0.744620606`. The
+public-rank-1 team `Giran` finished private rank 6 and is therefore not the final
+winner. The runner-up is `Abdo_VDL` at `0.735747898`; the winner's private margin
+was only `0.000008261`, so identity was established from the dated participation
+records rather than inferred from a public leaderboard snapshot.
+
+No public winner artefact was found: no repository, notebook, submission file,
+write-up, mechanism, OOF protocol, or winner OOF metric. The report records all
+**59 unique web-search queries**, **18 direct-fetch URLs**, **69 shell-surface
+records**, and the GitHub API/HTML/code/commit/user/topic plus Zindi API,
+profile, discussion, catalogue, and archive surfaces. The only strong artefact
+recovered is the **runner-up** repository
+`AbderrahmaneTB/financial-stress-prediction-2nd-place@24b058dd182e33d5e10615b839157e57132017c6`,
+whose decisive files are pinned:
+
+| file | SHA-256 |
+|---|---|
+| `README.md` | `b77619188a9d4ed640aed0732427f5875f31267e1d338b6508750db5317ba504` |
+| `docs/DOCUMENTATION.md` | `e388c37b782ee0ab1ef5ce207e9dd749ab7fe1b6c0c344963cb51591d6934c94` |
+| `docs/Documentation_Abdo_VDL.pdf` | `4a2963c070cc104a38ad71862147f0367fb159003436cf55d759ba65c197d8f9` |
+| `best_model_r1mzf.py` | `ed0c0e225b12465832d76229a7778d94b18ab5e271138e2e117b5a20d5f7a9f5` |
+| `final_model_mz.py` | `c5bdb3ff1bbbb05af054f608ec349ffedd23e890dc31575180b9830f379993c7` |
+| `data_insights.py` | `932c7c0c9bbdfc9a904b1aa92aa60bc1607eac24f4277905f797772a744d75dd` |
+| `requirements.txt` | `76c1edbd8ea07b09c564759e107a11b0a44208aece7f0a77bce5b7dfb4fcb656` |
+| `submissions/v14_all_MZF_s50_avg5_mrank.csv` | `270ef799f124ec05cfd13f56593d43e022f3b6cfad42a6068941998aba6ac9a7` |
+| `submissions/v14_all_MZF_s50_avg5_mrank_t200.csv` | `9bae8f1947b3cf4c6ed83d191b24d5428178165a671fe7feb96c176bcdd57169` |
+
+That runner-up recipe is already reconstructed locally in round 12 (`RESEARCH.md`
+§2, `docs/CLOSED_LEADS.md` §21), so it is not a new candidate. Twelve further
+repositories were cloned only to pin their HEAD commit and hash retained files;
+all were excluded as non-winner artefacts, with reasons in the report.
+
+**Gate result:** G0 NOT PASSED (identity/rank pinned, but no winner
+owner/repo/commit/per-file artefact), G1 NOT ASSESSABLE (no winner code, OOF
+protocol, OOF metric, or verifiable test vector), G2 unavailable, G3 NOT
+ASSESSABLE. No candidate was promoted and no model, slot, ship, board, or
+promotion decision changed.
+
+Evidence: `outputs/round13_recon/target_A/report.md` (SHA-256
+`2c65e9307cac85ec1ddb99b079feea057d6078d4029b9c3fb480d6d8b90dea26`) and
+`outputs/round13_recon/target_A/SHA256SUMS.txt` (SHA-256
+`0e648d95e1dbc722e982869b286ede6103346148ff9de134d41056f895103022`, 699
+entries). The two call transcripts, the GitHub search ledgers, the Zindi
+participation/profile/rank receipts, and the full runner-up context are
+committed beside them; the remaining large candidate-repository bytes are
+hash-pinned in the manifest but not duplicated. The index records
+`raw_responses_committed: false`.
+
+### Target B — July Starter Track: NEGATIVE
+
+The July edition was confirmed as the distinct competition
+`financial-stress-prediction-challenge-2026-07-01` (“Financial Stress Prediction
+Challenge - July Starter Track”). Its private winner is `hassanql` at
+`0.733687253`, private runner-up `AlexanderPfefferle` at `0.733221168`, and
+public runner-up `PIO` (private rank 3). No published solution artefact,
+notebook, or write-up was found for the winner or either runner-up.
+
+The only published July repositories that were inspected belong to lower-ranked
+entries and are therefore not winner evidence:
+
+| handle | commit | outcome |
+|---|---|---|
+| `Sharruk` | `c2ab2b24d033b3088051bb1bcd3ce40571ff8b8e` | documented ensemble pipeline, final rank 67 |
+| `Ilumiles` | `e593982f8bb1fa4fda9fa7ff569dd439be1935e5` | published notebook metrics, final rank 150 |
+| `frenky869` | `d6565d7aa3d1b8c63e0ac9c050705734d6863d73` | distinct main competition, no published rank |
+
+`khalwaniev` was excluded as August 2026; `Chrisolande/liquidity` and
+`Chrisolande/final_submission` were excluded because neither establishes an
+edition, rank, or board score. The report records all 40 search queries, 13
+direct fetch URLs, 28 GitHub queries, Zindi/Wayback routes, and a
+source-by-source decision-impact audit.
+
+**Gate result:** G0 FAIL (no artefact URL + commit SHA + per-file SHA-256 for a
+winner or runner-up), G1 FAIL (no published OOF protocol, vector, or solution
+artefact), G2 FAIL (unknown family ⇒ transfer ratio 0 ⇒ predicted gain 0), G3
+FAIL, G4 not reached. No Target B source changed the board, slots, model,
+features, calibration, ship gate, or any promotion decision.
+
+Evidence: `outputs/round13_recon/target_B/report.md` (SHA-256
+`d91ba04544994cd4a267b62287f07d751cd793240b2486eabbec3714b4365a26`) and
+`outputs/round13_recon/target_B/SHA256SUMS.txt` (SHA-256
+`d6bedc3f3ea00ec8435426bbb74d710864fe1b563592ea5d82757767a73410b3`, 157
+entries). The four small decision-relevant ledgers named in the report are
+committed beside them. The remaining manifest entries are large repository data
+and trained-model artefacts; their digests and source URLs are recorded, but the
+bulky bytes are not duplicated in this repository. The recon index records that
+limitation with `raw_responses_committed: false`.
+
+### Target C — current leader and nearby handles: NEGATIVE
+
+Target C searched the leader's handles and the competition's team surface. The
+canonical public scores corroborate the snapshot: `clearout` rank 1 at
+`0.745028417`, `Ethan233` rank 2 at `0.744989859`, `AliHezaveh` rank 4 at
+`0.744731646`, `Summit` rank 6 at `0.744695931`, and `harshithvarma007` rank 7 at
+`0.744658525`. `Alihezaveh` resolves to `AliHezaveh` and was `6e-7` above the
+plan's recorded score; `Alikelzaveth`, `linoadeeb`, `Irnoaebeh`, and
+`Chipistay_1` have no public Zindi profile endpoint.
+
+Exact GitHub accounts exist for `Clearout`, `Ethan233`, `Summit`, and
+`Harshithvarma007`, but none is corroborated by a Zindi profile link, a signed
+announcement, repository metadata, or a relevant October solution repository.
+All five reachable Zindi profiles have empty affiliation fields. The competition
+allows teams (maximum four members, 214 leaderboard participations), but the
+participation, team, and discussion endpoints return 404 without an
+authenticated participant session, so team membership is **unresolved**, not
+proven absent. The visible `clearout` discussion excerpt says “our team” but
+names no members and links no code.
+
+GitHub code search for `liquidity_stress_next_30d` returned **185 results across
+24 unique repositories**; none provided target-handle provenance. Several public
+financial-stress repositories surfaced (`asClement`, `hardeykunley7`,
+`kolistic4u`, `kiptoolangz-rizzy`, and the already-audited `Izzytech254`), but
+their files were not fetched or attributed, so no mechanism or metric claim was
+made from them. The frontend bundle used to identify Zindi endpoint shapes is
+hash-pinned at `bb0b43c936e8ff91939705e84de8720d5ff407cd9c53476ed51132fadf4eae85`.
+
+**Gate result:** G0 FAIL (no canonical Zindi→GitHub link or equivalent identity
+evidence), G1/G3 NOT ASSESSABLE, G2 **0** under the conservative rule, G4 not
+triggered. No source from Target C was used for any model, gain, submission, or
+slot decision.
+
+Evidence: `outputs/round13_recon/target_C/report.md` (SHA-256
+`8cb42269e6646963f5b7f6f1462645a2f51a576bf6ef2bb38ab280356254c9e9`) and
+`outputs/round13_recon/target_C/SHA256SUMS.txt` (SHA-256
+`856a3772255e81622b3b6389e7f403f1c63b17635694247ecb95ea1ebb7c93e6`), whose 196
+entries all verify against the captured raw Zindi/GitHub responses. The raw
+responses themselves are committed beside the manifest.
+
+### Target D — forum and the “estrato” claim: NEGATIVE
+
+Target D harvested the complete publicly indexed discussion set for the October
+competition and resolved the named LinkedIn lead. All six indexed October threads
+were checked (`36590`, `35823`, `35477`, `35471`, `35414`, `35357`): they contain
+general praise, a “how is modelling going” question, a “why still hard” question,
+a target-definition answer, a feature-permission question, and greetings. None
+contains a recipe, OOF metric, test vector, or write-up. The competition is
+access-restricted: the competition API returns an empty record, the
+competition-discussions endpoint and every thread/comment endpoint return 404,
+and the public competition pages are “Page not found”. The negative result is
+therefore bounded to the complete *publicly indexed* set; inaccessible comment
+bodies cannot be ruled out.
+
+The March AI4EAC `Liquidity Stress Early Warning Challenge` was checked and
+excluded as a different edition; its 11 discussions are pinned at SHA-256
+`a6e7462d8274495164a20133ff858b756fd49dfb55e24377b2e56cc64e7302c6`. The two
+October forum receipts are pinned at
+`c3302197668e9e0b461870cd0457a5c8154ef1db51b0bd3bec11f006f0530b65`
+(`current_discussions_match.json`) and
+`56c407602d979ec46b86f5e0aa130005601900d1dc2bbafb3e6b6611f09dfe77`
+(`zindi_global_discussions_page0_api.json`).
+
+The matching Nestor Arriaga profile is a Mexican natural-resources /
+geospatial analyst. The identified `ESTRATO — Inteligencia territorial para
+México` is a GIS/territorial-intelligence portfolio prototype, not a
+liquidity-stress model. The only concrete code artefact is
+`NestorArriaga/portfolio_nestor_arriaga@d3ffa872dcb69f2a7e46341effa0c1785439886d`;
+its public files pin to:
+
+| file | SHA-256 |
+|---|---|
+| `README.md` | `58056896672a7e75e33c087c43bffdd53112322d5d142c115e9bf07eae01af92` |
+| `web/public/sistemas/manifest.json` | `40d3d098d246e8858d985847463c8e4c84d53f01e0fefec38ff3cf62b728c507` |
+| `web/scripts/build_sistemas.py` | `8f74d4b82e34f3cee70d14ecc44b02e4844702176500b8e699c908e8e7224855` |
+| `web/src/components/sistemas/registro.ts` | `d4c711e900283e7860581ab045b530b3a5a7c245f327303510e85972c3a7070d` |
+| `web/src/components/sistemas/Sistema.tsx` | `0f6cc77338a21dd2e6849bce761ca5d3bc4ad9a7ed2c70add52757ba10fd273a` |
+
+`build_sistemas.py` states that the captures originate outside the repository
+and only optimized derivatives and a neutral manifest are public, so ESTRATO is
+a product concept represented by portfolio code/assets, not a competition
+solution. Its mechanism family (GIS decision support) is not one of the two
+transferable families in the round-13 transfer table. The alleged 24 Nov
+first-place post was not found: the only exact recovered post
+(`linkedin_nestor_cartography_post_jina.md`, SHA-256
+`144f825629f3f981c1e8c388e8f7a6078741797b9a182e87077ae090416a48ac`) is dated
+**31 Aug 2026** and contains no Zindi, challenge, liquidity-stress, or
+first-place statement.
+
+**Gate result:** G0 not satisfied for an October candidate, G1/G3 not reached,
+G2 not computable (missing family ratio ⇒ zero eligible gain), G4 not reached.
+No model was trained, no lever reopened, no slot changed, and no board probe was
+submitted. The pinned evidence was used only to reject the ESTRATO lead and
+record this negative result.
+
+Evidence: `outputs/round13_recon/target_D/report.md` (SHA-256
+`2248cbe0a03332180f21f545142648f8ccfaa3f01101c29a649fe76e6ac38be9`) and
+`outputs/round13_recon/target_D/SHA256SUMS.txt` (SHA-256
+`8778ed0406aa6252f346441074e477cfdfd6477226bb135bb602d6705cf9fbe4`, 23 pinned
+responses; two oversized API pages are stored gzip-compressed and verified
+against their uncompressed digests). The report records all 74 exact search
+queries and the 1–3 December write-up harvest checklist.
+
+### Gate outcome
+
+Targets A, B, C and D all close **negative**: no winner artefact, no July winner
+artefact, no attributable leader artefact, and no qualifying forum/“estrato”
+artefact. No new artefact cleared G0–G3. In particular, the high-OOF families in
+the pinned batch fail G2 once the measured family transfer ratio is applied:
+their expected board gain over O1 is zero or negative, so they cannot close the
+`+0.000235670` public gap. The two local vectors with exact reproduction evidence (`drop_m5`
+and the structural member) were already evaluated in round 12 and are not new
+round-13 candidates. With no G4 probe eligible, no board submission was spent
+and the pair remains:
+
+1. `submission_r11_structural_alone.csv` (`D8NBR4Zw`, `0.744623096`);
+2. `submission_external_O1.csv` (`YVgAtjSJ`, `0.744792747`).
+
+Clean fallback: `submission_external_B.csv` (`TBtBEFBP`, `0.744692265`).
+
+### Target E (per-metric receipt for our own submissions)
+
+The authenticated detail endpoint was identified from Zindi's frontend bundle
+(`GET /v1/competitions/{slug}/submissions/{id}`), and a read-only local console
+snippet was supplied, but the user chose **Skip Target E**. No authenticated
+per-metric receipt for `YVgAtjSJ` or `D8NBR4Zw` was captured; none is claimed.
+
+Artifacts: `code/round13_evidence.py`, `code/test_round13_evidence.py`,
+`code/round13_recon_evidence.py`, `code/test_round13_recon_evidence.py`,
+`outputs/october_metric_constant.json`,
+`outputs/transfer_table_external_a8c5a35.json`,
+`outputs/mdd_public_split.json`, `outputs/round13_recon_index.json`, and the ten
+pinned external reports plus per-target recon responses listed above.
