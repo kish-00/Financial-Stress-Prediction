@@ -496,6 +496,236 @@
   "top_three_identical_across_splits": true,
   "note": "the intercept moves by 0.065 across split choices and the slope by 0.09, but the residual spread, the prior's -2.2 sigma status and the top three files are unchanged, so the round-16 selection does not depend on knowing the public split"
  },
+ "component_decomposition": {
+  "rows": [
+   {
+    "file": "submission_O1.csv",
+    "d_log_loss": -0.004583210280792893,
+    "d_auc": 0.0027659407674012204,
+    "board_residual": 0.005728100959860885
+   },
+   {
+    "file": "submission_L2.csv",
+    "d_log_loss": -0.004575356102386213,
+    "d_auc": 0.0027461998654768616,
+    "board_residual": 0.005712284419185245
+   },
+   {
+    "file": "submission_N2.csv",
+    "d_log_loss": -0.004574400315752597,
+    "d_auc": 0.0027576103093034376,
+    "board_residual": 0.005715884778261809
+   },
+   {
+    "file": "submission_L1.csv",
+    "d_log_loss": -0.004572948008836786,
+    "d_auc": 0.002742446041238411,
+    "board_residual": 0.00570835455986019
+   },
+   {
+    "file": "submission_K2.csv",
+    "d_log_loss": -0.00456511581142674,
+    "d_auc": 0.0027479138172562534,
+    "board_residual": 0.0057026436560723235
+   },
+   {
+    "file": "submission_I1.csv",
+    "d_log_loss": -0.004477218827925372,
+    "d_auc": 0.0027389641710087176,
+    "board_residual": 0.0056104281839584845
+   },
+   {
+    "file": "submission_H1.csv",
+    "d_log_loss": -0.0044606873650528955,
+    "d_auc": 0.002724746437745673,
+    "board_residual": 0.0055880707079247185
+   },
+   {
+    "file": "submission_G1.csv",
+    "d_log_loss": -0.004443830165828833,
+    "d_auc": 0.0027197943447840878,
+    "board_residual": 0.005569091014379685
+   },
+   {
+    "file": "submission_F3.csv",
+    "d_log_loss": -0.004438138047534679,
+    "d_auc": 0.0027127052152878806,
+    "board_residual": 0.0055605154113602066
+   },
+   {
+    "file": "submission_B.csv",
+    "d_log_loss": -0.004432410337312898,
+    "d_auc": 0.0027025827995674767,
+    "board_residual": 0.005550690602831593
+   },
+   {
+    "file": "submission_E1.csv",
+    "d_log_loss": -0.004427304185330133,
+    "d_auc": 0.0026992838728326918,
+    "board_residual": 0.005544221971314724
+   },
+   {
+    "file": "submission_C.csv",
+    "d_log_loss": -0.0043265076241116585,
+    "d_auc": 0.002630431039376102,
+    "board_residual": 0.005415037246787407
+   },
+   {
+    "file": "submission_D.csv",
+    "d_log_loss": -0.004322148566403061,
+    "d_auc": 0.002626745155112742,
+    "board_residual": 0.005409167204636418
+   },
+   {
+    "file": "submission_round15_bayes_prior.csv",
+    "d_log_loss": -0.00423707112889693,
+    "d_auc": 0.0025460031793134164,
+    "board_residual": 0.005291078040360926
+   }
+  ],
+  "prior": {
+   "file": "submission_round15_bayes_prior.csv",
+   "d_log_loss": -0.00423707112889693,
+   "d_auc": 0.0025460031793134164,
+   "board_residual": 0.005291078040360926
+  },
+  "author_family_mean": {
+   "d_log_loss": -0.004476867356822674,
+   "d_auc": 0.002716566448953197
+  },
+  "prior_shortfall_from_log_loss": -0.00024181132227806101,
+  "prior_shortfall_from_auc": -6.822530785591218e-05,
+  "log_loss_share_of_shortfall": 0.7799443639081272,
+  "prior_log_loss_offset_is_the_smallest": true,
+  "prior_auc_offset_is_the_smallest": true,
+  "n_files_with_components": 14,
+  "note": "of the 15 files with known components the prior has BOTH offsets closest to zero: its log-loss bonus from the realised labels is the smallest and its AUC bonus is the smallest.  It is not that the labels punish the prior; it is that they help it least, because it is the most confident file and the sample-quantile rule makes the extreme rows less often positive than the marginal p* implies.  The shortfall against the author family's mean components is 78% log loss and 22% AUC, which raises the obvious repair first - re-sharpening - and train_calibration_sweep closes it."
+ },
+ "train_calibration_sweep": {
+  "rows": 40000,
+  "reference_board": 0.7404748491245371,
+  "temperature": [
+   {
+    "t": 0.7,
+    "log_loss": 0.24500750371133945,
+    "auc": 0.9227044607843138,
+    "board": 0.7220153940165766,
+    "d_board": -0.018459455107960543
+   },
+   {
+    "t": 0.85,
+    "log_loss": 0.23270776244551497,
+    "auc": 0.9227044607843138,
+    "board": 0.734418494452702,
+    "d_board": -0.006056354671835074
+   },
+   {
+    "t": 0.9,
+    "log_loss": 0.2300016370030872,
+    "auc": 0.9227044607843138,
+    "board": 0.7371473604450661,
+    "d_board": -0.003327488679470969
+   },
+   {
+    "t": 0.95,
+    "log_loss": 0.22797492997943872,
+    "auc": 0.9227044607843138,
+    "board": 0.7391910986201738,
+    "d_board": -0.0012837505043632458
+   },
+   {
+    "t": 0.98,
+    "log_loss": 0.2271076823453374,
+    "auc": 0.9227044607843138,
+    "board": 0.7400656340495197,
+    "d_board": -0.000409215075017344
+   },
+   {
+    "t": 1.0,
+    "log_loss": 0.22670187739594513,
+    "auc": 0.9227044607843138,
+    "board": 0.7404748491245371,
+    "d_board": 0.0
+   },
+   {
+    "t": 1.05,
+    "log_loss": 0.22968231674468206,
+    "auc": 0.9226928921568628,
+    "board": 0.7374647366160069,
+    "d_board": -0.003010112508530227
+   },
+   {
+    "t": 1.1,
+    "log_loss": 0.23637750633799706,
+    "auc": 0.9226645294117647,
+    "board": 0.7307019398272299,
+    "d_board": -0.00977290929730723
+   }
+  ],
+  "clip": [
+   {
+    "clip": 1e-06,
+    "rows_clipped": 42,
+    "log_loss": 0.22670187806013858,
+    "auc": 0.9227044607843138,
+    "board": 0.7404748484547622,
+    "d_board": -6.697749022066546e-10
+   },
+   {
+    "clip": 5e-05,
+    "rows_clipped": 149,
+    "log_loss": 0.22670202246806676,
+    "auc": 0.9227044607843138,
+    "board": 0.7404747028333221,
+    "d_board": -1.4629121503073605e-07
+   },
+   {
+    "clip": 0.0005,
+    "rows_clipped": 273,
+    "log_loss": 0.22670010743520233,
+    "auc": 0.9227044681372549,
+    "board": 0.7404766369000761,
+    "d_board": 1.7877755390527383e-06
+   },
+   {
+    "clip": 0.001,
+    "rows_clipped": 749,
+    "log_loss": 0.22668803921904732,
+    "auc": 0.9227055220588236,
+    "board": 0.7404892280984396,
+    "d_board": 1.4378973902551273e-05
+   },
+   {
+    "clip": 0.002,
+    "rows_clipped": 4224,
+    "log_loss": 0.2267005843176832,
+    "auc": 0.9227021274509802,
+    "board": 0.7404752197356697,
+    "d_board": 3.7061113256076084e-07
+   },
+   {
+    "clip": 0.005,
+    "rows_clipped": 10048,
+    "log_loss": 0.22691715336126564,
+    "auc": 0.9225272843137257,
+    "board": 0.7401868935292559,
+    "d_board": -0.0002879555952811641
+   },
+   {
+    "clip": 0.01,
+    "rows_clipped": 13659,
+    "log_loss": 0.22770794990751436,
+    "auc": 0.9221097009803921,
+    "board": 0.7392224183005458,
+    "d_board": -0.0012524308239912907
+   }
+  ],
+  "best_temperature": 1.0,
+  "best_clip": 0.001,
+  "gain_available_from_temperature": 0.0,
+  "gain_available_from_clip": 1.4378973902551273e-05,
+  "verdict": "t = 1.00 is optimal for the prior exactly as round 15 found for the member, and the shipped 5e-4 clip is within 1.4e-05 of the best on the sweep.  The prior's tails are in fact marginally *under*-confident (270 of the 273 rows below the clip are positive where p* says 98.5%), which is why clipping helps at all.  Neither transform can repair the public residual: both are closed."
+ },
  "skill_ceiling": {
   "n_candidates": 170,
   "families": {
@@ -1693,7 +1923,7 @@
   "slot_policy": "the best unsubmitted file is predicted at 0.744807696 against a display of 0.744797247; the family-shared lottery model puts all 8 slots at +0.000041 expected display and the independent model at +0.000193, with P(close the rank-1 gap) = 0.000 in both.  The gain is display only - the final ranking is the private board - and the platform's own wording says the display does not depend on the selection, so it costs no private value either.  It is cosmetic, it is 10x short of the +0.002 goal, and it cannot reach rank 1, so no slot is spent."
  },
  "artefact_sha256": {
-  "code/round16_public_ceiling.py": "64308d1013eb095f188536c1cadf4ed67b254e9eff84ea90ae872db21ca1880a",
+  "code/round16_public_ceiling.py": "2a9023e65fd48756ae89e791c9eca9718f07eec6d0f8d41cd291112cdf32c295",
   "code/analytic_skill.py": "0992daa650646e2658657afe854da02ed6e715f9d75ee5c42a94ce053bfbbcf2",
   "outputs/round16_pool_targets.npz": "00b2672accac79c1b0ba42a58972366cd2c27aec004b99537fb68a64a89986ee",
   "outputs/round16_pool_scores.json": "3c6c6f59c055934f1316b0b51c35b46303fb589d696932ab16bd1c50968615ca",

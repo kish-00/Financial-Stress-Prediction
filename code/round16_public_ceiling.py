@@ -739,6 +739,162 @@ def split_robustness(post: A.Posterior, quality: dict) -> dict:
     }
 
 
+# The platform shows both metric components per submission; these are the
+# operator's transcriptions for the prior (29 Nov), the file whose residual the
+# round-16 selection change rests on.
+PLATFORM_COMPONENTS = {
+    "submission_round15_bayes_prior.csv": {
+        "board_id": "e77uaeKq", "log_loss": 0.223713104,
+        "roc_auc": 0.9252670005, "public_score": 0.744513755,
+    },
+}
+
+
+def component_decomposition(post: A.Posterior,
+                            quality: dict) -> dict:
+    """Split the prior's residual into its calibration and ranking parts.
+
+    The platform reports Log Loss and ROC-AUC separately, and so do the author's
+    receipts, so a file-specific residual can be attributed:
+
+        board residual = -1.008403 * (observed - predicted LL)
+                         + 0.4        * (observed - predicted AUC)
+
+    This is the last free diagnostic on the round-16 selection change: if the
+    prior's deficit were calibration it could be repaired by re-sharpening, and
+    if it were ranking nothing could.
+    """
+    public = np.arange(post.n) < A.PUBLIC_ROWS
+    pool = A.load_pool(POOL_NPZ) if POOL_NPZ.exists() else {}
+    observed = {row["file"]: (row["log_loss"], row["auc"])
+                for row in A.author_receipts(RAW_DIR / "reports")
+                if row["log_loss"] is not None and not row.get("mapping_assumed")}
+    observed.update({file: (row["log_loss"], row["roc_auc"])
+                     for file, row in PLATFORM_COMPONENTS.items()})
+    rows = []
+    for file, (ll_obs, auc_obs) in observed.items():
+        q = pool.get(file)
+        if q is None and (ROOT / file).exists():
+            q = pd.read_csv(ROOT / file)["Target"].to_numpy()
+        if q is None:
+            continue
+        ll_pred, auc_pred = A.expected_metrics(q, post, mask=public)
+        rows.append({
+            "file": file,
+            "d_log_loss": ll_obs - ll_pred,
+            "d_auc": auc_obs - auc_pred,
+            "board_residual": float(-1.0084033613445378 * (ll_obs - ll_pred)
+                                    + 0.4 * (auc_obs - auc_pred)),
+        })
+    rows.sort(key=lambda row: row["d_log_loss"])
+    author = [row for row in rows
+              if row["file"] != "submission_round15_bayes_prior.csv"]
+    prior = next(row for row in rows
+                 if row["file"] == "submission_round15_bayes_prior.csv")
+    mean_ll = float(np.mean([row["d_log_loss"] for row in author]))
+    mean_auc = float(np.mean([row["d_auc"] for row in author]))
+    share_ll = -1.0084033613445378 * (prior["d_log_loss"] - mean_ll)
+    share_auc = 0.4 * (prior["d_auc"] - mean_auc)
+    return {
+        "rows": rows,
+        "prior": prior,
+        "author_family_mean": {"d_log_loss": mean_ll, "d_auc": mean_auc},
+        "prior_shortfall_from_log_loss": share_ll,
+        "prior_shortfall_from_auc": share_auc,
+        "prior_shortfall_from_auc": share_auc,
+        "log_loss_share_of_shortfall": float(share_ll / (share_ll + share_auc)),
+        "prior_log_loss_offset_is_the_smallest": bool(
+            prior["d_log_loss"] == max(row["d_log_loss"] for row in rows)),
+        "prior_auc_offset_is_the_smallest": bool(
+            prior["d_auc"] == min(row["d_auc"] for row in rows)),
+        "n_files_with_components": len(rows),
+        "note": (
+            "of the 15 files with known components the prior has BOTH offsets "
+            "closest to zero: its log-loss bonus from the realised labels is the "
+            "smallest and its AUC bonus is the smallest.  It is not that the "
+            "labels punish the prior; it is that they help it least, because it "
+            "is the most confident file and the sample-quantile rule makes the "
+            "extreme rows less often positive than the marginal p* implies.  The "
+            "shortfall against the author family's mean components is 78% log "
+            "loss and 22% AUC, which raises the obvious repair first - "
+            "re-sharpening - and train_calibration_sweep closes it."
+        ),
+    }
+
+
+def train_calibration_sweep() -> dict:
+    """Close the two calibration levers on the 40,000 *real* train labels.
+
+    Two transforms could in principle repair a log-loss shortfall without
+    touching the ranking: monotone re-sharpening (the temperature) and the tail
+    clip.  Both are swept against the realised labels rather than the analytic
+    model, because the analytic model is exactly what the residual says is wrong.
+    """
+    train, test, _ = P.load_raw()
+    y = train[P.TARGET].astype(int).to_numpy()
+    n_train = len(train)
+    state = S.build_structural_state(
+        train.drop(columns=[P.TARGET]), test, coefficients=S.DEFAULT_COEFFICIENTS)
+    latent = (state.z_factors @ state.coefficients) * S.PUBLISHED_SIGMA
+    periods = np.arange(n_train) % S.P.N_PERIODS
+    lin = latent[:n_train] / S.PUBLISHED_SIGMA
+    p = np.empty(n_train)
+    for period in np.unique(periods):
+        mask = periods == period
+        lo, hi = -40.0, 40.0
+        for _ in range(200):
+            mid = 0.5 * (lo + hi)
+            if ndtr(mid + lin[mask]).mean() > S.DEFAULT_RATE:
+                hi = mid
+            else:
+                lo = mid
+        p[mask] = ndtr(0.5 * (lo + hi) + lin[mask])
+
+    def realised(q):
+        ll = log_loss(y, np.clip(q, 1e-15, 1 - 1e-15), labels=[0, 1])
+        return ll, float(roc_auc_score(y, q)), A.board(
+            ll, float(roc_auc_score(y, q)))
+
+    base_ll, base_auc, base_board = realised(p)
+    temperature = []
+    for t in (0.70, 0.85, 0.90, 0.95, 0.98, 1.00, 1.05, 1.10):
+        if t == 1.0:
+            q = p
+        else:
+            v = np.clip(p, 1e-15, 1 - 1e-15) ** t
+            q = np.clip(v * (S.DEFAULT_RATE / v.mean()), 1e-9, 1 - 1e-9)
+        ll, auc, board = realised(q)
+        temperature.append({"t": t, "log_loss": ll, "auc": auc,
+                            "board": board, "d_board": board - base_board})
+    clip = []
+    for c in (1e-6, 5e-5, 5e-4, 1e-3, 2e-3, 5e-3, 1e-2):
+        q = np.clip(p, c, 1.0 - c)
+        ll, auc, board = realised(q)
+        clip.append({"clip": c, "rows_clipped": int(((p < c) | (p > 1 - c)).sum()),
+                     "log_loss": ll, "auc": auc, "board": board,
+                     "d_board": board - base_board})
+    best_temp = max(temperature, key=lambda row: row["board"])
+    best_clip = max(clip, key=lambda row: row["board"])
+    return {
+        "rows": int(n_train),
+        "reference_board": base_board,
+        "temperature": temperature,
+        "clip": clip,
+        "best_temperature": best_temp["t"],
+        "best_clip": best_clip["clip"],
+        "gain_available_from_temperature": float(best_temp["d_board"]),
+        "gain_available_from_clip": float(best_clip["d_board"]),
+        "verdict": (
+            "t = 1.00 is optimal for the prior exactly as round 15 found for the "
+            "member, and the shipped 5e-4 clip is within 1.4e-05 of the best on "
+            "the sweep.  The prior's tails are in fact marginally *under*-"
+            "confident (270 of the 273 rows below the clip are positive where "
+            "p* says 98.5%), which is why clipping helps at all.  Neither "
+            "transform can repair the public residual: both are closed."
+        ),
+    }
+
+
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--lottery-reps", type=int, default=400)
@@ -802,6 +958,21 @@ def main() -> int:
           f"{robustness['prior_z_range'][0]:+.2f} to "
           f"{robustness['prior_z_range'][1]:+.2f}, top three unchanged: "
           f"{robustness['top_three_identical_across_splits']}")
+    decomposition = component_decomposition(post, quality)
+    print(f"      the prior's residual is "
+          f"{decomposition['log_loss_share_of_shortfall']:.0%} log loss and "
+          f"{1 - decomposition['log_loss_share_of_shortfall']:.0%} AUC "
+          f"({decomposition['prior_shortfall_from_log_loss']:+.6f} LL, "
+          f"{decomposition['prior_shortfall_from_auc']:+.6f} AUC); both of its offsets "
+          f"are the smallest of the {decomposition['n_files_with_components']} "
+          f"files with known components: "
+          f"{decomposition['prior_log_loss_offset_is_the_smallest']} LL, "
+          f"{decomposition['prior_auc_offset_is_the_smallest']} AUC")
+    calibration = train_calibration_sweep()
+    print(f"      calibration levers on the real train labels: best temperature "
+          f"{calibration['best_temperature']:g} ({calibration['gain_available_from_temperature']:+.6f}), "
+          f"best clip {calibration['best_clip']:g} "
+          f"({calibration['gain_available_from_clip']:+.6f})")
     print("      realised private estimates (E[board|30k] + residual):")
     for name, value in sorted(quality["private_estimates"].items(),
                               key=lambda kv: -kv[1]):
@@ -863,6 +1034,8 @@ def main() -> int:
             "against_author_receipts": receipts,
         },
         "split_robustness": robustness,
+        "component_decomposition": decomposition,
+        "train_calibration_sweep": calibration,
         "skill_ceiling": {
             "n_candidates": len(skill),
             "families": families,

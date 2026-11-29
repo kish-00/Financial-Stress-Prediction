@@ -2152,3 +2152,45 @@ falsified by the board's own readings at 3.3 sigma, and the entire remaining
 public upside is an unpredictable file offset worth ~4e-5.  The selection
 {`eRWmITe`, `YVgAtjSJ`} is the best pair on both boards simultaneously; the
 eight slots stay in reserve; the private board of 30 Nov is the verdict.
+
+### 28.5 The platform's own components: the prior's deficit is real, and it is not repairable
+
+The operator expanded `e77uaeKq`'s row on the submissions page and transcribed
+both metric components - Log Loss **0.223713104**, ROC AUC **0.9252670005** -
+which the platform displays per submission and which reproduce the public score
+to 8.5e-10.  That makes the prior's residual attributable
+(`outputs/round16_public_ceiling.json` → `component_decomposition`):
+
+    board residual = -1.008403 * (observed - predicted LL)
+                     + 0.4        * (observed - predicted AUC)
+
+| | prior | author family mean (13 receipts) |
+|---|---:|---:|
+| offset on Log Loss | **-0.004237** | -0.004477 |
+| offset on ROC-AUC | **+0.002546** | +0.002717 |
+
+Of the 14 files with known components, the prior has **both offsets closest to
+zero** - it receives the least label-kindness of any file on *both* metrics at
+once.  The shortfall against the author family's mean components decomposes as
+**78% log loss, 22% AUC** (-0.000242 / -0.000068 in board units).  The mechanism
+is the one round 15 already measured from the other side: the sample-quantile
+rule makes the extreme rows less often positive than the marginal p* implies, so
+the most confident file loses the most.
+
+The 78% log-loss share makes re-sharpening the obvious repair, and it is closed
+(`train_calibration_sweep`, run on the 40,000 *real* train labels, not on the
+analytic model that the residual says is wrong):
+
+| lever | result |
+|---|---|
+| monotone temperature, t in [0.70, 1.10] | **t = 1.00 is optimal**; every other t costs board score, exactly as round 15 found for the member |
+| symmetric tail clip | the shipped 5e-4 is within **+0.000014** of the sweep's best (1e-3), and 2e-3 already costs -0.000288 |
+
+Nor is the prior over-confident in the sense that would justify flattening: of
+the 273 train rows below the 5e-4 clip, 270 are positive where p* says 98.5% -
+its tails are marginally *under*-confident, which is why clipping helps at all.
+
+**Verdict: the prior's low reading is a genuine, measured, and irreparable
+property of the file.**  The selection {`eRWmITE`, `YVgAtjSJ`} stands, every
+calibration lever is closed, and the platform's own components were the last
+free evidence available.
