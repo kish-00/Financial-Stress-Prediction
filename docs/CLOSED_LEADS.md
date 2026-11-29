@@ -1842,3 +1842,36 @@ Artifacts: `code/round14_logistic_layer.py`, `code/round14_feature_layer.py`,
 `outputs/round14_feature_layer_summary.json`,
 `outputs/cv_round14_layer_*_C*_w*.npz`, `outputs/cv_round14_flayer_C*_w*.npz`,
 `docs/ROUND14_PLAN.md`.
+
+Arm 3 (`code/round14_mlp_layer.py`, after the round-15 recon): the only
+identity-corroborated top-1 record in this data family
+(`butterflydrunk` @ `ac062c51`, sibling AI4EAC edition, LogLoss 0.2276, no
+composite and no published code) names a LightGBM/CatBoost/**RealMLP** stack.
+RealMLP had only ever been measured here as a v3 blend member under the
+pre-structural protocol (round 6: zero simplex weight), so it was fitted as a
+*layer* on the member - MLP(32,16), `alpha in {0.001, 0.01, 0.1}`, adam with
+early stopping inside each training fold, on the same ix7 factor basis:
+
+| arm | layer | best comp | gain vs member |
+|---|---|---:|---:|
+| 1 | logistic, 7 factors + interactions + member logit | 0.166917 | **-0.000044** |
+| 2 | logistic, full 1290-column v3 matrix | 0.167801 | **-0.000928** |
+| 3 | MLP(32,16), 7 factors + interactions + member logit | 0.167104 | **-0.000230** |
+
+Three layer families, three negative results, all under the same leave-one-period-out
+protocol. Combined with §18 (the probit is the Bayes link for the generator)
+and §20 (homoscedastic noise; no covariate-dependent sigma), this closes the
+layer lever in every form the public record offers: our member is the ceiling,
+and the external author's +0.0001 edge is their layer on *their* base under
+their fit protocol, which does not transfer.
+
+The round-15 web recon itself also closed negative and high-confidence: no
+public artefact anywhere claims >= 0.74485. Four of the six top handles have
+no competition repository at all (`AliHezaveh`'s GitHub account does not
+exist), no in-scope repo pushed after 27 Nov, Sourcegraph returned 0 matches
+for every literal score string, and the Zindi pages for this edition serve the
+404 SPA shell. **The 0.000618688 gap to rank 1 is not in the public record.**
+
+Artifacts: `code/round14_mlp_layer.py`,
+`outputs/round14_mlp_layer_summary.json`,
+`outputs/cv_round14_mlp_a*_w*.npz`.
