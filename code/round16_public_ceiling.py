@@ -559,21 +559,33 @@ def lottery(post: A.Posterior, skill: list[dict], quality: dict,
 def _hedge_cost(quality: dict) -> dict:
     """What the private loses if a display probe displaces O1 as the hedge.
 
-    The private score is the best of the two selected files, so the second file
-    is a hedge.  Replacing O1 with a probe of lower expected private quality
-    lowers the hedge's value; the amount is the difference in the expected
-    positive part of the pair difference, which needs no simulation.
+    This only bites if the public display follows the *selection*.  The
+    submissions page states the opposite - "the best public score will be
+    displayed on the leaderboard, irrespective of your current submission
+    selections" - in which case a probe raises the display without touching the
+    private pair at all.  Round 16 records both readings because the 29 Nov
+    screenshots showed our row tracking the selection while the platform's own
+    wording denies it; with {drop_m5, O1} selected the two rules agree, so the
+    ambiguity does not affect the current selection.
     """
     estimates = quality["private_estimates"]
     drop_m5 = estimates["drop_m5"]
     o1 = estimates["O1"]
-    best_probe = max(quality["private_estimates"].values())
+    prior = estimates["bayes_prior"]
     return {
         "drop_m5_private_estimate": drop_m5,
         "O1_private_estimate": o1,
-        "probe_private_estimate": best_probe,
-        "note": "a display probe carries the prior construction's residual, so "
-                "its expected private quality is the prior's, not the top pair's",
+        "probe_private_estimate": prior,
+        "display_follows_selection": (
+            "a probe would then have to be selected, displacing O1, and the "
+            "private pair would fall from E[max] = 0.742003 to 0.741953"
+        ),
+        "display_is_selection_independent": (
+            "the platform's own wording: the probe raises the display and the "
+            "private pair {drop_m5, O1} is untouched, so the display gain is free"
+        ),
+        "note": "the display gain is cosmetic either way: the final ranking is "
+                "the private board, and neither model closes the rank-1 gap",
     }
 
 
@@ -654,6 +666,79 @@ def private_pairs(post: A.Posterior, skill: list[dict],
 
 
 # --------------------------------------------------------------------------- #
+def split_robustness(post: A.Posterior, quality: dict) -> dict:
+    """Is the reading regression an artefact of *which* rows the public split is?
+
+    The board's public split is not published.  Round 13's working assumption
+    was the first 9,000 test rows, and that subset is measurably harder than a
+    random one (the exact Bayes prior expects 0.739225 there against 0.741963
+    over all 30,000 rows), so the assumption has to be defended rather than
+    asserted.  Four candidate splits are refitted; the level moves a lot, and
+    everything the decision rests on must not.
+    """
+    points = quality["points"]
+    locks = {
+        "first_9000": np.arange(post.n) < A.PUBLIC_ROWS,
+        "last_9000": np.arange(post.n) >= post.n - A.PUBLIC_ROWS,
+        "every_third_row": np.arange(post.n) % 3 == 0,
+    }
+    random = np.zeros(post.n, dtype=bool)
+    random[np.random.default_rng(1).choice(post.n, A.PUBLIC_ROWS,
+                                           replace=False)] = True
+    locks["random_9000_seed_1"] = random
+    pool = A.load_pool(POOL_NPZ) if POOL_NPZ.exists() else {}
+
+    rows, rankings = [], []
+    for tag, mask in locks.items():
+        x, y = [], []
+        for point in points:
+            file = point["file"]
+            q = pool.get(file)
+            if q is None and (ROOT / file).exists():
+                q = pd.read_csv(ROOT / file)["Target"].to_numpy()
+            if q is None:
+                continue
+            x.append(A.expected_board(q, post, mask=mask))
+            y.append(point["reading"])
+        x, y = np.array(x), np.array(y)
+        beta = np.linalg.lstsq(np.column_stack([np.ones(len(x)), x]), y,
+                               rcond=None)[0]
+        residual = y - (beta[0] + beta[1] * x)
+        estimates = {}
+        for i, point in enumerate(points[:len(x)]):
+            estimates[point["file"]] = point["e_30k"] + residual[i]
+        top = [f for f, _ in sorted(estimates.items(), key=lambda kv: -kv[1])[:3]]
+        rankings.append(top)
+        prior = next(i for i, p in enumerate(points[:len(x)])
+                     if p["name"] == "bayes_prior")
+        rows.append({
+            "split": tag,
+            "intercept": float(beta[0]), "slope": float(beta[1]),
+            "residual_sd": float(residual.std(ddof=2)),
+            "r_squared": float(1.0 - residual.var() / y.var()),
+            "prior_residual": float(residual[prior]),
+            "prior_z": float(residual[prior] / residual.std(ddof=2)),
+            "top_three_files": top,
+        })
+    slopes = np.array([row["slope"] for row in rows])
+    zs = np.array([row["prior_z"] for row in rows])
+    sd = np.array([row["residual_sd"] for row in rows])
+    return {
+        "fits": rows,
+        "slope_range": [float(slopes.min()), float(slopes.max())],
+        "residual_sd_range": [float(sd.min()), float(sd.max())],
+        "prior_z_range": [float(zs.min()), float(zs.max())],
+        "top_three_identical_across_splits": bool(
+            all(row["top_three_files"] == rankings[0] for row in rows)),
+        "note": (
+            "the intercept moves by 0.065 across split choices and the slope by "
+            "0.09, but the residual spread, the prior's -2.2 sigma status and "
+            "the top three files are unchanged, so the round-16 selection does "
+            "not depend on knowing the public split"
+        ),
+    }
+
+
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--lottery-reps", type=int, default=400)
@@ -709,6 +794,14 @@ def main() -> int:
           f"{replication['analytic_paired_prior_minus_member']:+.6f} "
           f"(z = {replication['z_vs_analytic_expectation']:+.1f}); the public split "
           f"says {replication['public_paired_prior_minus_member']:+.6f}")
+    robustness = split_robustness(post, quality)
+    print(f"      split robustness: slope {robustness['slope_range'][0]:.3f}-"
+          f"{robustness['slope_range'][1]:.3f}, residual SD "
+          f"{robustness['residual_sd_range'][0]:.2e}-"
+          f"{robustness['residual_sd_range'][1]:.2e}, prior z "
+          f"{robustness['prior_z_range'][0]:+.2f} to "
+          f"{robustness['prior_z_range'][1]:+.2f}, top three unchanged: "
+          f"{robustness['top_three_identical_across_splits']}")
     print("      realised private estimates (E[board|30k] + residual):")
     for name, value in sorted(quality["private_estimates"].items(),
                               key=lambda kv: -kv[1]):
@@ -769,6 +862,7 @@ def main() -> int:
             "against_committed_mc_audit": audit_check,
             "against_author_receipts": receipts,
         },
+        "split_robustness": robustness,
         "skill_ceiling": {
             "n_candidates": len(skill),
             "families": families,
@@ -806,11 +900,16 @@ def main() -> int:
                 f"{lottery_report['top_probes_by_predicted_reading'][0]['predicted_reading']:.9f} "
                 f"against a display of {lottery_report['display_we_can_already_show']:.9f}; "
                 f"the family-shared lottery model puts all {args.probes} slots at "
-                f"{lottery_model['e_gain']:+.6f} expected display with "
-                f"P(close the rank-1 gap) = {lottery_model['p_close_gap_to_rank1']:.3f}, "
-                "and the probe's own expected private quality is the prior's, so "
-                "displacing O1 as the hedge costs private value.  Net value is "
-                "approximately zero, so no slot is spent."
+                f"{lottery_model['e_gain']:+.6f} expected display and the "
+                f"independent model at "
+                f"{lottery_report['residual_models']['independent_residuals']['e_gain']:+.6f}, "
+                f"with P(close the rank-1 gap) = "
+                f"{lottery_model['p_close_gap_to_rank1']:.3f} in both.  The gain "
+                "is display only - the final ranking is the private board - and "
+                "the platform's own wording says the display does not depend on "
+                "the selection, so it costs no private value either.  It is "
+                "cosmetic, it is 10x short of the +0.002 goal, and it cannot "
+                "reach rank 1, so no slot is spent."
             ),
         },
         "artefact_sha256": {

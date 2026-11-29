@@ -2091,11 +2091,20 @@ had recorded readings) and corroborated numerically: the exact estimator predict
 `repo_inconsistent` in `outputs/external_candidates_izzytech254_a8c5a35.json`;
 the board reading supersedes it.
 
-The same screenshots settled the platform's display rule: **the public row is the
-maximum over the *selected* submissions**, not over all 32.  Our row read
-0.744792747 = max(prior, O1, B) while the unchecked `eRWmITe` at 0.744797247 -
-higher - was not displayed.  Selection therefore drives both boards, which is why
-a recovered reading can change the selection without spending a slot.
+The same screenshots settled the platform's selection rule, and a third one
+(the submissions page's own wording) settled the display rule:
+
+* **private** = the best of the *selected* submissions (or the best overall when
+  nothing is selected);
+* **public display** = the best public score of all submissions, *"irrespective
+  of your current submission selections"*.
+
+Round 16 first inferred from the 29 Nov leaderboard row that the display followed
+the selection (it read 0.744792747 while the unchecked `eRWmITe` at 0.744797247
+was higher).  The platform's own wording denies that, so the row was stale or the
+rule has a selection-dependent branch.  With `{eRWmITe, YVgAtjSJ}` selected both
+readings give the same display, 0.744797247, so the ambiguity does not affect the
+selection - it only decides whether an *unselected* probe can raise the display.
 
 ### 28.4 The public lottery is closed, and the earlier bound was wrong
 
@@ -2114,11 +2123,28 @@ already show**.  Everything beyond that is the residual draw:
 | family-shared (honest: every top-ranked file is one author family, whose measured mean residual is -0.000138) | 1.68e-04 | 0.744838 | **+0.000041** | 0.204 | **0.000** |
 
 So the honest value of all eight remaining slots is **+0.00004 to +0.00019 of
-display**, with **zero** probability of reaching rank 1 in either model - and a
-display probe would displace O1 as the private hedge.  The operator's decision to
-spend no slots stands; the earlier "+0.000033" figure is superseded, and so is the
-round-15 "E[max of 200 equal-skill files] = 0.000704" line, which priced a
-re-draw of the label realisation that the board does not offer.
+display**, with **zero** probability of reaching rank 1 in either model.  Because
+the platform's wording makes the display independent of the selection, the gain
+costs no private value either - it is simply *display*, and the final ranking is
+the private board.  The operator's decision to spend no slots stands; the earlier
+"+0.000033" figure is superseded, and so is the round-15 "E[max of 200
+equal-skill files] = 0.000704" line, which priced a re-draw of the label
+realisation that the board does not offer.
+
+Two further checks landed after the selection was changed, both free:
+
+* **the public split is not the first 9,000 rows and it does not matter.**  That
+  subset is measurably harder than a random one (the prior expects 0.739225 there
+  against 0.741963 over all 30,000 rows), so the regression was refitted under
+  four split choices: slope 0.929-1.020, residual SD 1.27e-04-1.33e-04, the
+  prior's z -2.23 to -2.17, and the same top three files
+  (`outputs/round16_public_ceiling.json` → `split_robustness`);
+* **a seventh reading appeared** (`Y7BH79r`, 0.744630076).  It is below our
+  display, its file cannot be pinned down, and the bound puts its expected
+  private quality within +0.000010 of drop_m5 - below the kill rule under every
+  identification, so it changes nothing.  `KRXU3enZ` at 0.744623096 is the same
+  bytes as `D8NBR4Zw` and returned the identical score: a free determinism
+  control on the board.
 
 **Verdict: the +0.002 goal is closed.**  The skill ceiling is +0.000165 across
 every candidate, the analytic ranking that motivated the round-15 promotion is

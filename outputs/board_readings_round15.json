@@ -69,10 +69,33 @@
   "transcription_pending": [],
   "display_semantics": {
     "discovered": "2026-11-29",
-    "rule": "the public leaderboard row is the maximum over the *selected* submissions",
-    "evidence": "our row read 0.744792747 = max(prior 0.744513755, O1 0.744792747, B 0.744692265) while eRWmITe at 0.744797247 - higher - was unchecked and not displayed, and the row had already counted all 32 submissions",
-    "consequence": "selection drives both the public display and the private score, so a submission that is never selected is invisible on both boards",
-    "confirmation_step": "uncheck eRWmITe; if the row drops to 0.744792747 the rule is confirmed, then re-check it"
+    "platform_wording": "Select the two submissions on which you want to be scored on Zindi's private leaderboard for this competition. If you do not select any submissions, your best scoring submission will be considered your submission for scoring on the private leaderboard. While the competition is active, the best public score will be displayed on the leaderboard, irrespective of your current submission selections.",
+    "private_rule": "the best of the selected submissions, or the best overall when nothing is selected",
+    "public_display_rule": "the best public score of all submissions, independent of the selection (the platform's own wording)",
+    "earlier_inference_now_superseded": "the 29 Nov leaderboard row appeared to track the selection (it read 0.744792747 while the unchecked eRWmITe at 0.744797247 was higher); the platform's wording denies that, so the row was either stale or the rule has a selection-dependent branch",
+    "consequence": "with {eRWmITe, YVgAtjSJ} selected both rules give the same display, 0.744797247, so the ambiguity does not affect the current selection; it only decides whether an unselected probe can raise the display",
+    "confirmation_step": "optional and zero-risk only if re-checked afterwards: uncheck eRWmITe. If the row stays at 0.744797247 the display is selection-independent; if it drops to 0.744792747 it follows the selection. Re-check eRWmITe immediately either way."
+  },
+  "additional_readings": {
+    "Y7BH79r": {
+      "public_score": 0.744630076,
+      "identification": "unresolved; bounded",
+      "bound": "the regression places it among our structural-family files (analytic public expectation between 0.73919 and 0.73949), whose expected private quality is at most 0.741963 - that is +0.000010 above drop_m5, below the +0.000100 kill rule",
+      "effect_on_the_selection": "none: it is below our display and cannot beat {drop_m5, O1} by more than the kill rule under any identification",
+      "action": "no slot, no selection change"
+    },
+    "KRXU3enZ": {
+      "public_score": 0.744623096,
+      "identification": "submission_r11_structural_alone.csv, the same bytes as D8NBR4Zw",
+      "significance": "a free determinism control: the identical file submitted twice returned the identical score, confirming that the board's public reading is a deterministic function of the file and that our two independent readings of O1 and B (ours and the author's) differing by 2.6e-06 is the board's full resolution"
+    }
+  },
+  "selection_applied": {
+    "operator_confirmation": "2026-11-29 screenshot: YVgAtjSJ and eRWmITe checked, e77uaeKq unchecked",
+    "slot_1": "eRWmITe (drop_m5)",
+    "slot_2": "YVgAtjSJ (O1)",
+    "expected_display": 0.744797247,
+    "note": "matches the round-16 amendment in docs/ROUND15_PLAN.md"
   },
   "guard_evaluation": {
     "rule": "docs/ROUND15_PLAN.md: prior replaces O1 in slot 1 unless its public reading is below O1 - 0.001000",

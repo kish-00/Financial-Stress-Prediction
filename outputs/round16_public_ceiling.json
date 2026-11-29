@@ -422,6 +422,80 @@
    "max_abs_residual": 0.005728100203558406
   }
  },
+ "split_robustness": {
+  "fits": [
+   {
+    "split": "first_9000",
+    "intercept": 0.009169571728336908,
+    "slope": 0.9951475684999592,
+    "residual_sd": 0.0001306343173012224,
+    "r_squared": 0.7415944738412292,
+    "prior_residual": -0.0002914654384589266,
+    "prior_z": -2.2311552161814623,
+    "top_three_files": [
+     "submission_external_dropm5.csv",
+     "submission_O1.csv",
+     "submission_external_O1.csv"
+    ]
+   },
+   {
+    "split": "last_9000",
+    "intercept": 0.00883421077482904,
+    "slope": 0.9799620507210255,
+    "residual_sd": 0.00012654496023452257,
+    "r_squared": 0.7575194298826164,
+    "prior_residual": -0.00027977424077896274,
+    "prior_z": -2.2108682974056353,
+    "top_three_files": [
+     "submission_external_dropm5.csv",
+     "submission_O1.csv",
+     "submission_external_O1.csv"
+    ]
+   },
+   {
+    "split": "every_third_row",
+    "intercept": 0.05387291505776339,
+    "slope": 0.9289708256606434,
+    "residual_sd": 0.00013055882571521505,
+    "r_squared": 0.7418930447968296,
+    "prior_residual": -0.00028322030931493547,
+    "prior_z": -2.1692927135597664,
+    "top_three_files": [
+     "submission_external_dropm5.csv",
+     "submission_O1.csv",
+     "submission_external_O1.csv"
+    ]
+   },
+   {
+    "split": "random_9000_seed_1",
+    "intercept": -0.010983639397893227,
+    "slope": 1.019922750544133,
+    "residual_sd": 0.00013333405806596768,
+    "r_squared": 0.7308034860587296,
+    "prior_residual": -0.00028956469505092564,
+    "prior_z": -2.1717234084907404,
+    "top_three_files": [
+     "submission_external_dropm5.csv",
+     "submission_O1.csv",
+     "submission_external_O1.csv"
+    ]
+   }
+  ],
+  "slope_range": [
+   0.9289708256606434,
+   1.019922750544133
+  ],
+  "residual_sd_range": [
+   0.00012654496023452257,
+   0.00013333405806596768
+  ],
+  "prior_z_range": [
+   -2.2311552161814623,
+   -2.1692927135597664
+  ],
+  "top_three_identical_across_splits": true,
+  "note": "the intercept moves by 0.065 across split choices and the slope by 0.09, but the residual spread, the prior's -2.2 sigma status and the top three files are unchanged, so the round-16 selection does not depend on knowing the public split"
+ },
  "skill_ceiling": {
   "n_candidates": 170,
   "families": {
@@ -1044,8 +1118,10 @@
   "private_cost_of_selecting_a_display_probe": {
    "drop_m5_private_estimate": 0.7419532612127845,
    "O1_private_estimate": 0.7419459476407905,
-   "probe_private_estimate": 0.7419532612127845,
-   "note": "a display probe carries the prior construction's residual, so its expected private quality is the prior's, not the top pair's"
+   "probe_private_estimate": 0.7416698666169816,
+   "display_follows_selection": "a probe would then have to be selected, displacing O1, and the private pair would fall from E[max] = 0.742003 to 0.741953",
+   "display_is_selection_independent": "the platform's own wording: the probe raises the display and the private pair {drop_m5, O1} is untouched, so the display gain is free",
+   "note": "the display gain is cosmetic either way: the final ranking is the private board, and neither model closes the rank-1 gap"
   },
   "gap_to_rank1": 0.0006141879999999045,
   "gap_to_rank2": 0.00026427699999997945
@@ -1614,10 +1690,10 @@
   "reason": "the realised model - E[board|30k] plus the residual measured from the board's own readings - ranks drop_m5 first and O1 second, and puts the prior last of our six files.  The prior's analytic advantage is the artefact the round-16 regression measures: the model says its public reading should be 0.744805 and it read 0.744514, and the same deviation replicates on an independent 40,000-row label realisation.",
   "display_unchanged": true,
   "slots_to_spend": 0,
-  "slot_policy": "the best unsubmitted file is predicted at 0.744807696 against a display of 0.744797247; the family-shared lottery model puts all 8 slots at +0.000041 expected display with P(close the rank-1 gap) = 0.000, and the probe's own expected private quality is the prior's, so displacing O1 as the hedge costs private value.  Net value is approximately zero, so no slot is spent."
+  "slot_policy": "the best unsubmitted file is predicted at 0.744807696 against a display of 0.744797247; the family-shared lottery model puts all 8 slots at +0.000041 expected display and the independent model at +0.000193, with P(close the rank-1 gap) = 0.000 in both.  The gain is display only - the final ranking is the private board - and the platform's own wording says the display does not depend on the selection, so it costs no private value either.  It is cosmetic, it is 10x short of the +0.002 goal, and it cannot reach rank 1, so no slot is spent."
  },
  "artefact_sha256": {
-  "code/round16_public_ceiling.py": "fa66162147b0ad4d9974cbd896430cc6aa306fb065549c78d0fff07ea73a617e",
+  "code/round16_public_ceiling.py": "64308d1013eb095f188536c1cadf4ed67b254e9eff84ea90ae872db21ca1880a",
   "code/analytic_skill.py": "0992daa650646e2658657afe854da02ed6e715f9d75ee5c42a94ce053bfbbcf2",
   "outputs/round16_pool_targets.npz": "00b2672accac79c1b0ba42a58972366cd2c27aec004b99537fb68a64a89986ee",
   "outputs/round16_pool_scores.json": "3c6c6f59c055934f1316b0b51c35b46303fb589d696932ab16bd1c50968615ca",

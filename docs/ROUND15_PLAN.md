@@ -134,7 +134,7 @@ that flattered the prior.
 | slot 1 rejected | `e77uaeKq` (the Bayes prior) is **deselected**: its analytic advantage is the artefact the round-16 regression measures.  It stays submitted and stays in the record; it just is not selected |
 | uncheck | `TBtBEFP` (B), a leftover from the round-14 pair; the round-15 rule already dropped it |
 | kill rule | unchanged at +0.000100 |
-| probe budget | **0 of the 8 remaining slots.**  The honest value is +0.000041 (family-shared residuals) to +0.000193 (independent residuals) of *display*, with P(close the rank-1 gap) = 0.000 in both models, and a display probe displaces O1 as the private hedge |
+| probe budget | **0 of the 8 remaining slots.**  The honest value is +0.000041 (family-shared residuals) to +0.000193 (independent residuals) of *display*, with P(close the rank-1 gap) = 0.000 in both models.  The platform's own wording makes the display independent of the selection, so the gain costs nothing privately either - it is simply cosmetic, and the final ranking is the private board |
 | freeze | before the 30 Nov close; no selection changes after |
 
 ## What round 16 added to the artefacts
@@ -146,13 +146,14 @@ that flattered the prior.
 | W7 `code/round16_public_ceiling.py` | `outputs/round16_public_ceiling.json` - the exact skill table over 170 candidates, the estimator validation, the reading regression, the train replication, the two lottery models, the private pair table |
 | W8 the operator's transcription | `outputs/board_readings_round15.json` - all six readings, the board state, the display-semantics evidence |
 
-## What the operator still needs to do (free, no slots)
+## Status after the amendment (29 Nov, applied by the operator)
 
-1. **Change the live selection** to exactly `eRWmITe` + `YVgAtjSJ` (uncheck
-   `e77uaeKq` and `TBtBEFP`) and confirm the row reads 0.744797247.
-2. **Expand `e77uaeKq`'s row and transcribe the platform's Log Loss and
-   ROC-AUC.**  The prior's -0.000291 residual is the single number the round-16
-   selection change rests on; decomposing it into calibration vs ranking is the
-   last free check on it, and the author's platform shows both components.
-3. Re-read the top of the board: rank 1 has stood at 0.745411435 since 29 Nov and
-   both leaders submitted recently.
+The live selection is now exactly `eRWmITe` + `YVgAtjSJ` (the prior
+`e77uaeKq` and B `TBtBEFP` unchecked), matching the amendment.  Expected display
+0.744797247, which both candidate display rules produce for this selection.
+
+| still free, no slots | why it matters |
+|---|---|
+| expand `e77uaeKq`'s row and transcribe the platform's Log Loss and ROC-AUC | the prior's -0.000291 residual is the single number the selection change rests on; splitting it into calibration vs ranking is the last free check on it, and the platform shows both components |
+| re-read the top of the board | rank 1 has stood at 0.745411435 since 29 Nov and both leaders submitted recently |
+| transcribe `Y7BH79r`'s file if it can be identified | a seventh reading; the bound already shows it cannot beat {drop_m5, O1} by more than +0.000010 |
