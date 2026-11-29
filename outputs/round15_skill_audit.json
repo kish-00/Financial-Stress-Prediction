@@ -1,0 +1,512 @@
+{
+ "round": 15,
+ "purpose": "quantify the skill headroom above our shipped files under the verified generator, and separate harvestable candidate-specific noise from unharvestable common label luck",
+ "generator": {
+  "model": "y = 1{L + eps > thr_p}, eps ~ N(0, 0.35^2), thr_p = per-period 85th percentile",
+  "latent": "L = z . w over seven capped, period-z-scored factors, w = [5,3,3,2,4,2,1]/20",
+  "denominator": 0.595
+ },
+ "scale_verification": {
+  "realised_auc_latent_vs_y": 0.9227049166666667,
+  "realised_logloss_member": 0.22663938444927317,
+  "reps": 40,
+  "scan": [
+   {
+    "c": 0.9,
+    "sim_auc": 0.9077709779411766,
+    "sim_auc_sd": 0.0020863471333585075,
+    "z_auc": 7.157935746507395,
+    "sim_logloss": 0.24599661057621214,
+    "sim_logloss_sd": 0.002418400390256953,
+    "z_logloss": -8.004144477036855
+   },
+   {
+    "c": 0.95,
+    "sim_auc": 0.915994012622549,
+    "sim_auc_sd": 0.0017630604078173048,
+    "z_auc": 3.8063948429457795,
+    "sim_logloss": 0.23550709031032016,
+    "sim_logloss_sd": 0.0021285242478892006,
+    "z_logloss": -4.166128654555309
+   },
+   {
+    "c": 1.0,
+    "sim_auc": 0.9231325464460785,
+    "sim_auc_sd": 0.001637010518167917,
+    "z_auc": -0.2612260426343415,
+    "sim_logloss": 0.22625310191810563,
+    "sim_logloss_sd": 0.0018105961576723134,
+    "z_logloss": 0.2133454937097313
+   },
+   {
+    "c": 1.05,
+    "sim_auc": 0.9295346300245096,
+    "sim_auc_sd": 0.0013869537734422597,
+    "z_auc": -4.924254498325802,
+    "sim_logloss": 0.2183745351069537,
+    "sim_logloss_sd": 0.001645998821967128,
+    "z_logloss": 5.0211757335537905
+   },
+   {
+    "c": 1.1,
+    "sim_auc": 0.9355804046568628,
+    "sim_auc_sd": 0.0017439885207208238,
+    "z_auc": -7.382782533955226,
+    "sim_logloss": 0.21076433905109465,
+    "sim_logloss_sd": 0.002160359664178854,
+    "z_logloss": 7.348334474765607
+   },
+   {
+    "c": 1.15,
+    "sim_auc": 0.9406420634803923,
+    "sim_auc_sd": 0.0013365707804532583,
+    "z_auc": -13.420274538429421,
+    "sim_logloss": 0.20430899970392158,
+    "sim_logloss_sd": 0.0016527628258473706,
+    "z_logloss": 13.510943249768955
+   }
+  ],
+  "best_c": 1.0,
+  "min_abs_z_of_other_c": 3.8063948429457795,
+  "all_other_c_excluded_at_3_5_sigma": true,
+  "all_other_c_excluded_at_4_sigma": false,
+  "z_at_c_1": {
+   "z_auc": -0.2612260426343415,
+   "z_logloss": 0.2133454937097313
+  }
+ },
+ "transform_verification": {
+  "baseline": {
+   "cap_quantile": 0.99,
+   "cap_scope": "global",
+   "z_scope": "period",
+   "auc_latent": 0.9227049166666667,
+   "logloss_prior": 0.22670187739607417
+  },
+  "best": {
+   "cap_quantile": 0.99,
+   "cap_scope": "global",
+   "z_scope": "period",
+   "auc_latent": 0.9227049166666667,
+   "logloss_prior": 0.22670187739607417
+  },
+  "baseline_is_best": true,
+  "largest_neighbour_penalty_logloss": 0.07083753114478492,
+  "scan": [
+   {
+    "cap_quantile": 0.95,
+    "cap_scope": "global",
+    "z_scope": "period",
+    "auc_latent": 0.8965529166666667,
+    "logloss_prior": 0.27205035728461524
+   },
+   {
+    "cap_quantile": 0.97,
+    "cap_scope": "global",
+    "z_scope": "period",
+    "auc_latent": 0.9112216274509805,
+    "logloss_prior": 0.2510307671614918
+   },
+   {
+    "cap_quantile": 0.98,
+    "cap_scope": "global",
+    "z_scope": "period",
+    "auc_latent": 0.916754862745098,
+    "logloss_prior": 0.24058207854951524
+   },
+   {
+    "cap_quantile": 0.99,
+    "cap_scope": "global",
+    "z_scope": "period",
+    "auc_latent": 0.9227049166666667,
+    "logloss_prior": 0.22670187739607417
+   },
+   {
+    "cap_quantile": 0.995,
+    "cap_scope": "global",
+    "z_scope": "period",
+    "auc_latent": 0.9123774656862744,
+    "logloss_prior": 0.24581819642601432
+   },
+   {
+    "cap_quantile": 1.0,
+    "cap_scope": "global",
+    "z_scope": "period",
+    "auc_latent": 0.8710444656862744,
+    "logloss_prior": 0.2975394085408591
+   },
+   {
+    "cap_quantile": 0.95,
+    "cap_scope": "global",
+    "z_scope": "global",
+    "auc_latent": 0.8966215343137254,
+    "logloss_prior": 0.2717761137595221
+   },
+   {
+    "cap_quantile": 0.97,
+    "cap_scope": "global",
+    "z_scope": "global",
+    "auc_latent": 0.9112910490196079,
+    "logloss_prior": 0.25077316184302983
+   },
+   {
+    "cap_quantile": 0.98,
+    "cap_scope": "global",
+    "z_scope": "global",
+    "auc_latent": 0.9168236568627451,
+    "logloss_prior": 0.24028309762407934
+   },
+   {
+    "cap_quantile": 0.99,
+    "cap_scope": "global",
+    "z_scope": "global",
+    "auc_latent": 0.9226651911764706,
+    "logloss_prior": 0.22674397267827062
+   },
+   {
+    "cap_quantile": 0.995,
+    "cap_scope": "global",
+    "z_scope": "global",
+    "auc_latent": 0.9117188333333333,
+    "logloss_prior": 0.24685891251714528
+   },
+   {
+    "cap_quantile": 1.0,
+    "cap_scope": "global",
+    "z_scope": "global",
+    "auc_latent": 0.8709307598039215,
+    "logloss_prior": 0.2977147807465427
+   },
+   {
+    "cap_quantile": 0.95,
+    "cap_scope": "period",
+    "z_scope": "period",
+    "auc_latent": 0.8958181911764707,
+    "logloss_prior": 0.27309697648061193
+   },
+   {
+    "cap_quantile": 0.97,
+    "cap_scope": "period",
+    "z_scope": "period",
+    "auc_latent": 0.9108129264705883,
+    "logloss_prior": 0.25177050554365654
+   },
+   {
+    "cap_quantile": 0.98,
+    "cap_scope": "period",
+    "z_scope": "period",
+    "auc_latent": 0.9164560441176471,
+    "logloss_prior": 0.24126736106953225
+   },
+   {
+    "cap_quantile": 0.99,
+    "cap_scope": "period",
+    "z_scope": "period",
+    "auc_latent": 0.922632156862745,
+    "logloss_prior": 0.2269917078708098
+   },
+   {
+    "cap_quantile": 0.995,
+    "cap_scope": "period",
+    "z_scope": "period",
+    "auc_latent": 0.9164713235294117,
+    "logloss_prior": 0.23917188472318648
+   },
+   {
+    "cap_quantile": 1.0,
+    "cap_scope": "period",
+    "z_scope": "period",
+    "auc_latent": 0.8710444656862744,
+    "logloss_prior": 0.2975394085408591
+   },
+   {
+    "cap_quantile": 0.95,
+    "cap_scope": "period",
+    "z_scope": "global",
+    "auc_latent": 0.8942876666666667,
+    "logloss_prior": 0.2735266287289421
+   },
+   {
+    "cap_quantile": 0.97,
+    "cap_scope": "period",
+    "z_scope": "global",
+    "auc_latent": 0.9108310441176469,
+    "logloss_prior": 0.2510602680250088
+   },
+   {
+    "cap_quantile": 0.98,
+    "cap_scope": "period",
+    "z_scope": "global",
+    "auc_latent": 0.916628387254902,
+    "logloss_prior": 0.2404147919082724
+   },
+   {
+    "cap_quantile": 0.99,
+    "cap_scope": "period",
+    "z_scope": "global",
+    "auc_latent": 0.9225479656862745,
+    "logloss_prior": 0.22725642288678846
+   },
+   {
+    "cap_quantile": 0.995,
+    "cap_scope": "period",
+    "z_scope": "global",
+    "auc_latent": 0.8874717598039216,
+    "logloss_prior": 0.2808552294520777
+   },
+   {
+    "cap_quantile": 1.0,
+    "cap_scope": "period",
+    "z_scope": "global",
+    "auc_latent": 0.8709307598039215,
+    "logloss_prior": 0.2977147807465427
+   }
+  ]
+ },
+ "calibration_verification": {
+  "reference_logloss": 0.22663938444927317,
+  "curve": [
+   {
+    "a": 0.8,
+    "logloss": 0.23007511452066892,
+    "auc": 0.9227760147058823,
+    "d_logloss": 0.0034357300713957484
+   },
+   {
+    "a": 0.9,
+    "logloss": 0.2274145206485256,
+    "auc": 0.9227761862745096,
+    "d_logloss": 0.0007751361992524297
+   },
+   {
+    "a": 0.95,
+    "logloss": 0.22681665778081841,
+    "auc": 0.9227757107843136,
+    "d_logloss": 0.00017727333154524128
+   },
+   {
+    "a": 1.0,
+    "logloss": 0.22663938444927317,
+    "auc": 0.9227759803921568,
+    "d_logloss": 0.0
+   },
+   {
+    "a": 1.05,
+    "logloss": 0.22683981278824913,
+    "auc": 0.9227756323529411,
+    "d_logloss": 0.0002004283389759609
+   },
+   {
+    "a": 1.1,
+    "logloss": 0.22738032570547498,
+    "auc": 0.9227755784313725,
+    "d_logloss": 0.0007409412562018047
+   },
+   {
+    "a": 1.2,
+    "logloss": 0.22935326189789784,
+    "auc": 0.9227754950980392,
+    "d_logloss": 0.0027138774486246686
+   },
+   {
+    "a": 1.3,
+    "logloss": 0.23233770707006923,
+    "auc": 0.9227756617647058,
+    "d_logloss": 0.005698322620796059
+   }
+  ],
+  "best_a": 1.0,
+  "best_logloss": 0.22663938444927317,
+  "a_is_one": true
+ },
+ "ceiling": {
+  "auc_latent_realised": 0.9227049166666667,
+  "auc_member_realised": 0.9227759803921568,
+  "auc_member_minus_auc_latent": 7.106372549015028e-05,
+  "comp_latent_realised": 0.16693934212391898,
+  "comp_member_realised": 0.1668732385127012,
+  "interpretation": "The latent is the sufficient statistic for y under the verified generator, so if the member's ranking matches the latent's ranking there is no ranking power left to add."
+ },
+ "paired_skill": {
+  "reference": "exact_bayes_prior",
+  "reps": 200,
+  "table": [
+   {
+    "candidate": "exact_bayes_prior",
+    "E_logloss": 0.22579641460804079,
+    "E_auc": 0.9232955498910675,
+    "E_comp": 0.16615962880839746,
+    "E_board": 0.7416243564861338,
+    "d_board_vs_prior": 0.0,
+    "d_board_se": 0.0,
+    "d_comp_vs_prior": 0.0,
+    "d_comp_se": 0.0
+   },
+   {
+    "candidate": "repo_raw_drop_m5_all",
+    "E_logloss": 0.2258131092454865,
+    "E_auc": 0.9232807933769064,
+    "E_comp": 0.16617554819652938,
+    "E_board": 0.7416016189519528,
+    "d_board_vs_prior": -2.2737534181181964e-05,
+    "d_board_se": 2.9692992817111874e-06,
+    "d_comp_vs_prior": 1.591938813192112e-05,
+    "d_comp_se": 2.0688686324264353e-06
+   },
+   {
+    "candidate": "staged_drop_m5_all",
+    "E_logloss": 0.22581521778668623,
+    "E_auc": 0.9232807771895426,
+    "E_comp": 0.16617681979619472,
+    "E_board": 0.7415994862169737,
+    "d_board_vs_prior": -2.4870269160028325e-05,
+    "d_board_se": 2.979498270352223e-06,
+    "d_comp_vs_prior": 1.7190987797274793e-05,
+    "d_comp_se": 2.073066056182831e-06
+   },
+   {
+    "candidate": "our_member_struct_alone",
+    "E_logloss": 0.22582633926797274,
+    "E_auc": 0.9232715713725491,
+    "E_comp": 0.16618717501176405,
+    "E_board": 0.7415845889510639,
+    "d_board_vs_prior": -3.9767535069891166e-05,
+    "d_board_se": 4.294839388266126e-06,
+    "d_comp_vs_prior": 2.754620336658242e-05,
+    "d_comp_se": 3.006068078750894e-06
+   },
+   {
+    "candidate": "repo_raw_B",
+    "E_logloss": 0.22585785172913397,
+    "E_auc": 0.9232451641394336,
+    "E_comp": 0.166216645381707,
+    "E_board": 0.7415422487860585,
+    "d_board_vs_prior": -8.210770007531009e-05,
+    "d_board_se": 6.186772749585342e-06,
+    "d_comp_vs_prior": 5.701657330951251e-05,
+    "d_comp_se": 4.308036817555496e-06
+   },
+   {
+    "candidate": "staged_B",
+    "E_logloss": 0.22585996305978434,
+    "E_auc": 0.9232451475599128,
+    "E_comp": 0.16621791881190545,
+    "E_board": 0.7415401130813254,
+    "d_board_vs_prior": -8.424340480831405e-05,
+    "d_board_se": 6.181153530630788e-06,
+    "d_comp_vs_prior": 5.829000350800792e-05,
+    "d_comp_se": 4.303527935384939e-06
+   },
+   {
+    "candidate": "repo_raw_O1",
+    "E_logloss": 0.22592106143696378,
+    "E_auc": 0.9232030512418302,
+    "E_comp": 0.1662714163654462,
+    "E_board": 0.7414616627451719,
+    "d_board_vs_prior": -0.00016269374096188226,
+    "d_board_se": 8.732812924201355e-06,
+    "d_comp_vs_prior": 0.0001117875570487925,
+    "d_comp_se": 6.032394161538146e-06
+   },
+   {
+    "candidate": "staged_O1",
+    "E_logloss": 0.2259231412517832,
+    "E_auc": 0.9232030316775599,
+    "E_comp": 0.16627267208004595,
+    "E_board": 0.741459557627209,
+    "d_board_vs_prior": -0.00016479885892484058,
+    "d_board_se": 8.725295715077434e-06,
+    "d_comp_vs_prior": 0.00011304327164850983,
+    "d_comp_se": 6.028156199265247e-06
+   },
+   {
+    "candidate": "incumbent_poly3",
+    "E_logloss": 0.2294867967558929,
+    "E_auc": 0.9207973509803921,
+    "E_comp": 0.16937313766137888,
+    "E_board": 0.7369036831593238,
+    "d_board_vs_prior": -0.004720673326810108,
+    "d_board_se": 4.50472168954996e-05,
+    "d_comp_vs_prior": 0.003213508852981425,
+    "d_comp_se": 3.121011702399072e-05
+   }
+  ]
+ },
+ "noise": {
+  "reps": 400,
+  "public_rows": 9000,
+  "private_rows": 21000,
+  "single_file_public_sd": 0.0060013829819157045,
+  "single_file_private_sd": 0.0037625880976159642,
+  "pairs": {
+   "near_identical_member": {
+    "probability_mad_vs_prior": 0.0014728360411827841,
+    "paired_sd_public": 0.00010237547378694873,
+    "paired_sd_private": 6.838801235078711e-05,
+    "paired_mean_public": -1.8661791318246857e-05,
+    "paired_mean_se_public": 5.118773689347437e-06,
+    "expected_max_of_k_equal_skill": {
+     "2": 0.00012053790889652369,
+     "6": 0.00019379866304288968,
+     "10": 0.0002196942886720676,
+     "20": 0.00025058924150145074,
+     "50": 0.00028635951786016277,
+     "100": 0.00031069464261594784,
+     "200": 0.0003332574806833272
+    }
+   },
+   "same_family_O1": {
+    "probability_mad_vs_prior": 0.0030920551693520934,
+    "paired_sd_public": 0.00021628040103360626,
+    "paired_sd_private": 0.00013523665442124444,
+    "paired_mean_public": -0.0001609201621722123,
+    "paired_mean_se_public": 1.0814020051680312e-05,
+    "expected_max_of_k_equal_skill": {
+     "2": 0.00025465071185063425,
+     "6": 0.0004094227944665824,
+     "10": 0.0004641303927703544,
+     "20": 0.0005293996661683857,
+     "50": 0.0006049686421132027,
+     "100": 0.0006563794961653868,
+     "200": 0.0007040461831672421
+    }
+   },
+   "different_model_poly3": {
+    "probability_mad_vs_prior": 0.016129201528527665,
+    "paired_sd_public": 0.0012328456801497594,
+    "paired_sd_private": 0.0007591637734523766,
+    "paired_mean_public": -0.004603381432898322,
+    "paired_mean_se_public": 6.164228400748797e-05,
+    "expected_max_of_k_equal_skill": {
+     "2": 0.0014515648600232339,
+     "6": 0.0023337996466658052,
+     "10": 0.0026456449452589665,
+     "20": 0.0030176941063051093,
+     "50": 0.0034484538288767,
+     "100": 0.003741506962809056,
+     "200": 0.004013217524082505
+    }
+   }
+  },
+  "interpretation": "The single-file SD is label luck common to every candidate and cannot be harvested by submitting more files. The candidate-specific paired SD is what slot-mining can harvest; it scales with how different the files are, and the maximum of k equal-skill files grows like sd*sqrt(2 ln k). The leader's lead is the max over ~200 competitors' files, so it must be compared against the different-file pair scale, not the near-identical one."
+ },
+ "verdict": {
+  "best_candidate": "exact_bayes_prior",
+  "best_E_board": 0.7416243564861338,
+  "second_candidate": "repo_raw_drop_m5_all",
+  "second_E_board": 0.7416016189519528,
+  "spread_best_to_worst_E_board": 0.004720673326810032,
+  "skill_headroom_over_member": 3.976753506984565e-05,
+  "max_headroom_over_any_candidate": 2.273753418102764e-05,
+  "generator_verified": true,
+  "transform_identified": true,
+  "member_at_ceiling": true,
+  "calibration_optimal": true
+ },
+ "artefact_sha256": {
+  "code/round15_skill_audit.py": "e2f6c465c1fc4d66a3dab3a80b67e8049ab550617fc2ade284974e4e87a32b68",
+  "outputs/cv_struct_lgb_pub_s20.npz": "132ea85377ee87927a6e3fb1f56133ef916484c82dfe7f21ad395c29777deed6",
+  "submission_external_O1.csv": "60c231cdeb71ce05d1d7983df94320f0bb5e87dc8a37d25725207487ea25da0e",
+  "submission_external_B.csv": "75d55c081d1455add14f8d3d54f27d7dc7f4395e06b0df0282bc8a0132f482f7"
+ }
+}

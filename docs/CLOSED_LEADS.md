@@ -1875,3 +1875,139 @@ for every literal score string, and the Zindi pages for this edition serve the
 Artifacts: `code/round14_mlp_layer.py`,
 `outputs/round14_mlp_layer_summary.json`,
 `outputs/cv_round14_mlp_a*_w*.npz`.
+
+
+## 27. Round 15 (29 Nov): the skill ceiling, the Bayes prior, and why the board's top is a lottery
+
+The operator asked for +0.002 before the 30 Nov close. This section records the
+measurement that answers it: how much skill is left above our shipped file, and
+how much of the visible board movement is label luck rather than skill.
+
+Everything here is label-free with respect to the board: the four verifications
+below use only the *training* labels and the reconstruction, and the skill table
+uses simulated labels from that reconstruction. No board reading is involved, so
+the conclusions could not be reverse-engineered from the leaderboard.
+
+Artifacts: `code/round15_skill_audit.py`, `code/test_round15_skill_audit.py`,
+`outputs/round15_skill_audit.json`, `docs/ROUND15_PLAN.md`.
+
+### 27.1 The generator is verified on four independent axes
+
+Round 11 reconstructed the generator; round 15 tests the reconstruction against
+the realised labels instead of assuming it.
+
+**Scale.** Simulating labels from `c * L` and comparing with the realised train
+labels, only `c = 1.00` is consistent on *both* metrics (z = −0.26 on AUC and
++0.21 on Log Loss). The neighbours are excluded: `c = 0.95` at 3.8σ / 4.2σ,
+`c = 1.05` at 4.9σ / 5.0σ, `c = 0.90` and `c = 1.10` at 7.2–8.0σ, `c = 1.15` at
+13.4σ. Our latent is the generator's latent, at the generator's scale.
+
+**Transform.** The cap quantile, the cap scope (global vs per period) and the
+z-score scope are swept on the realised labels — 24 variants. The documented
+transform (cap at the 0.99 global quantile, then z-score inside each period) is
+the best of all 24, and the margin is large because the cap touches exactly the
+extreme rows where the positives live:
+
+| cap quantile (global cap, per-period z) | AUC(L) | LogLoss(prior) | penalty |
+|---|---:|---:|---:|
+| 0.950 | 0.896553 | 0.272050 | +0.045348 |
+| 0.970 | 0.911222 | 0.251031 | +0.024329 |
+| 0.980 | 0.916755 | 0.240582 | +0.013880 |
+| **0.990** | **0.922705** | **0.226702** | — |
+| 0.995 | 0.912377 | 0.245818 | +0.019116 |
+| 1.000 (no cap) | 0.871044 | 0.297539 | +0.070837 |
+
+This is a lever that had never been swept in an earlier round, and it is closed:
+the transform is identified exactly.
+
+**Calibration.** The member's out-of-fold Log Loss as a function of a
+logit-sharpening `a` has its minimum exactly at `a = 1.000` (a = 0.95/1.05 cost
++0.00018, a = 0.90/1.10 cost +0.00075, a = 0.80/1.20 cost +0.0034/+0.0027). The
+file is already correctly sharpened; re-sharpening cannot buy Log Loss. This
+confirms §18 on a new axis.
+
+**Ceiling.** `AUC(member OOF) − AUC(true latent) = +0.000071`. The latent is the
+sufficient statistic for `y` under the verified generator, and the member's
+ranking is the latent's ranking. There is no ranking power left for any model to
+add on this feature set — which is what three closed layer families (§26), the
+probit-link result (§18) and the homoscedastic-noise result (§20) already
+implied, now measured directly.
+
+### 27.2 Paired expected-skill ranking of every candidate we hold
+
+Each candidate is scored on the *same* 200 simulated label realisations (30,000
+test rows, σ = 0.35, D = 0.595), so the comparison is paired and its standard
+error is small. (An earlier unpaired pass gave each candidate its own labels; its
+spread was Monte-Carlo error and is not used.)
+
+| candidate | E[LogLoss] | E[AUC] | E[board] | Δ vs prior | se |
+|---|---:|---:|---:|---:|---:|
+| **exact Bayes prior** | 0.225796 | 0.923296 | **0.741624** | — | — |
+| drop_m5_all (author) | 0.225813 | 0.923281 | 0.741599 | −0.000025 | 0.000003 |
+| our member / structural_alone | 0.225826 | 0.923272 | 0.741585 | −0.000040 | 0.000004 |
+| B (author, slot 2) | 0.225858 | 0.923245 | 0.741540 | −0.000084 | 0.000006 |
+| O1 (author, slot 1) | 0.225921 | 0.923203 | 0.741460 | −0.000165 | 0.000009 |
+| incumbent poly3 (superseded) | 0.229487 | 0.920797 | 0.736904 | −0.004721 | 0.000045 |
+
+The whole spread across every serious candidate is **0.000165**. The shipped O1
+is the *weakest* of the four live files in expectation and B is the second
+weakest, because both are blends that deviate from the Bayes posterior; the
+deviation is a genuine (if small) loss. **The best expected file is the exact
+Bayes prior, which we had never submitted.**
+
+This also explains the apparent contradiction with the board, where
+O1 (0.744792747) > B (0.744692265) > drop_m5_all (0.744668836) >
+structural_alone (0.744623096): that ordering is the exact reverse of the
+expected ordering, and its total spread (0.000170) is smaller than one public
+paired standard error (0.000216). The board ordering among these four files is
+noise.
+
+### 27.3 The leader's lead is the maximum of a lottery
+
+| quantity | value |
+|---|---:|
+| single-file public (9k) SD | 0.006001 |
+| single-file private (21k) SD | 0.003763 |
+| paired SD, near-identical files (MAD 0.0015) | 0.000102 |
+| paired SD, same-family files (MAD 0.0031) | 0.000216 |
+| paired SD, different model (MAD 0.0161) | 0.001233 |
+| E[max of 200 equal-skill same-family files] | 0.000704 |
+
+The single-file SD is the label realisation, and it is **common to every
+candidate** — it cannot be harvested by submitting more files. Only the
+candidate-specific paired SD is harvestable, and it scales with how different the
+files are. The maximum of `k` equal-skill files grows like
+`sd * sqrt(2 ln k)`.
+
+The leader's lead is **0.000618688**. The expected maximum of ~200 skill-equal
+competitors is **0.000704** at the same-family scale. The observed lead is
+therefore the lottery maximum, not a skill gap — and the top-12's 0.000525
+spread is the same arithmetic one order of magnitude down. This supersedes the
+round-13 reading of the gap (which used the 21k private SD, 0.0038, in a place
+where the 9k public SD, 0.0060, belongs).
+
+**Consequence:** +0.002 of skill is unavailable. As a skill difference it is 9.3
+same-family paired SDs (0.000216) — a 9σ event — and 12× the entire
+expected-skill spread across every candidate we hold (0.000165). Against a single
+file's own public SD (0.0060) it is only 0.33σ, which is exactly why a move that
+size can show up on the board without existing as skill. The only
+positive-expectation move left is to ship the Bayes prior, worth **+0.000165**.
+
+### 27.4 What was done with it
+
+`code/round15_stage_bayes_prior.py` stages `submission_round15_bayes_prior.csv`
+from `code/structural.py` alone (published weights, published σ, label-free
+per-period intercept, no fitted parameter), and `code/check_submission.py`
+passes it. The promotion rule is pre-registered in `docs/ROUND15_PLAN.md`
+*before* the board read: the prior replaces O1 in slot 1 unless its public
+reading is below `O1 − 0.001000`, in which case the reconstruction has failed at
+4.6σ and `{O1, B}` is kept.
+
+The path the plan explicitly does **not** authorise is submitting deliberately
+decorrelated *worse* files to harvest public label luck: with a per-file public
+SD of 0.0060, ~10 degraded probes would reach +0.002 on the public board, but
+the private board reverts to each file's true skill, so it buys a visible number
+by lowering the expected private result.
+
+**Verdict: the skill lever is closed at +0.000165; the rest of the visible board
+movement is label luck.** The private board of 30 Nov is the verdict.

@@ -1,0 +1,19 @@
+{
+ "round": 15,
+ "file": "submission_round15_bayes_prior.csv",
+ "sha256": "e13483737c98894b7f691a4a549649cccb845b0d33193f7934edecab56d33b6f",
+ "rows": 30000,
+ "mean": 0.1499973921344059,
+ "min": 0.0005,
+ "max": 0.9995,
+ "tail_clip": 0.0005,
+ "construction": "p = Phi(c_p + (z @ w) / 0.35), w = [5,3,3,2,4,2,1]/20, z = cap(0.99, global) then per-period z-score; c_p set label-free per period so the mean is 0.15",
+ "expected_board_vs_shipped_O1": 0.000165,
+ "expected_board_source": "outputs/round15_skill_audit.json",
+ "check_submission_exit_code": 0,
+ "artefact_sha256": {
+  "code/round15_stage_bayes_prior.py": "ef8b1b300e8d09384636198c66a392571c58730a16ee90bd314c87d718ba95e8",
+  "code/structural.py": "9ccd8a9f4ca4e92579256af41e2a216f56eb6302e8e11746cc0f0e2d24b87e13",
+  "outputs/round15_skill_audit.json": "3b12228cad086e74113f6ba3bb71e81956eda33480491d7807c7d8a4470fc429"
+ }
+}
