@@ -96,12 +96,16 @@ KNOWN_READINGS = [
      "candidate": "our:submission_round15_bayes_prior"},
     # The lost round-12 row.  Its score was first transcribed as 0.744797247,
     # but the 17:00-17:02 screenshots zoom the same row at 0.744792747 - a
-    # digit 2/7 slip - and show components identical to O1's.  The reading is
-    # corrected below; the file identity is disputed (see TRANSCRIPTION_FIX).
+    # digit 2/7 slip - and show components identical to O1's.  The operator's
+    # later download-and-hash resolved the identity as O1 (board id eWVrmtTE):
+    # this local drop_m5 vector was never the file behind that board row.
     {"name": "drop_m5", "board_id": "eRWmITe", "public_score": 0.744792747,
      "file": "submission_external_dropm5.csv",
      "candidate": "our:submission_external_dropm5",
-     "identity_disputed": True},
+     "identity_resolved": (
+         "that row is the O1 file (eWVrmtTE, sha256 60c231...); drop_m5 was "
+         "never submitted under it - see outputs/slot_identity_hash_check.json"
+     )},
     {"name": "drop_m5_all", "board_id": "7m1qVWr9",
      "public_score": 0.744668836, "file": "submission_external_drop_m5_all.csv",
      "candidate": "our:submission_external_drop_m5_all"},
@@ -150,27 +154,47 @@ TRANSCRIPTION_FIX = {
         "components (LL 0.223487674, AUC 0.925396175) to <1e-6",
     ],
     "component_identity": (
-        "eRWmITe and YVgAtjSJ show identical Log Loss (0.223487674) and ROC-AUC "
-        "(0.925396175) to all nine printed digits, while our local copies of "
-        "drop_m5 and O1 differ on 29,800 of 30,000 rows with mean |diff| 0.0029 "
-        "and analytic E[LL|9k] differing by 1.1e-4.  The board is deterministic "
-        "on file bytes (KRXU3enZ/D8NBR4Zw returned identical scores), so the two "
-        "board rows are almost certainly the same file uploaded twice.  The "
-        "identification eRWmITe = drop_m5 is therefore retracted pending a hash "
-        "of the file downloaded from the board row."
+        "eWVrmtTE (transcribed eRWmITe) and YVgAtjSJ show identical Log Loss "
+        "(0.223487674) and ROC-AUC (0.925396175) to all nine printed digits, "
+        "while our local copies of drop_m5 and O1 differ on 29,800 of 30,000 "
+        "rows with mean |diff| 0.0029 and analytic E[LL|9k] differing by 1.1e-4. "
+        "The board is deterministic on file bytes (KRXU3enZ/D8NBR4Zw returned "
+        "identical scores).  The operator's download-and-hash of both checked "
+        "rows resolved the collision: both are submission_external_O1.csv."
     ),
     "effect_on_the_selection": (
         "none: the prior's reading (0.744513755) is unchanged and still 0.000279 "
         "below O1, so the round-16 swap away from the prior stands.  The selected "
-        "pair may be two copies of O1 rather than {drop_m5, O1}; its expected "
+        "pair is two copies of O1 rather than {drop_m5, O1}; its expected "
         "private score falls from 0.742003 to 0.741946, a 5.7e-05 hedge loss, "
         "far below the +0.000100 kill rule, so no slot is spent to repair it."
     ),
     "operator_check": (
-        "download eRWmITe's file from the submissions page and hash it: "
-        "sha256 60c231cdeb71ce05... confirms an O1 duplicate; "
-        "0ee5133e1de267194... confirms drop_m5.  Zero slots, zero risk."
+        "RESOLVED 29 Nov 2026: the operator downloaded the file behind each "
+        "checked row and identified both as submission_external_O1.csv; its "
+        "staged sha256 is 60c231cdeb71ce05..., the O1-duplicate outcome (drop_m5 "
+        "hashes to 0ee5133e1de267194...).  Reproducible with "
+        "code/verify_slot_identity.py -> outputs/slot_identity_hash_check.json. "
+        "Zero slots, no selection change."
     ),
+    "board_id_correction": {
+        "recorded": "eRWmITe",
+        "operator": "eWVrmtTE",
+        "authoritative": "eWVrmtTE",
+        "note": "the recorded id is seven characters and a transcription slip; "
+                "the eight-character operator id is used from round 17 onward",
+    },
+    "hash_resolution": {
+        "resolved_sha256": (
+            "60c231cdeb71ce05d1d7983df94320f0bb5e87dc8a37d25725207487ea25da0e"
+        ),
+        "drop_m5_sha256": (
+            "0ee5133e1de2671946283f460db13c9452af266bfb94e16418c2981773ec8035"
+        ),
+        "outcome": "two copies of O1; the eRWmITe = drop_m5 identification is "
+                   "retracted outright, not merely disputed",
+        "artefact": "outputs/slot_identity_hash_check.json",
+    },
 }
 GUARD = 0.001000          # pre-registered 4.6-sigma guard against a failed model
 KILL_RULE = 0.000100      # a candidate below this never spends a slot
@@ -891,11 +915,15 @@ def component_decomposition(post: A.Posterior,
         "board_formula_check": formula_check,
         "max_formula_gap": max(abs(row["gap"]) for row in formula_check),
         "duplicate_pair": {
-            "files": ["submission_external_dropm5.csv", "submission_external_O1.csv"],
-            "board_ids": ["eRWmITe", "YVgAtjSJ"],
+            "files": ["submission_external_O1.csv", "submission_external_O1.csv"],
+            "board_ids": ["eWVrmtTE", "YVgAtjSJ"],
+            "previous_transcription": ["eRWmITe", "YVgAtjSJ"],
             "evidence": "identical LL and AUC to nine printed digits while the "
-                        "local files differ on 29,800 of 30,000 rows",
-            "status": "identity disputed; download-and-hash check requested",
+                        "local drop_m5 and O1 files differ on 29,800 of 30,000 rows; "
+                        "confirmed by the operator's download-and-hash ("
+                        "outputs/slot_identity_hash_check.json)",
+            "status": "resolved: both checked rows are submission_external_O1.csv "
+                      "(sha256 60c231cdeb71ce05...)",
         },
         "note": (
             f"of the {len(rows)} files with known components the prior has BOTH "
@@ -1260,7 +1288,7 @@ def main() -> int:
         "selection": {
             "round15": {"slot_1": "e77uaeKq (bayes prior)",
                         "slot_2": "YVgAtjSJ (O1)"},
-            "round16": {"slot_1": "eRWmITe (drop_m5)",
+            "round16": {"slot_1": "eWVrmtTE (the O1 file, recorded as drop_m5)",
                         "slot_2": "YVgAtjSJ (O1)"},
             "reason": (
                 "the realised model - E[board|30k] plus the residual measured "
@@ -1271,10 +1299,12 @@ def main() -> int:
                 f"{prior_point['predicted_reading']:.6f} and it read "
                 f"{prior_point['reading']:.6f}, and the same deviation "
                 "replicates on an independent 40,000-row label realisation.  "
-                "The 17:00 screenshots corrected eRWmITe's reading from "
-                "0.744797247 to 0.744792747 and show components identical to "
-                "O1's, so the pair may be two copies of O1; the prior is still "
-                "rejected and the 5.7e-05 hedge loss is below the kill rule."
+                "The 17:00 screenshots corrected eWVrmtTE's (transcribed "
+                "eRWmITe's) reading from 0.744797247 to 0.744792747 and show "
+                "components identical to O1's; the operator's download-and-hash "
+                "then confirmed both checked rows are copies of O1.  The prior "
+                "is still rejected and the 5.7e-05 hedge loss is below the "
+                "kill rule, so the selection is unchanged."
             ),
             "display_unchanged": True,
             "slots_to_spend": 0,

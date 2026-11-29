@@ -19,7 +19,7 @@
     "close": "2026-11-30",
     "reveal": "2026-11-30",
     "platform_notice": "Closing soon! (~8 hours left) at 17:00 on 29 Nov",
-    "top10_note": "the 17:00 row reads 0.744792747 while eRWmITe is checked; its reading was corrected from 0.744797247 below, so the two candidate display rules now agree on 0.744792747"
+    "top10_note": "the 17:00 row reads 0.744792747 while eWVrmtTE (recorded in earlier artefacts as eRWmITe) is checked; its reading was corrected from 0.744797247 below, so the two candidate display rules now agree on 0.744792747"
   },
   "readings": {
     "bayes_prior": {
@@ -42,21 +42,25 @@
       "public_score": 0.744692265,
       "staged_sha256": "75d55c081d1455add14f8d3d54f27d7dc7f4395e06b0df0282bc8a0132f482f7"
     },
-    "drop_m5": {
-      "file": "submission_external_dropm5.csv",
-      "board_id": "eRWmITe",
+    "checked_slot_1": {
+      "historical_label": "drop_m5",
+      "file": "submission_external_O1.csv",
+      "board_id": "eWVrmtTE",
+      "previously_transcribed_board_id": "eRWmITe",
       "public_score": 0.744792747,
-      "staged_sha256": "0ee5133e1de2671946283f460db13c9452af266bfb94e16418c2981773ec8035",
-      "identity_disputed": true,
-      "identification": {
-        "method": "RETRACTED - corrected reading plus component collision",
+      "staged_sha256": "60c231cdeb71ce05d1d7983df94320f0bb5e87dc8a37d25725207487ea25da0e",
+      "identity_resolved": {
+        "method": "operator download of the checked board row plus sha256 of the staged file (outputs/slot_identity_hash_check.json, code/verify_slot_identity.py)",
+        "sha256": "60c231cdeb71ce05d1d7983df94320f0bb5e87dc8a37d25725207487ea25da0e",
+        "outcome": "two copies of O1; the identification eRWmITe = drop_m5 is retracted outright",
+        "drop_m5_sha256": "0ee5133e1de2671946283f460db13c9452af266bfb94e16418c2981773ec8035",
         "superseded_steps": [
           "the earlier reading 0.744797247 was a digit 2/7 transcription slip; the same row reads 0.744792747 in the 16:11 and 17:02 screenshots",
           "the row's Log Loss (0.223487674) and ROC-AUC (0.925396175) are identical to YVgAtjSJ's to all nine printed digits, while the local drop_m5 and O1 files differ on 29,800 of 30,000 rows",
-          "the board is deterministic on file bytes, so the two rows are most likely the same file uploaded twice; download-and-hash of eRWmITe is the decisive free check"
+          "the board is deterministic on file bytes; the operator's download resolves the collision in favour of O1"
         ],
         "best_public_reading_of_ours": false,
-        "note": "0.744792747 is tied with O1 as our best reading, not a unique maximum"
+        "note": "0.744792747 is tied with O1 as our best reading, not a unique maximum; drop_m5 was never submitted under this row"
       }
     },
     "drop_m5_all": {
@@ -73,8 +77,8 @@
     }
   },
   "submitted_count": 7,
-  "transcription_pending": [
-    "download eRWmITe's file from the submissions page and hash it: 60c231cdeb71ce05... means an O1 duplicate, 0ee5133e1de267194... means drop_m5.  Zero slots, zero risk."
+  "transcription_resolved": [
+    "the operator downloaded the file behind the checked row (board id eWVrmtTE, transcribed earlier as eRWmITe) and identified it as submission_external_O1.csv; its staged sha256 is 60c231cdeb71ce05..., the O1-duplicate outcome.  drop_m5 hashes to 0ee5133e1de267194... and was never submitted under that row.  Zero slots, no selection change - see outputs/slot_identity_hash_check.json."
   ],
   "components_1701_1702": {
     "source": "operator screenshots 17:01:53 and 17:02:15, validated by the platform's own board formula to <=1.4e-09",
@@ -82,12 +86,14 @@
     "YVgAtjSJ": {"log_loss": 0.223487674, "roc_auc": 0.925396175, "public": 0.744792747},
     "D8NBR4Zw": {"log_loss": 0.223635632, "roc_auc": 0.925345049, "public": 0.744623096},
     "TBtBEFP": {"log_loss": 0.223578715, "roc_auc": 0.925374485, "public": 0.744692265},
-    "eRWmITe": {"log_loss": 0.223487674, "roc_auc": 0.925396175, "public": 0.744792747},
+    "eWVrmtTE": {"log_loss": 0.223487674, "roc_auc": 0.925396175, "public": 0.744792747, "previous_transcription": "eRWmITe"},
     "7m1qVWr9": {"log_loss": 0.223599606, "roc_auc": 0.925368579, "public": 0.744668836},
     "duplicate_pair": {
-      "ids": ["eRWmITe", "YVgAtjSJ"],
-      "evidence": "identical components to nine digits; no two distinct files can do this on a fixed split",
-      "effect": "the selected pair may be two copies of O1: expected private 0.741946 instead of 0.742003, a 5.7e-05 hedge loss, below the +0.000100 kill rule"
+      "ids": ["eWVrmtTE", "YVgAtjSJ"],
+      "previous_transcription": ["eRWmITe", "YVgAtjSJ"],
+      "evidence": "identical components to nine digits, confirmed by the operator's download-and-hash of both rows (outputs/slot_identity_hash_check.json)",
+      "status": "resolved: both rows are submission_external_O1.csv (sha256 60c231cdeb71ce05...)",
+      "effect": "the selected pair is two copies of O1: expected private 0.741946 instead of 0.742003, a 5.7e-05 hedge loss, below the +0.000100 kill rule"
     }
   },
   "transcription_fix": {
@@ -99,7 +105,13 @@
       "17:02:15 screenshot zoomed: the sixth decimal is 2, not 7",
       "board formula from the transcribed components reproduces 0.744792747 to 1.3e-09"
     ],
-    "effect": "no selection change: the prior's reading is unchanged and remains 0.000279 below O1"
+    "effect": "no selection change: the prior's reading is unchanged and remains 0.000279 below O1",
+    "board_id_correction": {
+      "recorded": "eRWmITe",
+      "operator": "eWVrmtTE",
+      "authoritative": "eWVrmtTE",
+      "note": "the recorded id is seven characters and a transcription slip; the eight-character operator id is used everywhere from round 17 onward"
+    }
   },
   "display_semantics": {
     "discovered": "2026-11-29",
@@ -107,15 +119,15 @@
     "private_rule": "the best of the selected submissions, or the best overall when nothing is selected",
     "public_display_rule": "the best public score of all submissions, independent of the selection (the platform's own wording)",
     "earlier_inference_now_superseded": "the earlier claim that the row tracked the selection rested on the mis-transcribed 0.744797247; after the correction the leaderboard row (0.744792747) equals both our best public score and the max of the selected pair, so there is no longer any evidence of a selection-dependent branch",
-    "consequence": "with {eRWmITe, YVgAtjSJ} selected and both reading 0.744792747, both candidate display rules agree on 0.744792747; the ambiguity is now moot",
-    "confirmation_step": "not needed - the duplicate-pair reading makes the two rules numerically identical; do not toggle the selection before the close"
+    "consequence": "with {eWVrmtTE, YVgAtjSJ} selected and both reading 0.744792747, both candidate display rules agree on 0.744792747; the ambiguity is now moot",
+    "confirmation_step": "not needed - the duplicate pair is confirmed as two copies of O1, so the two display rules are numerically identical; do not toggle the selection before the close"
   },
   "additional_readings": {
     "Y7BH79r": {
       "public_score": 0.744630076,
       "identification": "unresolved; bounded",
-      "bound": "the regression places it among our structural-family files (analytic public expectation between 0.73919 and 0.73949), whose expected private quality is at most 0.741963 - that is +0.000010 above drop_m5, below the +0.000100 kill rule",
-      "effect_on_the_selection": "none: it is below our display and cannot beat {drop_m5, O1} by more than the kill rule under any identification",
+      "bound": "the regression places it among our structural-family files (analytic public expectation between 0.73919 and 0.73949), whose expected private quality is at most 0.741963 - that is +0.000010 above the drop_m5 estimate, below the +0.000100 kill rule",
+      "effect_on_the_selection": "none: it is below our display and cannot beat the two O1 copies by more than the kill rule under any identification",
       "action": "no slot, no selection change"
     },
     "KRXU3enZ": {
@@ -125,12 +137,13 @@
     }
   },
   "selection_applied": {
-    "operator_confirmation": "2026-11-29 screenshot: YVgAtjSJ and eRWmITe checked, e77uaeKq unchecked",
-    "slot_1": "eRWmITe (drop_m5)",
+    "operator_confirmation": "2026-11-29 screenshot: YVgAtjSJ and eWVrmtTE (transcribed eRWmITe) checked, e77uaeKq unchecked",
+    "slot_1": "eWVrmtTE (the O1 file, identified as drop_m5 in earlier rounds)",
     "slot_2": "YVgAtjSJ (O1)",
     "expected_display": 0.744792747,
     "display_observed_1700": 0.744792747,
-    "note": "matches the round-16 amendment in docs/ROUND15_PLAN.md"
+    "expected_private": 0.741946,
+    "note": "matches the round-16 amendment in docs/ROUND15_PLAN.md; the slot-1 identity is resolved by outputs/slot_identity_hash_check.json, so the private expectation is two copies of O1, not the {drop_m5, O1} hedge"
   },
   "guard_evaluation": {
     "rule": "docs/ROUND15_PLAN.md: prior replaces O1 in slot 1 unless its public reading is below O1 - 0.001000",

@@ -149,10 +149,13 @@ that flattered the prior.
 
 ## Status after the amendment (29 Nov, applied by the operator)
 
-The live selection is now exactly `eRWmITe` + `YVgAtjSJ` (the prior
-`e77uaeKq` and B `TBtBEFP` unchecked), matching the amendment.  Expected display
-0.744792747 (corrected from 0.744797247), which both candidate display rules
-produce for this selection and which the 17:00 leaderboard row confirms.
+The live selection is now exactly `eWVrmtTE` (transcribed `eRWmITe`) +
+`YVgAtjSJ` (the prior `e77uaeKq` and B `TBtBEFP` unchecked), matching the
+amendment.  Expected display 0.744792747 (corrected from 0.744797247), which
+both candidate display rules produce for this selection and which the 17:00
+leaderboard row confirms.  §28.7 of `docs/CLOSED_LEADS.md` later resolves the
+slot-1 identity as O1, so both checked rows are the same file; the selection
+and the display are unchanged.
 
 ### Post-17:00 update - the two remaining free checks landed, and the rest is closed
 
@@ -166,12 +169,14 @@ at 17:00).  They also corrected `eRWmITe`'s reading from 0.744797247 to
 22% AUC) is unchanged, and the temperature/clip levers are closed on the real
 train labels.
 
-| still free, no slots | why it matters |
-|---|---|
-| download `eRWmITe`'s file and hash it | decides whether the selected pair is two distinct files or two copies of O1.  `60c231cdeb71ce05...` = O1 duplicate; `0ee5133e1de267194...` = drop_m5.  The hedge loss if it is a duplicate is 5.7e-05, **below the kill rule**, so this confirms the record rather than changing the selection |
-| transcribe `Y7BH79r`'s file if it can be identified | a seventh reading; the bound already shows it cannot beat {drop_m5, O1} by more than +0.000010 |
+| free check | status | why it matters |
+|---|---|---|
+| download the checked slot-1 file and hash it | **resolved 29 Nov** (§28.7): `eWVrmtTE` = O1, sha256 `60c231cdeb71ce05...`; the O1-duplicate branch of the registered test.  Reproducible via `code/verify_slot_identity.py` → `outputs/slot_identity_hash_check.json` | both selected rows are O1, so expected private is 0.741946 rather than 0.742003 - a 5.7e-05 hedge loss, **below the kill rule**.  Confirms the record, does not change the selection |
+| transcribe `Y7BH79r`'s file if it can be identified | still open, irrelevant | a seventh reading; the bound already shows it cannot beat the two O1 copies by more than +0.000010 |
 
 Everything else is closed: the last untested skill lever
 (`dropm5_calibration_sweep`, 34 temperature/clip/blend variants on drop_m5's
 own 40,000-row OOF) found **nothing** clearing the pre-registered +0.000100 /
 z ≥ 4 / smooth-optimum rule - best +0.000069 at z = +2.0.  **0 of the 8 slots.**
+The hash resolution changes no decision because the amendment priced that exact
+branch; the freeze before the 30 Nov close stands.

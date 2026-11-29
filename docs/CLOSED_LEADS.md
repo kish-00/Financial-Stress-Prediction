@@ -2081,15 +2081,17 @@ in §28.6).  The round-15 guard was
 evaluated and satisfied as registered; this is an amendment on new evidence, not
 a reversal of the rule - see `docs/ROUND15_PLAN.md` (round-16 amendment).
 
-### 28.3 The lost `drop_m5` reading: corrected, and the file identity is disputed
+### 28.3 The lost `drop_m5` reading: corrected, and the file identity is resolved
 
-`outputs/board_readings_round15.json`.  `eRWmITe` was first transcribed as
-**0.744797247** and identified as our staged `drop_m5` by elimination.  The
-17:00-17:02 screenshots **correct the reading to 0.744792747** (§28.6), and show
-components identical to `YVgAtjSJ`'s, so the identification is retracted pending a
-hash of the downloaded file.  The exact estimator's prediction for drop_m5
-(0.744876) and the author's flagged `repo_inconsistent` figure (0.744632428) are
-both historical; neither can identify a row whose components collide with O1's.
+`outputs/board_readings_round15.json`.  The row (board id `eWVrmtTE`, transcribed
+as `eRWmITe`) was first read as **0.744797247** and identified as our staged
+`drop_m5` by elimination.  The 17:00-17:02 screenshots **correct the reading to
+0.744792747** (§28.6) and show components identical to `YVgAtjSJ`'s; the
+operator's later download-and-hash resolved the identity as **O1** (§28.7), so
+that identification is retracted outright.  The exact estimator's prediction
+for drop_m5 (0.744876) and the author's flagged `repo_inconsistent` figure
+(0.744632428) are both historical; neither can identify a row whose components
+collide with O1's.
 
 The same screenshots settled the platform's selection rule, and a third one
 (the submissions page's own wording) settled the display rule:
@@ -2100,8 +2102,8 @@ The same screenshots settled the platform's selection rule, and a third one
   of your current submission selections"*.
 
 Round 16 first inferred from the 29 Nov leaderboard row that the display followed
-the selection, because the row read 0.744792747 while the "unchecked `eRWmITe`"
-was believed to read 0.744797247.  **Both premises were wrong**: `eRWmITe` is
+the selection, because the row read 0.744792747 while the "unchecked `eWVrmtTE`"
+was believed to read 0.744797247.  **Both premises were wrong**: the row is
 checked in the 16:11 and 17:02 screenshots, and its corrected reading is
 0.744792747.  With the correction the row equals both the best public score and
 the max of the selected pair, so the ambiguity is moot and no selection toggle is
@@ -2151,8 +2153,10 @@ Two further checks landed after the selection was changed, both free:
 every candidate, the analytic ranking that motivated the round-15 promotion is
 falsified by the board's own readings at 3.3 sigma, and the entire remaining
 public upside is an unpredictable file offset worth ~4e-5.  The selection
-{`eRWmITe`, `YVgAtjSJ`} is the best pair on both boards simultaneously; the
-eight slots stay in reserve; the private board of 30 Nov is the verdict.
+{`eWVrmtTE`, `YVgAtjSJ`} is the best pair on both boards simultaneously; the
+eight slots stay in reserve; the private board of 30 Nov is the verdict.  §28.7
+later shows both rows are the same file, which lowers the private expectation
+but leaves this ranking and this decision untouched.
 
 ### 28.5 The platform's own components: the prior's deficit is real, and it is not repairable
 
@@ -2192,7 +2196,7 @@ the 273 train rows below the 5e-4 clip, 270 are positive where p* says 98.5% -
 its tails are marginally *under*-confident, which is why clipping helps at all.
 
 **Verdict: the prior's low reading is a genuine, measured, and irreparable
-property of the file.**  The selection {`eRWmITE`, `YVgAtjSJ`} stands, every
+property of the file.**  The selection {`eWVrmtTE`, `YVgAtjSJ`} stands, every
 calibration lever is closed, and the platform's own components were the last
 free evidence available.
 
@@ -2202,20 +2206,19 @@ The operator's three screenshots (16:11:36, 17:00:51, 17:01:53, 17:02:15) change
 two recorded facts, both now in `outputs/board_readings_round15.json` and
 `outputs/round16_public_ceiling.json` → `transcription_fix`:
 
-1. **`eRWmITe` reads 0.744792747, not 0.744797247.**  The sixth decimal was
+1. **The row reads 0.744792747, not 0.744797247.**  The sixth decimal was
    misread as a 7.  The 16:11 row, the 17:00 leaderboard row and the zoomed 17:02
    row all agree, and the platform's own formula reproduces 0.744792747 from that
    row's components to 1.3e-09.  Our best public score is therefore
    **0.744792747** and the rank-1 gap is **0.000618688**, unchanged in substance.
-2. **`eRWmITe` and `YVgAtjSJ` have identical components** - Log Loss 0.223487674,
+2. **That row and `YVgAtjSJ` have identical components** - Log Loss 0.223487674,
    ROC-AUC 0.925396175, to all nine printed digits - while our local `drop_m5`
    and `O1` differ on 29,800 of 30,000 rows (mean |diff| 0.0029, analytic
    E[LL|9k] differing by 1.1e-4).  Since the board is deterministic on file bytes
    (`KRXU3enZ`/`D8NBR4Zw` is the control), the two rows are almost certainly the
-   same file uploaded twice.  **The identification `eRWmITe` = `drop_m5` is
-   retracted** pending a download-and-hash check, which is free and needs no
-   slot: `60c231cdeb71ce05...` means an O1 duplicate, `0ee5133e1de267194...`
-   means drop_m5.  Until then we cannot claim `drop_m5` was ever submitted.
+   same file uploaded twice.  **The identification `eRWmITe` = `drop_m5` was
+   retracted** pending the free download-and-hash check, which §28.7 resolves in
+   favour of O1.  We cannot claim `drop_m5` was ever submitted.
 
 The six component pairs are all validated by the platform's formula (maximum
 gap 1.3e-09) and are recorded in `component_decomposition` with the prior's
@@ -2229,3 +2232,33 @@ skill lever is closed in the same artefact: `dropm5_calibration_sweep` tests 34
 temperature/clip/blend variants on drop_m5's own 40,000-row OOF with a paired
 bootstrap; the best is +0.000069 at z = +2.0 (pure member blend), and **nothing
 clears the pre-registered +0.000100 / z ≥ 4 / smooth-optimum rule**.  No slot.
+
+### 28.7 The hash check resolves the duplicate pair: both slots are O1
+
+The one free check left open in §28.6 has landed.  The operator downloaded the
+file behind each checked board row and identified both as
+`submission_external_O1.csv`:
+
+| board row | file reported by the operator | staged sha256 |
+|---|---|---|
+| `eWVrmtTE` (transcribed `eRWmITe`) | `submission_external_O1.csv` | `60c231cdeb71ce05…` |
+| `YVgAtjSJ` | `submission_external_O1.csv` | `60c231cdeb71ce05…` |
+| (not submitted under either row) | `submission_external_dropm5.csv` | `0ee5133e1de267194…` |
+
+This is the O1-duplicate branch of the §28.6 test, so the recording of `drop_m5`
+as slot 1 is retracted **outright**, not merely held as disputed: `drop_m5` was
+never on the board under that row.  The recorded board id `eRWmITe` is seven
+characters and a transcription slip; the operator's eight-character `eWVrmtTE`
+is authoritative from round 17 onward.  The hash of every staged external file
+is recomputed by `code/verify_slot_identity.py` and committed as
+`outputs/slot_identity_hash_check.json`; that script is the reproducible source
+of the claim and neither submits nor changes a selection.
+
+**Effect: none, and the freeze is not reopened.**  The round-16 amendment had
+already priced this exact outcome - expected private **0.741946** for two copies
+of O1 against 0.742003 for the supposed `{drop_m5, O1}` hedge, a 5.7e-05 loss
+below the +0.000100 kill rule.  Confirming a priced scenario is not new evidence
+for a closed lever, so no slot is spent and no selection is toggled before the
+30 Nov close.  The public display is still 0.744792747 (rank 3, gap
+0.000618688), because that reading belongs to O1 either way; only the record of
+which file earned it changes.  The private board of 30 Nov remains the verdict.

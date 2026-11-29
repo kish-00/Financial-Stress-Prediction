@@ -1,0 +1,50 @@
+{
+  "read_on": "2026-11-29",
+  "purpose": "resolve the slot-1 file identity left pending by round 17 using the operator's download of the two checked board rows",
+  "evidence_basis": {
+    "type": "manual_operator_transcription_of_file_identity",
+    "hash_method": "sha256 of the staged files, recomputed by this script",
+    "note": "the Zindi board has no authenticated read API; the mapping from board row to filename is the operator's, the bytes are ours"
+  },
+  "operator_identification": {
+    "eWVrmtTE": "submission_external_O1.csv",
+    "YVgAtjSJ": "submission_external_O1.csv"
+  },
+  "previous_transcription": {
+    "eWVrmtTE": "eRWmITe"
+  },
+  "sha256": {
+    "submission_external_O1.csv": "60c231cdeb71ce05d1d7983df94320f0bb5e87dc8a37d25725207487ea25da0e",
+    "submission_external_dropm5.csv": "0ee5133e1de2671946283f460db13c9452af266bfb94e16418c2981773ec8035",
+    "submission_external_drop_m5_all.csv": "6a2500504b682013ff9d04e58beecdb8d85ae371666b1add9fa832453cc18247",
+    "submission_external_B.csv": "75d55c081d1455add14f8d3d54f27d7dc7f4395e06b0df0282bc8a0132f482f7"
+  },
+  "resolution": {
+    "row_hashes": {
+      "eWVrmtTE": "60c231cdeb71ce05d1d7983df94320f0bb5e87dc8a37d25725207487ea25da0e",
+      "YVgAtjSJ": "60c231cdeb71ce05d1d7983df94320f0bb5e87dc8a37d25725207487ea25da0e"
+    },
+    "both_rows_are_O1": true,
+    "resolved_sha256": "60c231cdeb71ce05d1d7983df94320f0bb5e87dc8a37d25725207487ea25da0e",
+    "drop_m5_sha256": "0ee5133e1de2671946283f460db13c9452af266bfb94e16418c2981773ec8035",
+    "drop_m5_was_not_either_checked_row": true,
+    "conclusion": "the two checked rows are two copies of submission_external_O1.csv; the identification of eWVrmtTE (transcribed eRWmITe) as drop_m5 is retracted outright, not merely disputed, and drop_m5 was never submitted under that row"
+  },
+  "decision_effect": {
+    "selection_changed": false,
+    "selected_pair": [
+      "eWVrmtTE",
+      "YVgAtjSJ"
+    ],
+    "actual_files": [
+      "submission_external_O1.csv",
+      "submission_external_O1.csv"
+    ],
+    "expected_private_before": 0.742003,
+    "expected_private_after": 0.741946,
+    "hedge_loss": 5.7e-05,
+    "kill_rule": 0.0001,
+    "slots_spent": 0,
+    "reason": "the round-16 amendment priced this exact outcome: the hedge loss is below the kill rule, so the freeze stands and the private board of 30 Nov is the verdict"
+  }
+}
