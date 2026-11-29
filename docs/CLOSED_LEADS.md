@@ -1761,3 +1761,84 @@ Artifacts: `code/round13_evidence.py`, `code/test_round13_evidence.py`,
 `outputs/transfer_table_external_a8c5a35.json`,
 `outputs/mdd_public_split.json`, `outputs/round13_recon_index.json`, and the ten
 pinned external reports plus per-target recon responses listed above.
+
+## 26. Round 14 (29 Nov): the live board state, and the author's logistic-interaction layer under our protocol
+
+Written before the 30 Nov close. Pre-registration: `docs/ROUND14_PLAN.md`.
+
+### 26.1 The board is moving and our recorded slots were not the live ones
+
+Read from the live board (29 Nov 2026, operator transcription):
+
+| | public | when |
+|---|---:|---|
+| rank 1 `clearout` | **0.745411435** | ~3 h ago (37 submissions) |
+| rank 2 `Ethan233` | **0.745061524** | ~5 h ago (93 submissions) |
+| rank 3 us (`YVgAtjSJ`, O1) | **0.744792747** | 1 day ago (31 submissions) |
+
+Yesterday the same board read 0.744833171 / 0.744763066, so the top moved
+**+0.00038 / +0.00030 in under a day**. Gaps: **-0.000618688** to rank 1,
+**-0.000268777** to rank 2.
+
+The live private selection is `YVgAtjSJ` (O1) **and** `TBtPBEFP` (B); §24's
+recorded slot 1 `D8NBR4Zw` (structural_alone) is **unchecked**. The board, not
+the record, is the operative state, and round 14 adopts it rather than silently
+re-enacting the record. The pair choice was decided on evidence before any new
+board read: `structural_alone` is the *most* diversified file from O1 we hold
+(MAD 0.003029, Pearson 0.999740) but B scores +0.000069 higher on public with
+MAD 0.002248 / Pearson 0.999871, and both hedges are inside one public-split
+paired standard error (2.2e-4) of each other on the decision-relevant scale, so
+the pair choice is second-order. **Decision: keep {O1, B}.** Both files re-pass
+`code/check_submission.py` on 29 Nov (sha256 `60c231cd...`, `75d55c08...`).
+`structural_alone` remains the documented fallback.
+
+### 26.2 The external author's layer, rebuilt on our member, closed
+
+O1 - the best public recipe on the board, and ours - is that author's base B
+plus one extra layer (`logistic_ix_all_C3`: a logistic regression on engineered
+features, blended near weight 0.5). Their frozen repeated-CV moved the family
+monotonically onto the board (K2 0.744780 -> N1 0.744783 -> N2 0.744792 ->
+O1 0.744795) while their random-fold-selected `v8` family inverted (C and D had
+the best proxies in their whole report and lost -0.00033 / -0.00037). So the
+mechanism transfers on the board, but their *fit protocol* was random-fold.
+This repository had never built the layer itself, so round 14 rebuilt it twice
+under the protocol that matches the board's task - leave-one-period-out, where
+every held-out period is predicted by a model fitted only on the other three.
+
+Arm 1 (`code/round14_logistic_layer.py`): the seven deterministic z-factors,
+all 21 pairwise interactions, and their products with the member's own
+leave-one-period-out logit, on `C in {0.3, 1, 3}` and blend weight
+`w in {0.3, 0.4, 0.5}`. The layer is *solo worse* in every configuration and
+**every blend loses to the member alone**:
+
+| config | C | w | comp | gain vs member |
+|---|---:|---:|---:|---:|
+| z7 | 0.3 | 0.3 | 0.166917 | **-0.000044** |
+| z7 | 0.3 | 0.5 | 0.166958 | -0.000085 |
+| ix7 | 0.3 | 0.3 | 0.166931 | -0.000057 |
+| ix7l | 0.3 | 0.3 | 0.166991 | -0.000118 |
+| ix7l | 3 | 0.5 | 0.167156 | -0.000283 |
+
+Arm 2 (`code/round14_feature_layer.py`): the same layer on the full v3 matrix
+(member logit + 1201 numerics + 88 one-hot, 1290 columns), `C in {0.003, 0.01,
+0.03}`, `w in {0.2, 0.35, 0.5}`, still leave-one-period-out and fold-local. The
+layer is solo far worse (comp 0.182-0.185 vs the member's 0.1669) and the best
+blend loses **-0.000928**.
+
+The registered kill rule (+0.0002 comp before a candidate may consume a board
+slot, `docs/ROUND14_PLAN.md`) blocked every probe, and **no board slot was
+spent**. The reading: our member is the better base than the author's B, and
+their layer's edge does not survive an honest fit on it. This is consistent with
+§18 - the structural prior's link is the Bayes map and no alternative
+recalibration beats it - and it explains why we cannot reconstruct the last
+0.000268777 to rank 2 from public material: it is their layer under a protocol
+that only paid on their base.
+
+**Verdict: closed.** No board probe, no slot change. The pair stays
+{`YVgAtjSJ`, `TBtPBEFP`}; the private board of 30 Nov is the verdict.
+
+Artifacts: `code/round14_logistic_layer.py`, `code/round14_feature_layer.py`,
+`code/test_round14_layer.py`, `outputs/round14_layer_summary.json`,
+`outputs/round14_feature_layer_summary.json`,
+`outputs/cv_round14_layer_*_C*_w*.npz`, `outputs/cv_round14_flayer_C*_w*.npz`,
+`docs/ROUND14_PLAN.md`.
