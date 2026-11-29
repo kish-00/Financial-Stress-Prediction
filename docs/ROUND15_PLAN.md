@@ -96,3 +96,63 @@ above is applied. The reading is recorded in
 W4 freeze: verify both selected files with `code/check_submission.py`, confirm
 the live Zindi selection, commit the evidence, and record the public→private
 shift per family after the reveal.
+
+---
+
+# Round-16 amendment (written 29 Nov 2026, after the prior was read and the
+# lost `drop_m5` row was recovered)
+
+## What changed, and why it is legitimate
+
+The round-15 rules were registered before the prior's reading and fired exactly
+as written: the prior read **0.744513755**, which clears the
+`O1 - 0.001000 = 0.743792747` guard by +0.000279, so slot 1 became the prior and
+{prior, O1} was selected.  Three pieces of *new* evidence then arrived, none of
+which existed when the rules were written:
+
+1. the lost round-12 row was recovered: `eRWmITe` = `drop_m5`, public
+   **0.744797247** - our best reading ever (`outputs/board_readings_round15.json`);
+2. the platform's display rule was observed: the public row is the maximum over
+   the **selected** submissions, so selection drives both boards;
+3. `code/analytic_skill.py` replaced the Monte-Carlo estimator with an exact one
+   and `code/round16_public_ceiling.py` regressed the board's reading on it over
+   all 26 files whose reading is known.
+
+The regression says the analytic model is wrong about the prior by **-2.2 sigma**
+(the model predicts 0.744805, it read 0.744513755), and the same deviation
+replicates on the 40,000 train labels against the member file at **z = -3.3**
+(`docs/CLOSED_LEADS.md` section 28.2).  The rule was registered on expected
+skill; the expectation turns out to be mis-specified in exactly the direction
+that flattered the prior.
+
+## Amended decision rules
+
+| event | action |
+|---|---|
+| slot 1 | **`eRWmITe` (drop_m5)** - highest realised quality, `E[board|30k] + residual` = 0.741953, and the highest public reading we hold (0.744797247) |
+| slot 2 | **`YVgAtjSJ` (O1)** - second on the same measure (0.741946); the hedge value of the pair is 0.742003 against 0.741953 for {prior, drop_m5} |
+| slot 1 rejected | `e77uaeKq` (the Bayes prior) is **deselected**: its analytic advantage is the artefact the round-16 regression measures.  It stays submitted and stays in the record; it just is not selected |
+| uncheck | `TBtBEFP` (B), a leftover from the round-14 pair; the round-15 rule already dropped it |
+| kill rule | unchanged at +0.000100 |
+| probe budget | **0 of the 8 remaining slots.**  The honest value is +0.000041 (family-shared residuals) to +0.000193 (independent residuals) of *display*, with P(close the rank-1 gap) = 0.000 in both models, and a display probe displaces O1 as the private hedge |
+| freeze | before the 30 Nov close; no selection changes after |
+
+## What round 16 added to the artefacts
+
+| workstream | artefact |
+|---|---|
+| W5 `code/analytic_skill.py` (+ `code/test_analytic_skill.py`, 15 tests) | the exact estimator, the fixed-split score tables, the probe families, the receipt parser |
+| W6 `code/round16_stage_author_pool.py` | `outputs/round16_pool_targets.npz` + `outputs/round16_pool_scores.json` - 140 hash-pinned author files from the pinned commit, 2 rejected for the sibling-edition schema |
+| W7 `code/round16_public_ceiling.py` | `outputs/round16_public_ceiling.json` - the exact skill table over 170 candidates, the estimator validation, the reading regression, the train replication, the two lottery models, the private pair table |
+| W8 the operator's transcription | `outputs/board_readings_round15.json` - all six readings, the board state, the display-semantics evidence |
+
+## What the operator still needs to do (free, no slots)
+
+1. **Change the live selection** to exactly `eRWmITe` + `YVgAtjSJ` (uncheck
+   `e77uaeKq` and `TBtBEFP`) and confirm the row reads 0.744797247.
+2. **Expand `e77uaeKq`'s row and transcribe the platform's Log Loss and
+   ROC-AUC.**  The prior's -0.000291 residual is the single number the round-16
+   selection change rests on; decomposing it into calibration vs ranking is the
+   last free check on it, and the author's platform shows both components.
+3. Re-read the top of the board: rank 1 has stood at 0.745411435 since 29 Nov and
+   both leaders submitted recently.

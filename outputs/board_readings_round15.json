@@ -1,0 +1,91 @@
+{
+  "read_on": "2026-11-29",
+  "source_manifest": "outputs/external_candidates_izzytech254_a8c5a35.json",
+  "evidence_basis": {
+    "type": "manual_operator_transcription",
+    "platform_api_receipts_committed": false,
+    "note": "the Zindi board has no authenticated read API; every number below was transcribed by the operator from the submissions page and the leaderboard"
+  },
+  "board_state": {
+    "read_on": "2026-11-29",
+    "rank1": {"team": "clearout", "public": 0.745411435, "submissions": 37},
+    "rank2": {"team": "Ethan233", "public": 0.745061524, "submissions": 93},
+    "our_public": 0.744792747,
+    "our_submission_count": 32,
+    "submission_limit": 200,
+    "slots_remaining": 168,
+    "top10_note": "the leaderboard row for this team displays the maximum over the *selected* submissions, not over all 32; see display_semantics below"
+  },
+  "readings": {
+    "bayes_prior": {
+      "file": "submission_round15_bayes_prior.csv",
+      "board_id": "e77uaeKq",
+      "public_score": 0.744513755,
+      "round": 15,
+      "staged_sha256": "e13483737c98894b7f691a4a549649cccb845b0d33193f7934edecab56d33b6f",
+      "note": "the round-15 promotion probe; this reading satisfies the pre-registered O1 - 0.001000 guard (margin +0.000279)"
+    },
+    "O1": {
+      "file": "submission_external_O1.csv",
+      "board_id": "YVgAtjSJ",
+      "public_score": 0.744792747,
+      "staged_sha256": "60c231cdeb71ce05d1d7983df94320f0bb5e87dc8a37d25725207487ea25da0e"
+    },
+    "B": {
+      "file": "submission_external_B.csv",
+      "board_id": "TBtBEFP",
+      "public_score": 0.744692265,
+      "staged_sha256": "75d55c081d1455add14f8d3d54f27d7dc7f4395e06b0df0282bc8a0132f482f7"
+    },
+    "drop_m5": {
+      "file": "submission_external_dropm5.csv",
+      "board_id": "eRWmITe",
+      "public_score": 0.744797247,
+      "staged_sha256": "0ee5133e1de2671946283f460db13c9452af266bfb94e16418c2981773ec8035",
+      "identification": {
+        "method": "elimination plus the exact estimator",
+        "steps": [
+          "five of the six rows visible in the 29 Nov submissions screenshot already had recorded readings; drop_m5 was the only unrecorded submission in that batch",
+          "the exact analytic estimator predicts this file's public reading at 0.744876; it read 0.744797247, a residual of -0.000078, inside the -0.000374..+0.000063 band of our other five readings",
+          "the author's own repository figure for the same construction (0.744632428, with a conflicting alternate of 0.744678) is already flagged repo_inconsistent in outputs/external_candidates_izzytech254_a8c5a35.json, so the board reading supersedes it"
+        ],
+        "best_public_reading_of_ours": true
+      }
+    },
+    "drop_m5_all": {
+      "file": "submission_external_drop_m5_all.csv",
+      "board_id": "7m1qVWr9",
+      "public_score": 0.744668836,
+      "staged_sha256": "6a2500504b682013ff9d04e58beecdb8d85ae371666b1add9fa832453cc18247"
+    },
+    "structural_alone": {
+      "file": "submission_r11_structural_alone.csv",
+      "board_id": "D8NBR4Zw",
+      "public_score": 0.744623096,
+      "staged_sha256": "c62ba200a56eeccd847772d1ebf500d337321d3adf069e92686714a9c73f579c"
+    }
+  },
+  "submitted_count": 7,
+  "transcription_pending": [],
+  "display_semantics": {
+    "discovered": "2026-11-29",
+    "rule": "the public leaderboard row is the maximum over the *selected* submissions",
+    "evidence": "our row read 0.744792747 = max(prior 0.744513755, O1 0.744792747, B 0.744692265) while eRWmITe at 0.744797247 - higher - was unchecked and not displayed, and the row had already counted all 32 submissions",
+    "consequence": "selection drives both the public display and the private score, so a submission that is never selected is invisible on both boards",
+    "confirmation_step": "uncheck eRWmITe; if the row drops to 0.744792747 the rule is confirmed, then re-check it"
+  },
+  "guard_evaluation": {
+    "rule": "docs/ROUND15_PLAN.md: prior replaces O1 in slot 1 unless its public reading is below O1 - 0.001000",
+    "prior_reading": 0.744513755,
+    "bound": 0.743792747,
+    "margin": 0.000721008,
+    "satisfied": true,
+    "action": "select {prior, O1}"
+  },
+  "superseded": {
+    "outputs/board_readings_external_a8c5a35.json": {
+      "reason": "its drop_m5 entry was transcription-pending; the reading is now recovered above",
+      "still_valid_fields": ["baseline", "drop_m5_all", "B", "O1", "decision_policy"]
+    }
+  }
+}

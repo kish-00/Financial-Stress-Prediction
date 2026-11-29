@@ -2011,3 +2011,118 @@ by lowering the expected private result.
 
 **Verdict: the skill lever is closed at +0.000165; the rest of the visible board
 movement is label luck.** The private board of 30 Nov is the verdict.
+
+## 28. Round 16 (29 Nov): the exact estimator, the realised-quality correction, and the close of the public lottery
+
+Round 15 closed the *skill* lever: no candidate we hold, and no file in the
+public record, is more than +0.000165 above the shipped O1.  Round 16 replaces
+the Monte-Carlo estimator with an exact one and then asks the question round 15
+could not: **does the analytic ranking survive contact with the board's own
+readings?**  It does not, and that is the round-16 result.
+
+### 28.1 The estimator is exact, and it is validated three ways
+
+`code/analytic_skill.py` (+ `code/test_analytic_skill.py`).  Under the verified
+generator every test row's label probability is known, so a candidate's expected
+Log Loss and ROC-AUC are sums rather than samples:
+
+    p*_i = Phi((L_i - q_p) / 0.35),   q_p pinned label-free by mean = 0.15
+    E[LogLoss] = -mean( p* log q + (1-p*) log(1-q) )
+    E[AUC]     = (1 / N1 N2) * sum_i p*_i * E[# negatives ranked below i]
+
+| check | result |
+|---|---|
+| replay of the committed round-15 MC audit (same files, seed, 200 reps) | max \|diff\| **2.1e-06**, every candidate-specific delta to **4.9e-06** |
+| the author's exact public receipts (13 files with both metric components, sha256-pinned) | one common offset **+0.005580**, file-to-file residual SD **1.1e-04** |
+| the full candidate space (170 = 124 author pool + 33 of ours + 12 designed probes) | the exact Bayes prior is the maximum |
+
+The only disagreement with the Monte-Carlo audit is a common level shift of
+**-0.000342** (the audit's *sample*-quantile rule makes the simulated labels
+marginally harder than independent Bernoulli draws at p*); it is identical to
+2e-6 across five very different files, so it cancels in every comparison.
+
+### 28.2 The analytic ranking is wrong about the prior, and the board says so
+
+For every file whose public reading is known - our six plus the author's twenty,
+hash-pinned in `outputs/external_raw/izzytech254_a8c5a35/` - the offset
+`r = reading - E[board | public split]` is computable.  Regressing the reading on
+the exact analytic expectation over all 26 files:
+
+    reading = 0.009170 + 0.995 * E[board | public]      residual SD 1.31e-04,
+                                                       r^2 0.74, slope LOO-SD 0.11
+
+The exact Bayes prior is the worst outlier in the set: the model predicts
+0.744805 and it read **0.744513755**, a residual of **-0.000291 (-2.2 sigma)**.
+
+That deviation is **not** a property of one split.  On the 40,000 train labels -
+an independent realisation of the same generator, and a *paired* comparison
+against the member file - the prior loses to the member by **0.000128** where the
+analytic model says it wins by **+0.000037**: **z = -3.3**.  The public split says
+the same thing (-0.000144).  Two realisations agreeing is evidence about the
+file, and the file is the one round 15 promoted.
+
+**Consequence: slot 1 is no longer the prior.**  Ranking our six files by
+`E[board | 30k] + residual` - the estimator corrected by the board's own
+measurement - puts the prior **last**:
+
+| file | board id | E[board | 30k] | residual | realised private estimate |
+|---|---|---:|---:|---:|
+| drop_m5 | `eRWmITe` | 0.741949 | +0.000004 | **0.741953** |
+| O1 | `YVgAtjSJ` | 0.741801 | +0.000145 | **0.741946** |
+| B | `TBtBEFP` | 0.741882 | -0.000032 | 0.741850 |
+| drop_m5_all | `7m1qVWr9` | 0.741944 | -0.000119 | 0.741825 |
+| structural_alone | `D8NBR4Zw` | 0.741926 | -0.000147 | 0.741779 |
+| bayes_prior | `e77uaeKq` | 0.741961 | -0.000291 | 0.741670 |
+
+The best pair is **{drop_m5, O1}**: realised E[max private] **0.742003** against
+0.741953 for the round-15 pair {prior, drop_m5}, and it is *also* the pair that
+produces the highest display we can show (0.744797247).  The round-15 guard was
+evaluated and satisfied as registered; this is an amendment on new evidence, not
+a reversal of the rule - see `docs/ROUND15_PLAN.md` (round-16 amendment).
+
+### 28.3 The lost `drop_m5` reading is recovered, and it is our best public score
+
+`outputs/board_readings_round15.json`.  `eRWmITe` = our staged `drop_m5`, read
+**0.744797247**, identified by elimination (five of the six visible rows already
+had recorded readings) and corroborated numerically: the exact estimator predicts
+0.744876, and the residual (-0.000078) sits inside our family's
+-0.000374..+0.000063 band.  The author's own figure for the same construction
+(0.744632428, with a conflicting alternate of 0.744678) was already flagged
+`repo_inconsistent` in `outputs/external_candidates_izzytech254_a8c5a35.json`;
+the board reading supersedes it.
+
+The same screenshots settled the platform's display rule: **the public row is the
+maximum over the *selected* submissions**, not over all 32.  Our row read
+0.744792747 = max(prior, O1, B) while the unchecked `eRWmITe` at 0.744797247 -
+higher - was not displayed.  Selection therefore drives both boards, which is why
+a recovered reading can change the selection without spending a slot.
+
+### 28.4 The public lottery is closed, and the earlier bound was wrong
+
+Round 15's noise decomposition priced the slot lottery by treating separate
+submissions as independent draws of the public label realisation.  They are not:
+the realisation is fixed and shared, so what a probe buys is only the
+*file-specific* offset.  Measured properly - regress the reading on the exact
+analytic expectation, then price the residual - an unsubmitted file's best member
+(the author's never-submitted `submission_v6_structural.csv`, byte-equivalent to
+our prior) is predicted at **0.744808**, i.e. **+0.000011 above the display we can
+already show**.  Everything beyond that is the residual draw:
+
+| residual model | SD | E[max of 8 probes] | gain vs our display | P(> kill rule) | P(close the 0.000614 rank-1 gap) |
+|---|---:|---:|---:|---:|---:|
+| independent (optimistic bound) | 1.31e-04 | 0.744991 | +0.000193 | 0.885 | **0.000** |
+| family-shared (honest: every top-ranked file is one author family, whose measured mean residual is -0.000138) | 1.68e-04 | 0.744838 | **+0.000041** | 0.204 | **0.000** |
+
+So the honest value of all eight remaining slots is **+0.00004 to +0.00019 of
+display**, with **zero** probability of reaching rank 1 in either model - and a
+display probe would displace O1 as the private hedge.  The operator's decision to
+spend no slots stands; the earlier "+0.000033" figure is superseded, and so is the
+round-15 "E[max of 200 equal-skill files] = 0.000704" line, which priced a
+re-draw of the label realisation that the board does not offer.
+
+**Verdict: the +0.002 goal is closed.**  The skill ceiling is +0.000165 across
+every candidate, the analytic ranking that motivated the round-15 promotion is
+falsified by the board's own readings at 3.3 sigma, and the entire remaining
+public upside is an unpredictable file offset worth ~4e-5.  The selection
+{`eRWmITe`, `YVgAtjSJ`} is the best pair on both boards simultaneously; the
+eight slots stay in reserve; the private board of 30 Nov is the verdict.
