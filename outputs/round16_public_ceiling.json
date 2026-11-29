@@ -30,9 +30,10 @@
    {
     "name": "drop_m5",
     "board_id": "eRWmITe",
-    "public_score": 0.744797247,
+    "public_score": 0.744792747,
     "file": "submission_external_dropm5.csv",
-    "candidate": "our:submission_external_dropm5"
+    "candidate": "our:submission_external_dropm5",
+    "identity_disputed": true
    },
    {
     "name": "drop_m5_all",
@@ -64,22 +65,49 @@
    }
   ],
   "board_state": {
-   "read_on": "2026-11-29",
+   "read_on": "2026-11-29 17:00",
    "rank1": {
     "team": "clearout",
     "public": 0.745411435,
     "submissions": 37,
-    "submitted": "8h before the reading"
+    "submitted": "~10h before the reading"
    },
    "rank2": {
     "team": "Ethan233",
     "public": 0.745061524,
     "submissions": 93,
-    "submitted": "10h before the reading"
+    "submitted": "~12h before the reading"
+   },
+   "rank3_us": {
+    "public": 0.744792747,
+    "submitted": "2 days ago",
+    "our_submission_count": 32
+   },
+   "rank4": {
+    "team": "AliHezaveh",
+    "public": 0.744735257,
+    "submissions": 107,
+    "submitted": "~1h before the reading"
    },
    "our_submission_count": 32,
    "submission_limit": 200,
-   "slots_remaining": 168
+   "slots_remaining": 168,
+   "close": "2026-11-30",
+   "reveal": "2026-11-30",
+   "platform_notice": "Closing soon! (~8 hours left) at 17:00 on 29 Nov"
+  },
+  "transcription_fix": {
+   "old_eRWmITe_reading": 0.744797247,
+   "corrected_eRWmITe_reading": 0.744792747,
+   "evidence": [
+    "16:11:36 screenshot: eRWmITe row reads 0.744792747",
+    "17:00:51 leaderboard: our row reads 0.744792747, last submission 2 days ago",
+    "17:02:15 screenshot, zoomed: eRWmITe reads 0.744792747 (the sixth decimal is 2, not 7)",
+    "the platform's board formula reproduces 0.744792747 from that row's components (LL 0.223487674, AUC 0.925396175) to <1e-6"
+   ],
+   "component_identity": "eRWmITe and YVgAtjSJ show identical Log Loss (0.223487674) and ROC-AUC (0.925396175) to all nine printed digits, while our local copies of drop_m5 and O1 differ on 29,800 of 30,000 rows with mean |diff| 0.0029 and analytic E[LL|9k] differing by 1.1e-4.  The board is deterministic on file bytes (KRXU3enZ/D8NBR4Zw returned identical scores), so the two board rows are almost certainly the same file uploaded twice.  The identification eRWmITe = drop_m5 is therefore retracted pending a hash of the file downloaded from the board row.",
+   "effect_on_the_selection": "none: the prior's reading (0.744513755) is unchanged and still 0.000279 below O1, so the round-16 swap away from the prior stands.  The selected pair may be two copies of O1 rather than {drop_m5, O1}; its expected private score falls from 0.742003 to 0.741946, a 5.7e-05 hedge loss, far below the +0.000100 kill rule, so no slot is spent to repair it.",
+   "operator_check": "download eRWmITe's file from the submissions page and hash it: sha256 60c231cdeb71ce05... confirms an O1 duplicate; 0ee5133e1de267194... confirms drop_m5.  Zero slots, zero risk."
   },
   "prior_reading": 0.744513755,
   "guard": 0.001,
@@ -426,12 +454,12 @@
   "fits": [
    {
     "split": "first_9000",
-    "intercept": 0.009169571728336908,
-    "slope": 0.9951475684999592,
-    "residual_sd": 0.0001306343173012224,
-    "r_squared": 0.7415944738412292,
-    "prior_residual": -0.0002914654384589266,
-    "prior_z": -2.2311552161814623,
+    "intercept": 0.009615697427798752,
+    "slope": 0.9945436879367557,
+    "residual_sd": 0.00013063166119241807,
+    "r_squared": 0.7413695579093893,
+    "prior_residual": -0.00029118893193913475,
+    "prior_z": -2.2290838934538137,
     "top_three_files": [
      "submission_external_dropm5.csv",
      "submission_O1.csv",
@@ -440,12 +468,12 @@
    },
    {
     "split": "last_9000",
-    "intercept": 0.00883421077482904,
-    "slope": 0.9799620507210255,
-    "residual_sd": 0.00012654496023452257,
-    "r_squared": 0.7575194298826164,
-    "prior_residual": -0.00027977424077896274,
-    "prior_z": -2.2108682974056353,
+    "intercept": 0.009240880142131884,
+    "slope": 0.9794202053155271,
+    "residual_sd": 0.00012652596247990995,
+    "r_squared": 0.7573713721037849,
+    "prior_residual": -0.0002795133855787446,
+    "prior_z": -2.209138583894403,
     "top_three_files": [
      "submission_external_dropm5.csv",
      "submission_O1.csv",
@@ -454,12 +482,12 @@
    },
    {
     "split": "every_third_row",
-    "intercept": 0.05387291505776339,
-    "slope": 0.9289708256606434,
-    "residual_sd": 0.00013055882571521505,
-    "r_squared": 0.7418930447968296,
-    "prior_residual": -0.00028322030931493547,
-    "prior_z": -2.1692927135597664,
+    "intercept": 0.054271157630112025,
+    "slope": 0.9284350165269067,
+    "residual_sd": 0.0001305449894394437,
+    "r_squared": 0.7417126373327589,
+    "prior_residual": -0.0002829536798941712,
+    "prior_z": -2.1674802005742686,
     "top_three_files": [
      "submission_external_dropm5.csv",
      "submission_O1.csv",
@@ -468,12 +496,12 @@
    },
    {
     "split": "random_9000_seed_1",
-    "intercept": -0.010983639397893227,
-    "slope": 1.019922750544133,
-    "residual_sd": 0.00013333405806596768,
-    "r_squared": 0.7308034860587296,
-    "prior_residual": -0.00028956469505092564,
-    "prior_z": -2.1717234084907404,
+    "intercept": -0.01052558645328914,
+    "slope": 1.0193042437233055,
+    "residual_sd": 0.00013332806855265817,
+    "r_squared": 0.7305824276795425,
+    "prior_residual": -0.00028928940936301384,
+    "prior_z": -2.1697562449032137,
     "top_three_files": [
      "submission_external_dropm5.csv",
      "submission_O1.csv",
@@ -482,16 +510,16 @@
    }
   ],
   "slope_range": [
-   0.9289708256606434,
-   1.019922750544133
+   0.9284350165269067,
+   1.0193042437233055
   ],
   "residual_sd_range": [
-   0.00012654496023452257,
-   0.00013333405806596768
+   0.00012652596247990995,
+   0.00013332806855265817
   ],
   "prior_z_range": [
-   -2.2311552161814623,
-   -2.1692927135597664
+   -2.2290838934538137,
+   -2.1674802005742686
   ],
   "top_three_identical_across_splits": true,
   "note": "the intercept moves by 0.065 across split choices and the slope by 0.09, but the residual spread, the prior's -2.2 sigma status and the top three files are unchanged, so the round-16 selection does not depend on knowing the public split"
@@ -503,6 +531,12 @@
     "d_log_loss": -0.004583210280792893,
     "d_auc": 0.0027659407674012204,
     "board_residual": 0.005728100959860885
+   },
+   {
+    "file": "submission_external_O1.csv",
+    "d_log_loss": -0.004583078574199456,
+    "d_auc": 0.0027659595699282002,
+    "board_residual": 0.005727975667500143
    },
    {
     "file": "submission_L2.csv",
@@ -535,6 +569,12 @@
     "board_residual": 0.0056104281839584845
    },
    {
+    "file": "submission_external_dropm5.csv",
+    "d_log_loss": -0.0044715336477134104,
+    "d_auc": 0.00268240052527835,
+    "board_residual": 0.005582069770830746
+   },
+   {
     "file": "submission_H1.csv",
     "d_log_loss": -0.0044606873650528955,
     "d_auc": 0.002724746437745673,
@@ -553,6 +593,12 @@
     "board_residual": 0.0055605154113602066
    },
    {
+    "file": "submission_external_B.csv",
+    "d_log_loss": -0.004432538888658549,
+    "d_auc": 0.002702595313840095,
+    "board_residual": 0.005550825240149701
+   },
+   {
     "file": "submission_B.csv",
     "d_log_loss": -0.004432410337312898,
     "d_auc": 0.0027025827995674767,
@@ -563,6 +609,18 @@
     "d_log_loss": -0.004427304185330133,
     "d_auc": 0.0026992838728326918,
     "board_residual": 0.005544221971314724
+   },
+   {
+    "file": "submission_external_drop_m5_all.csv",
+    "d_log_loss": -0.004364039658501018,
+    "d_auc": 0.002658294346838952,
+    "board_residual": 0.0054640299994088756
+   },
+   {
+    "file": "submission_r11_structural_alone.csv",
+    "d_log_loss": -0.004340890909115269,
+    "d_auc": 0.0026448740939758464,
+    "board_residual": 0.0054353186215721225
    },
    {
     "file": "submission_C.csv",
@@ -589,6 +647,44 @@
    "d_auc": 0.0025460031793134164,
    "board_residual": 0.005291078040360926
   },
+  "our_component_rows": [
+   {
+    "file": "submission_external_O1.csv",
+    "d_log_loss": -0.004583078574199456,
+    "d_auc": 0.0027659595699282002,
+    "board_residual": 0.005727975667500143
+   },
+   {
+    "file": "submission_external_dropm5.csv",
+    "d_log_loss": -0.0044715336477134104,
+    "d_auc": 0.00268240052527835,
+    "board_residual": 0.005582069770830746
+   },
+   {
+    "file": "submission_external_B.csv",
+    "d_log_loss": -0.004432538888658549,
+    "d_auc": 0.002702595313840095,
+    "board_residual": 0.005550825240149701
+   },
+   {
+    "file": "submission_external_drop_m5_all.csv",
+    "d_log_loss": -0.004364039658501018,
+    "d_auc": 0.002658294346838952,
+    "board_residual": 0.0054640299994088756
+   },
+   {
+    "file": "submission_r11_structural_alone.csv",
+    "d_log_loss": -0.004340890909115269,
+    "d_auc": 0.0026448740939758464,
+    "board_residual": 0.0054353186215721225
+   },
+   {
+    "file": "submission_round15_bayes_prior.csv",
+    "d_log_loss": -0.00423707112889693,
+    "d_auc": 0.0025460031793134164,
+    "board_residual": 0.005291078040360926
+   }
+  ],
   "author_family_mean": {
    "d_log_loss": -0.004476867356822674,
    "d_auc": 0.002716566448953197
@@ -598,8 +694,65 @@
   "log_loss_share_of_shortfall": 0.7799443639081272,
   "prior_log_loss_offset_is_the_smallest": true,
   "prior_auc_offset_is_the_smallest": true,
-  "n_files_with_components": 14,
-  "note": "of the 15 files with known components the prior has BOTH offsets closest to zero: its log-loss bonus from the realised labels is the smallest and its AUC bonus is the smallest.  It is not that the labels punish the prior; it is that they help it least, because it is the most confident file and the sample-quantile rule makes the extreme rows less often positive than the marginal p* implies.  The shortfall against the author family's mean components is 78% log loss and 22% AUC, which raises the obvious repair first - re-sharpening - and train_calibration_sweep closes it."
+  "n_files_with_components": 19,
+  "board_formula_check": [
+   {
+    "file": "submission_round15_bayes_prior.csv",
+    "board_id": "e77uaeKq",
+    "transcribed_score": 0.744513755,
+    "recomputed_score": 0.7445137541495799,
+    "gap": -8.504201787218335e-10
+   },
+   {
+    "file": "submission_external_O1.csv",
+    "board_id": "YVgAtjSJ",
+    "transcribed_score": 0.744792747,
+    "recomputed_score": 0.7447927483193277,
+    "gap": 1.3193277581535767e-09
+   },
+   {
+    "file": "submission_external_dropm5.csv",
+    "board_id": "eRWmITe",
+    "transcribed_score": 0.744792747,
+    "recomputed_score": 0.7447927483193277,
+    "gap": 1.3193277581535767e-09
+   },
+   {
+    "file": "submission_external_drop_m5_all.csv",
+    "board_id": "7m1qVWr9",
+    "transcribed_score": 0.744668836,
+    "recomputed_score": 0.7446688373142857,
+    "gap": 1.3142856802872416e-09
+   },
+   {
+    "file": "submission_external_B.csv",
+    "board_id": "TBtBEFP",
+    "transcribed_score": 0.744692265,
+    "recomputed_score": 0.7446922662689075,
+    "gap": 1.2689075346017376e-09
+   },
+   {
+    "file": "submission_r11_structural_alone.csv",
+    "board_id": "D8NBR4Zw",
+    "transcribed_score": 0.744623096,
+    "recomputed_score": 0.74462309657479,
+    "gap": 5.747899933794542e-10
+   }
+  ],
+  "max_formula_gap": 1.3193277581535767e-09,
+  "duplicate_pair": {
+   "files": [
+    "submission_external_dropm5.csv",
+    "submission_external_O1.csv"
+   ],
+   "board_ids": [
+    "eRWmITe",
+    "YVgAtjSJ"
+   ],
+   "evidence": "identical LL and AUC to nine printed digits while the local files differ on 29,800 of 30,000 rows",
+   "status": "identity disputed; download-and-hash check requested"
+  },
+  "note": "of the 19 files with known components the prior has BOTH offsets closest to zero: its log-loss bonus from the realised labels is the smallest and its AUC bonus is the smallest.  It is not that the labels punish the prior; it is that they help it least, because it is the most confident file and the sample-quantile rule makes the extreme rows less often positive than the marginal p* implies.  The shortfall against the author family's mean components is 78% log loss and 22% AUC, which raises the obvious repair first - re-sharpening - and train_calibration_sweep closes it."
  },
  "train_calibration_sweep": {
   "rows": 40000,
@@ -725,6 +878,261 @@
   "gain_available_from_temperature": 0.0,
   "gain_available_from_clip": 1.4378973902551273e-05,
   "verdict": "t = 1.00 is optimal for the prior exactly as round 15 found for the member, and the shipped 5e-4 clip is within 1.4e-05 of the best on the sweep.  The prior's tails are in fact marginally *under*-confident (270 of the 273 rows below the clip are positive where p* says 98.5%), which is why clipping helps at all.  Neither transform can repair the public residual: both are closed."
+ },
+ "dropm5_calibration_sweep": {
+  "rows": 40000,
+  "baseline_board": 0.7404972981190259,
+  "n_tested": 34,
+  "best": {
+   "family": "blend_member",
+   "label": "w_drop=0",
+   "gain": 6.917694626218385e-05,
+   "se": 3.542752057441184e-05,
+   "z": 1.9526330135603147
+  },
+  "eligible": [],
+  "rule": "gain >= +0.000100 and z >= 4 and a smooth optimum",
+  "verdict": "no slot: nothing clears the pre-registered rule",
+  "all": [
+   {
+    "family": "temperature",
+    "label": "t=0.7",
+    "gain": -0.01846533542088924,
+    "se": 0.0006686908945046321,
+    "z": -27.6141571130087
+   },
+   {
+    "family": "temperature",
+    "label": "t=0.85",
+    "gain": -0.006059046358645626,
+    "se": 0.00036814603906924916,
+    "z": -16.458268501174622
+   },
+   {
+    "family": "temperature",
+    "label": "t=0.9",
+    "gain": -0.003329194358747012,
+    "se": 0.0002627044140354906,
+    "z": -12.672776629848508
+   },
+   {
+    "family": "temperature",
+    "label": "t=0.95",
+    "gain": -0.0012846023760468839,
+    "se": 0.0001488990681999436,
+    "z": -8.627336568163765
+   },
+   {
+    "family": "temperature",
+    "label": "t=0.98",
+    "gain": -0.0004096187046922495,
+    "se": 5.8844020754791604e-05,
+    "z": -6.961093063289606
+   },
+   {
+    "family": "temperature",
+    "label": "t=1",
+    "gain": 0.0,
+    "se": 0.0,
+    "z": 0.0
+   },
+   {
+    "family": "temperature",
+    "label": "t=1.02",
+    "gain": -7.976918671381839e-05,
+    "se": 8.554195628406966e-05,
+    "z": -0.9325153431015661
+   },
+   {
+    "family": "temperature",
+    "label": "t=1.05",
+    "gain": -0.003017376875065314,
+    "se": 0.001126667941145518,
+    "z": -2.6781421258844498
+   },
+   {
+    "family": "temperature",
+    "label": "t=1.1",
+    "gain": -0.00979741065016948,
+    "se": 0.0019335311871309137,
+    "z": -5.067107639834581
+   },
+   {
+    "family": "clip",
+    "label": "c=1e-06",
+    "gain": -6.698082088973933e-10,
+    "se": 1.14253675042189e-10,
+    "z": -5.862465331203235
+   },
+   {
+    "family": "clip",
+    "label": "c=5e-05",
+    "gain": -1.4618960086920652e-07,
+    "se": 1.1916963814786557e-08,
+    "z": -12.267352921539848
+   },
+   {
+    "family": "clip",
+    "label": "c=0.0005",
+    "gain": 1.6931060631275585e-06,
+    "se": 4.151135950887142e-06,
+    "z": 0.4078657223369723
+   },
+   {
+    "family": "clip",
+    "label": "c=0.001",
+    "gain": 1.427635185358156e-05,
+    "se": 2.096792706867262e-05,
+    "z": 0.6808661536652953
+   },
+   {
+    "family": "clip",
+    "label": "c=0.002",
+    "gain": -3.4084320383875877e-06,
+    "se": 4.48660281003412e-05,
+    "z": -0.0759691058625639
+   },
+   {
+    "family": "blend_prior",
+    "label": "w_drop=0",
+    "gain": -2.2448994488777352e-05,
+    "se": 3.450771927465371e-05,
+    "z": -0.6505499337728291
+   },
+   {
+    "family": "blend_member",
+    "label": "w_drop=0",
+    "gain": 6.917694626218385e-05,
+    "se": 3.542752057441184e-05,
+    "z": 1.9526330135603147
+   },
+   {
+    "family": "blend_prior",
+    "label": "w_drop=0.1",
+    "gain": -1.9086033073545394e-05,
+    "se": 2.957944107644285e-05,
+    "z": -0.6452465759654115
+   },
+   {
+    "family": "blend_member",
+    "label": "w_drop=0.1",
+    "gain": 6.413710347275003e-05,
+    "se": 3.4249409203023744e-05,
+    "z": 1.8726484621255197
+   },
+   {
+    "family": "blend_prior",
+    "label": "w_drop=0.2",
+    "gain": -1.5457279568309445e-05,
+    "se": 2.7119060719969284e-05,
+    "z": -0.5699784269050066
+   },
+   {
+    "family": "blend_member",
+    "label": "w_drop=0.2",
+    "gain": 5.8797326631832014e-05,
+    "se": 3.115981477284961e-05,
+    "z": 1.886960081773776
+   },
+   {
+    "family": "blend_prior",
+    "label": "w_drop=0.3",
+    "gain": -1.2215383914493394e-05,
+    "se": 2.209205325104615e-05,
+    "z": -0.5529311275725332
+   },
+   {
+    "family": "blend_member",
+    "label": "w_drop=0.3",
+    "gain": 5.254766270423872e-05,
+    "se": 2.9078462074605157e-05,
+    "z": 1.8070991020577294
+   },
+   {
+    "family": "blend_prior",
+    "label": "w_drop=0.4",
+    "gain": -9.746347039651937e-06,
+    "se": 1.8269122559073415e-05,
+    "z": -0.5334874189024138
+   },
+   {
+    "family": "blend_member",
+    "label": "w_drop=0.4",
+    "gain": 4.597030218711495e-05,
+    "se": 2.1694206900308903e-05,
+    "z": 2.119012803665129
+   },
+   {
+    "family": "blend_prior",
+    "label": "w_drop=0.5",
+    "gain": -7.626383418668503e-06,
+    "se": 1.4982195352263401e-05,
+    "z": -0.5090297676245668
+   },
+   {
+    "family": "blend_member",
+    "label": "w_drop=0.5",
+    "gain": 3.920820652958401e-05,
+    "se": 1.8665922116901335e-05,
+    "z": 2.1005234182394
+   },
+   {
+    "family": "blend_prior",
+    "label": "w_drop=0.6",
+    "gain": -5.788587566279979e-06,
+    "se": 1.4018437396922853e-05,
+    "z": -0.4129267337278701
+   },
+   {
+    "family": "blend_member",
+    "label": "w_drop=0.6",
+    "gain": 3.240824535377662e-05,
+    "se": 1.419395266773941e-05,
+    "z": 2.283243160831119
+   },
+   {
+    "family": "blend_prior",
+    "label": "w_drop=0.7",
+    "gain": -4.079796619871345e-06,
+    "se": 9.754794163805805e-06,
+    "z": -0.41823502898800524
+   },
+   {
+    "family": "blend_member",
+    "label": "w_drop=0.7",
+    "gain": 2.468590229642853e-05,
+    "se": 1.0315558453861593e-05,
+    "z": 2.393074733359438
+   },
+   {
+    "family": "blend_prior",
+    "label": "w_drop=0.8",
+    "gain": -2.5998058725829054e-06,
+    "se": 6.529765824387319e-06,
+    "z": -0.39814687731574855
+   },
+   {
+    "family": "blend_member",
+    "label": "w_drop=0.8",
+    "gain": 1.6752725944924052e-05,
+    "se": 7.462783144808811e-06,
+    "z": 2.244836225286463
+   },
+   {
+    "family": "blend_prior",
+    "label": "w_drop=0.9",
+    "gain": -1.187643140054817e-06,
+    "se": 3.1909418523852755e-06,
+    "z": -0.37219203451389643
+   },
+   {
+    "family": "blend_member",
+    "label": "w_drop=0.9",
+    "gain": 8.67907488510955e-06,
+    "se": 3.728611316480149e-06,
+    "z": 2.3276963320764406
+   }
+  ]
  },
  "skill_ceiling": {
   "n_candidates": 170,
@@ -868,18 +1276,6 @@
   "n_points": 26,
   "points": [
    {
-    "origin": "our_submission",
-    "name": "drop_m5",
-    "file": "submission_external_dropm5.csv",
-    "reading": 0.744797247,
-    "board_id": "eRWmITe",
-    "e_9k": 0.739210678548497,
-    "e_30k": 0.741949295307863,
-    "residual": 3.965904921465757e-06,
-    "predicted_reading": 0.7447932810950786,
-    "private_estimate_30k": 0.7419532612127845
-   },
-   {
     "origin": "author_receipt",
     "name": "O1",
     "file": "submission_O1.csv",
@@ -887,9 +1283,21 @@
     "board_id": null,
     "e_9k": 0.7390672197964416,
     "e_30k": 0.7418032583312228,
-    "residual": 0.00014480153320939326,
-    "predicted_reading": 0.7446505184667906,
-    "private_estimate_30k": 0.7419480598644322
+    "residual": 0.00014498416268338143,
+    "predicted_reading": 0.7446503358373167,
+    "private_estimate_30k": 0.7419482424939062
+   },
+   {
+    "origin": "our_submission",
+    "name": "drop_m5",
+    "file": "submission_external_dropm5.csv",
+    "reading": 0.744792747,
+    "board_id": "eRWmITe",
+    "e_9k": 0.739210678548497,
+    "e_30k": 0.741949295307863,
+    "residual": -2.648336526744899e-07,
+    "predicted_reading": 0.7447930118336527,
+    "private_estimate_30k": 0.7419490304742103
    },
    {
     "origin": "our_submission",
@@ -899,9 +1307,9 @@
     "board_id": "YVgAtjSJ",
     "e_9k": 0.7390647726518276,
     "e_30k": 0.7418012838375687,
-    "residual": 0.0001446638032217562,
-    "predicted_reading": 0.7446480831967782,
-    "private_estimate_30k": 0.7419459476407905
+    "residual": 0.00014484495491262628,
+    "predicted_reading": 0.7446479020450874,
+    "private_estimate_30k": 0.7419461287924813
    },
    {
     "origin": "author_receipt",
@@ -911,9 +1319,9 @@
     "board_id": null,
     "e_9k": 0.7390762448082928,
     "e_30k": 0.7418124915351728,
-    "residual": 0.00013262931460988892,
-    "predicted_reading": 0.7446594996853901,
-    "private_estimate_30k": 0.7419451208497827
+    "residual": 0.00013281739411319382,
+    "predicted_reading": 0.7446593116058868,
+    "private_estimate_30k": 0.741945308929286
    },
    {
     "origin": "author_receipt",
@@ -923,9 +1331,9 @@
     "board_id": null,
     "e_9k": 0.7390775631506503,
     "e_30k": 0.7418141212871214,
-    "residual": 0.00011939436941832415,
-    "predicted_reading": 0.7446608116305816,
-    "private_estimate_30k": 0.7419335156565398
+    "residual": 0.00011958324504290907,
+    "predicted_reading": 0.744660622754957,
+    "private_estimate_30k": 0.7419337045321643
    },
    {
     "origin": "author_receipt",
@@ -935,9 +1343,9 @@
     "board_id": null,
     "e_9k": 0.7390659846060249,
     "e_30k": 0.7418021071829712,
-    "residual": 0.000128978729949214,
-    "predicted_reading": 0.7446492892700508,
-    "private_estimate_30k": 0.7419310859129205
+    "residual": 0.00012916061351564423,
+    "predicted_reading": 0.7446491073864844,
+    "private_estimate_30k": 0.7419312677964869
    },
    {
     "origin": "author_receipt",
@@ -947,9 +1355,9 @@
     "board_id": null,
     "e_9k": 0.7390689389729128,
     "e_30k": 0.741805177110437,
-    "residual": 0.0001250626989242054,
-    "predicted_reading": 0.7446522293010758,
-    "private_estimate_30k": 0.7419302398093612
+    "residual": 0.00012524636657540444,
+    "predicted_reading": 0.7446520456334246,
+    "private_estimate_30k": 0.7419304234770124
    },
    {
     "origin": "author_receipt",
@@ -959,9 +1367,9 @@
     "board_id": null,
     "e_9k": 0.7391232411269659,
     "e_30k": 0.7418621380176825,
-    "residual": 2.7401042353991656e-05,
-    "predicted_reading": 0.744706267957646,
-    "private_estimate_30k": 0.7418895390600365
+    "residual": 2.761750202062707e-05,
+    "predicted_reading": 0.7447060514979794,
+    "private_estimate_30k": 0.7418897555197032
    },
    {
     "origin": "author_receipt",
@@ -971,9 +1379,9 @@
     "board_id": null,
     "e_9k": 0.7391359692752686,
     "e_30k": 0.7418753359372376,
-    "residual": 5.10565651901107e-06,
-    "predicted_reading": 0.744718934343481,
-    "private_estimate_30k": 0.7418804415937567
+    "residual": 5.329802467035627e-06,
+    "predicted_reading": 0.744718710197533,
+    "private_estimate_30k": 0.7418806657397047
    },
    {
     "origin": "author_receipt",
@@ -983,9 +1391,9 @@
     "board_id": null,
     "e_9k": 0.7391427417923431,
     "e_30k": 0.7418825135639349,
-    "residual": -1.3842997380275612e-05,
-    "predicted_reading": 0.7447256739973803,
-    "private_estimate_30k": 0.7418686705665546
+    "residual": -1.3614761640745598e-05,
+    "predicted_reading": 0.7447254457616408,
+    "private_estimate_30k": 0.7418688988022941
    },
    {
     "origin": "author_receipt",
@@ -995,9 +1403,9 @@
     "board_id": null,
     "e_9k": 0.7389989258597784,
     "e_30k": 0.7417361239265519,
-    "residual": 0.0001249670782229595,
-    "predicted_reading": 0.744582555921777,
-    "private_estimate_30k": 0.7418610910047748
+    "residual": 0.00012510846631597072,
+    "predicted_reading": 0.744582414533684,
+    "private_estimate_30k": 0.7418612323928678
    },
    {
     "origin": "author_receipt",
@@ -1007,9 +1415,9 @@
     "board_id": null,
     "e_9k": 0.7391436696138498,
     "e_30k": 0.741883583675959,
-    "residual": -2.2413316696612284e-05,
-    "predicted_reading": 0.7447265973166967,
-    "private_estimate_30k": 0.7418611703592624
+    "residual": -2.2184520663826035e-05,
+    "predicted_reading": 0.7447263685206639,
+    "private_estimate_30k": 0.7418613991552951
    },
    {
     "origin": "author_receipt",
@@ -1019,9 +1427,9 @@
     "board_id": null,
     "e_9k": 0.7391437258329238,
     "e_30k": 0.7418836543664213,
-    "residual": -2.3854262971467755e-05,
-    "predicted_reading": 0.7447266532629715,
-    "private_estimate_30k": 0.7418598001034499
+    "residual": -2.3625432989060613e-05,
+    "predicted_reading": 0.7447264244329891,
+    "private_estimate_30k": 0.7418600289334323
    },
    {
     "origin": "author_receipt",
@@ -1031,9 +1439,9 @@
     "board_id": null,
     "e_9k": 0.7391439111282608,
     "e_30k": 0.741883980959664,
-    "residual": -3.2236659175621796e-05,
-    "predicted_reading": 0.7447268376591756,
-    "private_estimate_30k": 0.7418517443004884
+    "residual": -3.200771729694463e-05,
+    "predicted_reading": 0.7447266087172969,
+    "private_estimate_30k": 0.7418519732423671
    },
    {
     "origin": "author_receipt",
@@ -1043,9 +1451,9 @@
     "board_id": null,
     "e_9k": 0.7391497711177609,
     "e_30k": 0.741889678309029,
-    "residual": -3.867721347805553e-05,
-    "predicted_reading": 0.744732669213478,
-    "private_estimate_30k": 0.7418510010955509
+    "residual": -3.8444732865627884e-05,
+    "predicted_reading": 0.7447324367328656,
+    "private_estimate_30k": 0.7418512335761633
    },
    {
     "origin": "author_receipt",
@@ -1055,9 +1463,9 @@
     "board_id": null,
     "e_9k": 0.7391436901576935,
     "e_30k": 0.7418837583227649,
-    "residual": -3.3759760852847265e-05,
-    "predicted_reading": 0.7447266177608528,
-    "private_estimate_30k": 0.741849998561912
+    "residual": -3.353095241409587e-05,
+    "predicted_reading": 0.744726388952414,
+    "private_estimate_30k": 0.7418502273703508
    },
    {
     "origin": "our_submission",
@@ -1067,9 +1475,9 @@
     "board_id": "TBtBEFP",
     "e_9k": 0.7391414410287579,
     "e_30k": 0.7418819735743691,
-    "residual": -3.2114545661321436e-05,
-    "predicted_reading": 0.7447243795456613,
-    "private_estimate_30k": 0.7418498590287078
+    "residual": -3.1887095427785006e-05,
+    "predicted_reading": 0.7447241520954277,
+    "private_estimate_30k": 0.7418500864789414
    },
    {
     "origin": "author_receipt",
@@ -1079,9 +1487,9 @@
     "board_id": null,
     "e_9k": 0.7391657374145785,
     "e_30k": 0.7419052760427083,
-    "residual": -7.044203493400403e-05,
-    "predicted_reading": 0.744748558034934,
-    "private_estimate_30k": 0.7418348340077743
+    "residual": -7.019991258527813e-05,
+    "predicted_reading": 0.7447483159125853,
+    "private_estimate_30k": 0.741835076130123
    },
    {
     "origin": "our_submission",
@@ -1091,9 +1499,9 @@
     "board_id": "7m1qVWr9",
     "e_9k": 0.7392048073148768,
     "e_30k": 0.7419435318906835,
-    "residual": -0.0001186023512174117,
-    "predicted_reading": 0.7447874383512174,
-    "private_estimate_30k": 0.7418249295394661
+    "residual": -0.00011833663531524152,
+    "predicted_reading": 0.7447871726353152,
+    "private_estimate_30k": 0.7418251952553683
    },
    {
     "origin": "author_receipt",
@@ -1103,9 +1511,9 @@
     "board_id": null,
     "e_9k": 0.7389188399841314,
     "e_30k": 0.7416554050502027,
-    "residual": 0.00015660834264419332,
-    "predicted_reading": 0.7445028586573558,
-    "private_estimate_30k": 0.7418120133928469
+    "residual": 0.00015670136843359828,
+    "predicted_reading": 0.7445027656315664,
+    "private_estimate_30k": 0.7418121064186363
    },
    {
     "origin": "our_submission",
@@ -1115,9 +1523,9 @@
     "board_id": "D8NBR4Zw",
     "e_9k": 0.7391877779532179,
     "e_30k": 0.741926099627877,
-    "residual": -0.00014739562336940626,
-    "predicted_reading": 0.7447704916233694,
-    "private_estimate_30k": 0.7417787040045076
+    "residual": -0.00014714019116779387,
+    "predicted_reading": 0.7447702361911678,
+    "private_estimate_30k": 0.7417789594367092
    },
    {
     "origin": "author_receipt",
@@ -1127,9 +1535,9 @@
     "board_id": null,
     "e_9k": 0.738748419313623,
     "e_30k": 0.7414844695975378,
-    "residual": 0.00021501105852284041,
-    "predicted_reading": 0.7443332649414771,
-    "private_estimate_30k": 0.7416994806560606
+    "residual": 0.00021500117058170787,
+    "predicted_reading": 0.7443332748294182,
+    "private_estimate_30k": 0.7416994707681195
    },
    {
     "origin": "our_submission",
@@ -1139,9 +1547,9 @@
     "board_id": "e77uaeKq",
     "e_9k": 0.7392226761092189,
     "e_30k": 0.7419613320554406,
-    "residual": -0.0002914654384589266,
-    "predicted_reading": 0.744805220438459,
-    "private_estimate_30k": 0.7416698666169816
+    "residual": -0.00029118893193913475,
+    "predicted_reading": 0.7448049439319392,
+    "private_estimate_30k": 0.7416701431235014
    },
    {
     "origin": "author_receipt",
@@ -1151,9 +1559,9 @@
     "board_id": null,
     "e_9k": 0.7389506169851453,
     "e_30k": 0.74169319639025,
-    "residual": -0.0001688284626488734,
-    "predicted_reading": 0.7445344814626489,
-    "private_estimate_30k": 0.7415243679276011
+    "residual": -0.00016871624734626778,
+    "predicted_reading": 0.7445343692473463,
+    "private_estimate_30k": 0.7415244801429037
    },
    {
     "origin": "author_receipt",
@@ -1163,9 +1571,9 @@
     "board_id": null,
     "e_9k": 0.7389158553197334,
     "e_30k": 0.7416586696181416,
-    "residual": -0.00017486647583719872,
-    "predicted_reading": 0.7444998884758371,
-    "private_estimate_30k": 0.7414838031423044
+    "residual": -0.00017477525242870495,
+    "predicted_reading": 0.7444997972524287,
+    "private_estimate_30k": 0.7414838943657129
    },
    {
     "origin": "author_receipt",
@@ -1175,20 +1583,20 @@
     "board_id": null,
     "e_9k": 0.7381232109813747,
     "e_30k": 0.7408555601560799,
-    "residual": -0.0001600903898343331,
-    "predicted_reading": 0.7437110903898343,
-    "private_estimate_30k": 0.7406954697662456
+    "residual": -0.00016047782893524598,
+    "predicted_reading": 0.7437114778289352,
+    "private_estimate_30k": 0.7406950823271446
    }
   ],
   "regression": {
-   "intercept": 0.009169571728336908,
-   "slope": 0.9951475684999592,
-   "residual_sd": 0.0001306343173012224,
-   "r_squared": 0.7415944738412292,
-   "slope_leave_one_out_sd": 0.10655590341401437,
+   "intercept": 0.009615697427798752,
+   "slope": 0.9945436879367557,
+   "residual_sd": 0.00013063166119241807,
+   "r_squared": 0.7413695579093893,
+   "slope_leave_one_out_sd": 0.1068053480881044,
    "slope_range": [
-    0.4639158230576679,
-    1.0572220872140343
+    0.46202629411930074,
+    1.0566153519644073
    ]
   },
   "family_residuals": {
@@ -1199,8 +1607,8 @@
      "structural_alone",
      "bayes_prior"
     ],
-    "mean_residual": -0.0001383743770310697,
-    "sd_residual": 0.0001213396676630085
+    "mean_residual": -0.00013923264801871116,
+    "sd_residual": 0.00011958530879409307
    },
    "author_logistic_family": {
     "members": [
@@ -1225,8 +1633,8 @@
      "D",
      "A"
     ],
-    "mean_residual": 2.2047412528236608e-05,
-    "sd_residual": 0.0001163314798441979
+    "mean_residual": 2.2198636629183754e-05,
+    "sd_residual": 0.0001163601137177349
    }
   },
   "train_replication": {
@@ -1250,111 +1658,111 @@
    "paired_se": 3.546137020084883e-06,
    "z_vs_analytic_expectation": -3.291971581075724,
    "z_vs_zero": -2.55950553992491,
-   "public_paired_prior_minus_member": -0.00014406981508952033
+   "public_paired_prior_minus_member": -0.0001440487407713409
   },
   "private_estimates": {
-   "drop_m5": 0.7419532612127845,
-   "O1": 0.7419459476407905,
-   "B": 0.7418498590287078,
-   "drop_m5_all": 0.7418249295394661,
-   "structural_alone": 0.7417787040045076,
-   "bayes_prior": 0.7416698666169816
+   "drop_m5": 0.7419490304742103,
+   "O1": 0.7419461287924813,
+   "B": 0.7418500864789414,
+   "drop_m5_all": 0.7418251952553683,
+   "structural_alone": 0.7417789594367092,
+   "bayes_prior": 0.7416701431235014
   }
  },
  "public_lottery": {
-  "display_we_can_already_show": 0.744797247,
+  "display_we_can_already_show": 0.744792747,
   "n_unsubmitted_scored": 136,
   "top_probes_by_predicted_reading": [
    {
     "candidate": "pool:submission_v6_structural.csv",
     "e_9k": 0.7392251640018154,
-    "predicted_reading": 0.744807696258727,
+    "predicted_reading": 0.7448074182498173,
     "rank": 1,
-    "gap_to_display": 1.0449258726952237e-05
+    "gap_to_display": 1.4671249817355125e-05
    },
    {
     "candidate": "pool:submission_v8_xgb_drop_m5_all_s50.csv",
     "e_9k": 0.739224922611812,
-    "predicted_reading": 0.7448074560400522,
+    "predicted_reading": 0.7448071781769132,
     "rank": 2,
-    "gap_to_display": 1.020904005211154e-05
+    "gap_to_display": 1.4431176913243249e-05
    },
    {
     "candidate": "pool:submission_v8_xgb_drop_m5_m6_s50.csv",
     "e_9k": 0.7392217482127356,
-    "predicted_reading": 0.7448042970445298,
+    "predicted_reading": 0.7448040210983486,
     "rank": 3,
-    "gap_to_display": 7.0500445297216885e-06
+    "gap_to_display": 1.1274098348668105e-05
    },
    {
     "candidate": "pool:submission_v8_xgb_drop_m5_m6_s5.csv",
     "e_9k": 0.7392208255681223,
-    "predicted_reading": 0.7448033788769862,
+    "predicted_reading": 0.7448031034879723,
     "rank": 4,
-    "gap_to_display": 6.131876986170681e-06
+    "gap_to_display": 1.0356487972318362e-05
    },
    {
     "candidate": "pool:submission_v9_blend_drop_m5_all_3m_0.2_0.2_0.6.csv",
     "e_9k": 0.739220105918222,
-    "predicted_reading": 0.7448026627191378,
+    "predicted_reading": 0.7448023877647064,
     "rank": 5,
-    "gap_to_display": 5.415719137702446e-06
+    "gap_to_display": 9.640764706442262e-06
    },
    {
     "candidate": "pool:submission_v9_blend_drop_m5_all_3m_0.15_0.15_0.7.csv",
     "e_9k": 0.7392196707100498,
-    "predicted_reading": 0.7448022296227834,
+    "predicted_reading": 0.7448019549311659,
     "rank": 6,
-    "gap_to_display": 4.982622783367141e-06
+    "gap_to_display": 9.207931165877703e-06
    },
    {
     "candidate": "pool:submission_v9_blend_drop_m5_all_3m_0.1_0.1_0.8.csv",
     "e_9k": 0.7392191036409165,
-    "predicted_reading": 0.7448016653053142,
+    "predicted_reading": 0.7448013909561387,
     "rank": 7,
-    "gap_to_display": 4.418305314168869e-06
+    "gap_to_display": 8.643956138754127e-06
    },
    {
     "candidate": "pool:submission_v9_blend_cross_catall_xgbm6.csv",
     "e_9k": 0.73921903636187,
-    "predicted_reading": 0.7448015983527347,
+    "predicted_reading": 0.7448013240441878,
     "rank": 8,
-    "gap_to_display": 4.351352734688341e-06
+    "gap_to_display": 8.577044187774163e-06
    }
   ],
   "residual_models": {
    "independent_residuals": {
-    "sd": 0.0001306343173012224,
+    "sd": 0.00013063166119241807,
     "note": "optimistic bound: every probe draws its own residual",
-    "e_max_public": 0.7449905715555059,
-    "e_gain": 0.00019332455550574607,
-    "p_beat_display": 0.9972,
-    "p_gain_over_kill_rule": 0.8848,
+    "e_max_public": 0.744990292036414,
+    "e_gain": 0.00019754503641408586,
+    "p_beat_display": 0.99765,
+    "p_gain_over_kill_rule": 0.897,
     "p_close_gap_to_rank1": 0.0,
-    "p_close_gap_to_rank2": 0.18285
+    "p_close_gap_to_rank2": 0.18225
    },
    "family_shared_residuals": {
-    "sd": 0.0001680961872003954,
-    "family_mean_residual": -0.0001383743770310697,
+    "sd": 0.00016685419426488142,
+    "family_mean_residual": -0.00013923264801871116,
     "note": "honest bound: the top-ranked files are all one author family, so they share one residual draw",
-    "e_max_public": 0.7448383433883277,
-    "e_gain": 4.1096388327620434e-05,
-    "p_beat_display": 0.69765,
+    "e_max_public": 0.7448347112827285,
+    "e_gain": 4.196428272860408e-05,
+    "p_beat_display": 0.70555,
     "p_gain_over_kill_rule": 0.20415,
     "p_close_gap_to_rank1": 0.0,
-    "p_close_gap_to_rank2": 0.0043
+    "p_close_gap_to_rank2": 0.0036
    }
   },
   "private_cost_of_selecting_a_display_probe": {
-   "drop_m5_private_estimate": 0.7419532612127845,
-   "O1_private_estimate": 0.7419459476407905,
-   "probe_private_estimate": 0.7416698666169816,
+   "drop_m5_private_estimate": 0.7419490304742103,
+   "O1_private_estimate": 0.7419461287924813,
+   "probe_private_estimate": 0.7416701431235014,
    "display_follows_selection": "a probe would then have to be selected, displacing O1, and the private pair would fall from E[max] = 0.742003 to 0.741953",
    "display_is_selection_independent": "the platform's own wording: the probe raises the display and the private pair {drop_m5, O1} is untouched, so the display gain is free",
    "note": "the display gain is cosmetic either way: the final ranking is the private board, and neither model closes the rank-1 gap"
   },
-  "gap_to_rank1": 0.0006141879999999045,
-  "gap_to_rank2": 0.00026427699999997945
+  "gap_to_rank1": 0.0006186879999999784,
+  "gap_to_rank2": 0.00026877700000005333
  },
  "private_pair": {
   "reps": 400,
@@ -1362,7 +1770,7 @@
   "scoring_rule": "the best of the two selected submissions (docs/ROUND14_PLAN.md line 30)",
   "prior_alone": {
    "e_private_mc": 0.7431306003403005,
-   "e_private_realised": 0.7416698666169816
+   "e_private_realised": 0.7416701431235014
   },
   "pairs": [
    {
@@ -1372,10 +1780,10 @@
     ],
     "e_private_max_mc": 0.7431319043892225,
     "se": 0.000190823679213432,
-    "e_private_max_realised": 0.7420027697679534,
+    "e_private_max_realised": 0.7420006774340248,
     "pair_difference_sd": 0.00013306481195240563,
     "gain_vs_prior_alone_mc": 1.304048921957346e-06,
-    "public_display": 0.744797247
+    "public_display": 0.744792747
    },
    {
     "pair": [
@@ -1384,9 +1792,21 @@
     ],
     "e_private_max_mc": 0.7431261119519916,
     "se": 0.00019086798950148222,
-    "e_private_max_realised": 0.7419586251032962,
+    "e_private_max_realised": 0.7419588213477765,
     "pair_difference_sd": 0.00013132648618760948,
     "gain_vs_prior_alone_mc": -4.488388308909741e-06,
+    "public_display": 0.744792747
+   },
+   {
+    "pair": [
+     "our:submission_external_O1",
+     "our:submission_external_B"
+    ],
+    "e_private_max_mc": 0.7430735634675544,
+    "se": 0.00019131742194935072,
+    "e_private_max_realised": 0.7419555845338303,
+    "pair_difference_sd": 0.0001018805456975541,
+    "gain_vs_prior_alone_mc": -5.7036872746163425e-05,
     "public_display": 0.744792747
    },
    {
@@ -1396,21 +1816,9 @@
     ],
     "e_private_max_mc": 0.7431325295582895,
     "se": 0.00019075415149860499,
-    "e_private_max_realised": 0.7419576036086913,
+    "e_private_max_realised": 0.7419538769499191,
     "pair_difference_sd": 8.357859029514804e-05,
     "gain_vs_prior_alone_mc": 1.929217988916321e-06,
-    "public_display": 0.744797247
-   },
-   {
-    "pair": [
-     "our:submission_external_O1",
-     "our:submission_external_B"
-    ],
-    "e_private_max_mc": 0.7430735634675544,
-    "se": 0.00019131742194935072,
-    "e_private_max_realised": 0.7419553953789612,
-    "pair_difference_sd": 0.0001018805456975541,
-    "gain_vs_prior_alone_mc": -5.7036872746163425e-05,
     "public_display": 0.744792747
    },
    {
@@ -1420,7 +1828,7 @@
     ],
     "e_private_max_mc": 0.7431119095840796,
     "se": 0.00019106686794597875,
-    "e_private_max_realised": 0.7419535246346246,
+    "e_private_max_realised": 0.7419537141814079,
     "pair_difference_sd": 0.00013811536648080907,
     "gain_vs_prior_alone_mc": -1.8690756220962612e-05,
     "public_display": 0.744792747
@@ -1432,10 +1840,10 @@
     ],
     "e_private_max_mc": 0.7431298427354573,
     "se": 0.0001907312109084668,
-    "e_private_max_realised": 0.7419532615797818,
+    "e_private_max_realised": 0.7419490310461486,
     "pair_difference_sd": 4.4023522529302144e-05,
     "gain_vs_prior_alone_mc": -7.576048431934268e-07,
-    "public_display": 0.744797247
+    "public_display": 0.744792747
    },
    {
     "pair": [
@@ -1444,10 +1852,10 @@
     ],
     "e_private_max_mc": 0.7431424125152344,
     "se": 0.00019068953057441824,
-    "e_private_max_realised": 0.7419532612127845,
+    "e_private_max_realised": 0.7419490304742103,
     "pair_difference_sd": 3.905051065817798e-05,
     "gain_vs_prior_alone_mc": 1.1812174933845121e-05,
-    "public_display": 0.744797247
+    "public_display": 0.744792747
    },
    {
     "pair": [
@@ -1456,10 +1864,10 @@
     ],
     "e_private_max_mc": 0.7431258080174227,
     "se": 0.00019067176958269212,
-    "e_private_max_realised": 0.7419532612127845,
+    "e_private_max_realised": 0.7419490304742103,
     "pair_difference_sd": 1.5389794910098924e-05,
     "gain_vs_prior_alone_mc": -4.792322877866795e-06,
-    "public_display": 0.744797247
+    "public_display": 0.744792747
    },
    {
     "pair": [
@@ -1468,7 +1876,7 @@
     ],
     "e_private_max_mc": 0.7431415111988818,
     "se": 0.00019089135516889985,
-    "e_private_max_realised": 0.7419474357212981,
+    "e_private_max_realised": 0.7419476194640051,
     "pair_difference_sd": 0.0001434626097562431,
     "gain_vs_prior_alone_mc": 1.091085858129226e-05,
     "public_display": 0.744792747
@@ -1480,7 +1888,7 @@
     ],
     "e_private_max_mc": 0.7431270407552557,
     "se": 0.00019078923723318657,
-    "e_private_max_realised": 0.7418711116225668,
+    "e_private_max_realised": 0.7418713535669889,
     "pair_difference_sd": 8.069644566806262e-05,
     "gain_vs_prior_alone_mc": -3.5595850448322253e-06,
     "public_display": 0.744692265
@@ -1492,7 +1900,7 @@
     ],
     "e_private_max_mc": 0.743118153297221,
     "se": 0.00019088995255269852,
-    "e_private_max_realised": 0.7418616465809404,
+    "e_private_max_realised": 0.7418618802252112,
     "pair_difference_sd": 9.267809146222493e-05,
     "gain_vs_prior_alone_mc": -1.2447043079566456e-05,
     "public_display": 0.744692265
@@ -1504,7 +1912,7 @@
     ],
     "e_private_max_mc": 0.7431436358277336,
     "se": 0.00019079047774923731,
-    "e_private_max_realised": 0.7418512063610989,
+    "e_private_max_realised": 0.7418514355033438,
     "pair_difference_sd": 9.896312565163975e-05,
     "gain_vs_prior_alone_mc": 1.3035487433032955e-05,
     "public_display": 0.744692265
@@ -1516,7 +1924,7 @@
     ],
     "e_private_max_mc": 0.7431259618984646,
     "se": 0.00019080864297375892,
-    "e_private_max_realised": 0.7418284021973767,
+    "e_private_max_realised": 0.7418286663692162,
     "pair_difference_sd": 4.4632612536523635e-05,
     "gain_vs_prior_alone_mc": -4.638441835957963e-06,
     "public_display": 0.744668836
@@ -1528,7 +1936,7 @@
     ],
     "e_private_max_mc": 0.7431431658350246,
     "se": 0.00019067902399250272,
-    "e_private_max_realised": 0.7418249355596178,
+    "e_private_max_realised": 0.7418252012807688,
     "pair_difference_sd": 4.7011880581132935e-05,
     "gain_vs_prior_alone_mc": 1.2565494724059434e-05,
     "public_display": 0.744668836
@@ -1540,7 +1948,7 @@
     ],
     "e_private_max_mc": 0.7431439961602532,
     "se": 0.0001907350340351357,
-    "e_private_max_realised": 0.7417801749395685,
+    "e_private_max_realised": 0.7417804314716061,
     "pair_difference_sd": 6.701181659584568e-05,
     "gain_vs_prior_alone_mc": 1.3395819952632948e-05,
     "public_display": 0.744623096
@@ -1603,7 +2011,7 @@
     "e_private_max_realised": null,
     "pair_difference_sd": 3.9359275253809485e-05,
     "gain_vs_prior_alone_mc": 1.3176813742243887e-05,
-    "public_display": 0.744797247
+    "public_display": 0.744792747
    },
    {
     "pair": [
@@ -1615,7 +2023,7 @@
     "e_private_max_realised": null,
     "pair_difference_sd": 3.9359210028745515e-05,
     "gain_vs_prior_alone_mc": 1.31768802512644e-05,
-    "public_display": 0.744797247
+    "public_display": 0.744792747
    },
    {
     "pair": [
@@ -1627,7 +2035,7 @@
     "e_private_max_realised": null,
     "pair_difference_sd": 3.4593226299171926e-05,
     "gain_vs_prior_alone_mc": 1.1475764962964874e-05,
-    "public_display": 0.744797247
+    "public_display": 0.744792747
    },
    {
     "pair": [
@@ -1639,7 +2047,7 @@
     "e_private_max_realised": null,
     "pair_difference_sd": 2.3435845345897823e-05,
     "gain_vs_prior_alone_mc": 5.889766283684317e-06,
-    "public_display": 0.744797247
+    "public_display": 0.744792747
    },
    {
     "pair": [
@@ -1917,13 +2325,13 @@
    "slot_1": "eRWmITe (drop_m5)",
    "slot_2": "YVgAtjSJ (O1)"
   },
-  "reason": "the realised model - E[board|30k] plus the residual measured from the board's own readings - ranks drop_m5 first and O1 second, and puts the prior last of our six files.  The prior's analytic advantage is the artefact the round-16 regression measures: the model says its public reading should be 0.744805 and it read 0.744514, and the same deviation replicates on an independent 40,000-row label realisation.",
+  "reason": "the realised model - E[board|30k] plus the residual measured from the board's own readings - ranks drop_m5 first and O1 second, and puts the prior last of our six files.  The prior's analytic advantage is the artefact the round-16 regression measures: the model says its public reading should be 0.744805 and it read 0.744514, and the same deviation replicates on an independent 40,000-row label realisation.  The 17:00 screenshots corrected eRWmITe's reading from 0.744797247 to 0.744792747 and show components identical to O1's, so the pair may be two copies of O1; the prior is still rejected and the 5.7e-05 hedge loss is below the kill rule.",
   "display_unchanged": true,
   "slots_to_spend": 0,
-  "slot_policy": "the best unsubmitted file is predicted at 0.744807696 against a display of 0.744797247; the family-shared lottery model puts all 8 slots at +0.000041 expected display and the independent model at +0.000193, with P(close the rank-1 gap) = 0.000 in both.  The gain is display only - the final ranking is the private board - and the platform's own wording says the display does not depend on the selection, so it costs no private value either.  It is cosmetic, it is 10x short of the +0.002 goal, and it cannot reach rank 1, so no slot is spent."
+  "slot_policy": "the best unsubmitted file is predicted at 0.744807418 against a display of 0.744792747; the family-shared lottery model puts all 8 slots at +0.000042 expected display and the independent model at +0.000198, with P(close the rank-1 gap) = 0.000 in both.  The gain is display only - the final ranking is the private board - and the platform's own wording says the display does not depend on the selection, so it costs no private value either.  It is cosmetic, it is 10x short of the +0.002 goal, and it cannot reach rank 1, so no slot is spent."
  },
  "artefact_sha256": {
-  "code/round16_public_ceiling.py": "2a9023e65fd48756ae89e791c9eca9718f07eec6d0f8d41cd291112cdf32c295",
+  "code/round16_public_ceiling.py": "0c508bf96f6876c9d3c710b6d0c325110156dfe995b9f7e8cbd1e793a2f907fd",
   "code/analytic_skill.py": "0992daa650646e2658657afe854da02ed6e715f9d75ee5c42a94ce053bfbbcf2",
   "outputs/round16_pool_targets.npz": "00b2672accac79c1b0ba42a58972366cd2c27aec004b99537fb68a64a89986ee",
   "outputs/round16_pool_scores.json": "3c6c6f59c055934f1316b0b51c35b46303fb589d696932ab16bd1c50968615ca",

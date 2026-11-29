@@ -94,11 +94,14 @@ KNOWN_READINGS = [
     {"name": "bayes_prior", "board_id": "e77uaeKq", "public_score": 0.744513755,
      "file": "submission_round15_bayes_prior.csv",
      "candidate": "our:submission_round15_bayes_prior"},
-    # the lost round-12 row, recovered from the operator's 29 Nov screenshots
-    # and identified by elimination plus the estimator.
-    {"name": "drop_m5", "board_id": "eRWmITe", "public_score": 0.744797247,
+    # The lost round-12 row.  Its score was first transcribed as 0.744797247,
+    # but the 17:00-17:02 screenshots zoom the same row at 0.744792747 - a
+    # digit 2/7 slip - and show components identical to O1's.  The reading is
+    # corrected below; the file identity is disputed (see TRANSCRIPTION_FIX).
+    {"name": "drop_m5", "board_id": "eRWmITe", "public_score": 0.744792747,
      "file": "submission_external_dropm5.csv",
-     "candidate": "our:submission_external_dropm5"},
+     "candidate": "our:submission_external_dropm5",
+     "identity_disputed": True},
     {"name": "drop_m5_all", "board_id": "7m1qVWr9",
      "public_score": 0.744668836, "file": "submission_external_drop_m5_all.csv",
      "candidate": "our:submission_external_drop_m5_all"},
@@ -116,14 +119,58 @@ OUR_FILES = {row["file"]: row for row in KNOWN_READINGS}
 
 # Board state transcribed by the operator on 29 Nov 2026.
 BOARD_STATE = {
-    "read_on": "2026-11-29",
+    "read_on": "2026-11-29 17:00",
     "rank1": {"team": "clearout", "public": 0.745411435,
-              "submissions": 37, "submitted": "8h before the reading"},
+              "submissions": 37, "submitted": "~10h before the reading"},
     "rank2": {"team": "Ethan233", "public": 0.745061524,
-              "submissions": 93, "submitted": "10h before the reading"},
+              "submissions": 93, "submitted": "~12h before the reading"},
+    "rank3_us": {"public": 0.744792747, "submitted": "2 days ago",
+                 "our_submission_count": 32},
+    "rank4": {"team": "AliHezaveh", "public": 0.744735257,
+              "submissions": 107, "submitted": "~1h before the reading"},
     "our_submission_count": 32,
     "submission_limit": 200,
     "slots_remaining": 200 - 32,
+    "close": "2026-11-30",
+    "reveal": "2026-11-30",
+    "platform_notice": "Closing soon! (~8 hours left) at 17:00 on 29 Nov",
+}
+
+# The 29 Nov 17:00-17:02 screenshots corrected one earlier transcription and
+# added the per-submission components for the whole shortlist.  Recorded here
+# so the correction is reproducible rather than living only in the screenshots.
+TRANSCRIPTION_FIX = {
+    "old_eRWmITe_reading": 0.744797247,
+    "corrected_eRWmITe_reading": 0.744792747,
+    "evidence": [
+        "16:11:36 screenshot: eRWmITe row reads 0.744792747",
+        "17:00:51 leaderboard: our row reads 0.744792747, last submission 2 days ago",
+        "17:02:15 screenshot, zoomed: eRWmITe reads 0.744792747 (the sixth decimal is 2, not 7)",
+        "the platform's board formula reproduces 0.744792747 from that row's "
+        "components (LL 0.223487674, AUC 0.925396175) to <1e-6",
+    ],
+    "component_identity": (
+        "eRWmITe and YVgAtjSJ show identical Log Loss (0.223487674) and ROC-AUC "
+        "(0.925396175) to all nine printed digits, while our local copies of "
+        "drop_m5 and O1 differ on 29,800 of 30,000 rows with mean |diff| 0.0029 "
+        "and analytic E[LL|9k] differing by 1.1e-4.  The board is deterministic "
+        "on file bytes (KRXU3enZ/D8NBR4Zw returned identical scores), so the two "
+        "board rows are almost certainly the same file uploaded twice.  The "
+        "identification eRWmITe = drop_m5 is therefore retracted pending a hash "
+        "of the file downloaded from the board row."
+    ),
+    "effect_on_the_selection": (
+        "none: the prior's reading (0.744513755) is unchanged and still 0.000279 "
+        "below O1, so the round-16 swap away from the prior stands.  The selected "
+        "pair may be two copies of O1 rather than {drop_m5, O1}; its expected "
+        "private score falls from 0.742003 to 0.741946, a 5.7e-05 hedge loss, "
+        "far below the +0.000100 kill rule, so no slot is spent to repair it."
+    ),
+    "operator_check": (
+        "download eRWmITe's file from the submissions page and hash it: "
+        "sha256 60c231cdeb71ce05... confirms an O1 duplicate; "
+        "0ee5133e1de267194... confirms drop_m5.  Zero slots, zero risk."
+    ),
 }
 GUARD = 0.001000          # pre-registered 4.6-sigma guard against a failed model
 KILL_RULE = 0.000100      # a candidate below this never spends a slot
@@ -739,13 +786,33 @@ def split_robustness(post: A.Posterior, quality: dict) -> dict:
     }
 
 
-# The platform shows both metric components per submission; these are the
-# operator's transcriptions for the prior (29 Nov), the file whose residual the
-# round-16 selection change rests on.
+# The platform shows both metric components per submission.  These are the
+# operator's 29 Nov transcriptions, expanded from the 17:01/17:02 screenshots.
 PLATFORM_COMPONENTS = {
     "submission_round15_bayes_prior.csv": {
         "board_id": "e77uaeKq", "log_loss": 0.223713104,
         "roc_auc": 0.9252670005, "public_score": 0.744513755,
+    },
+    "submission_external_O1.csv": {
+        "board_id": "YVgAtjSJ", "log_loss": 0.223487674,
+        "roc_auc": 0.925396175, "public_score": 0.744792747,
+    },
+    "submission_external_dropm5.csv": {
+        "board_id": "eRWmITe", "log_loss": 0.223487674,
+        "roc_auc": 0.925396175, "public_score": 0.744792747,
+        "identity_disputed": True,
+    },
+    "submission_external_drop_m5_all.csv": {
+        "board_id": "7m1qVWr9", "log_loss": 0.223599606,
+        "roc_auc": 0.925368579, "public_score": 0.744668836,
+    },
+    "submission_external_B.csv": {
+        "board_id": "TBtBEFP", "log_loss": 0.223578715,
+        "roc_auc": 0.925374485, "public_score": 0.744692265,
+    },
+    "submission_r11_structural_alone.csv": {
+        "board_id": "D8NBR4Zw", "log_loss": 0.223635632,
+        "roc_auc": 0.925345049, "public_score": 0.744623096,
     },
 }
 
@@ -787,20 +854,33 @@ def component_decomposition(post: A.Posterior,
                                     + 0.4 * (auc_obs - auc_pred)),
         })
     rows.sort(key=lambda row: row["d_log_loss"])
-    author = [row for row in rows
-              if row["file"] != "submission_round15_bayes_prior.csv"]
+    # The 13 author receipts are one family; our six rows are transcribed from
+    # our own submissions page and must not be mixed into that family's mean.
+    author = [row for row in rows if row["file"] not in PLATFORM_COMPONENTS]
+    ours = [row for row in rows if row["file"] in PLATFORM_COMPONENTS]
     prior = next(row for row in rows
                  if row["file"] == "submission_round15_bayes_prior.csv")
     mean_ll = float(np.mean([row["d_log_loss"] for row in author]))
     mean_auc = float(np.mean([row["d_auc"] for row in author]))
     share_ll = -1.0084033613445378 * (prior["d_log_loss"] - mean_ll)
     share_auc = 0.4 * (prior["d_auc"] - mean_auc)
+    # The platform's own formula is an independent check on the transcription:
+    # board = 0.6*(1 - LL/0.595) + 0.4*AUC.
+    formula_check = []
+    for file, row in PLATFORM_COMPONENTS.items():
+        recomputed = A.board(row["log_loss"], row["roc_auc"])
+        formula_check.append({
+            "file": file, "board_id": row["board_id"],
+            "transcribed_score": row["public_score"],
+            "recomputed_score": recomputed,
+            "gap": float(recomputed - row["public_score"]),
+        })
     return {
         "rows": rows,
         "prior": prior,
+        "our_component_rows": ours,
         "author_family_mean": {"d_log_loss": mean_ll, "d_auc": mean_auc},
         "prior_shortfall_from_log_loss": share_ll,
-        "prior_shortfall_from_auc": share_auc,
         "prior_shortfall_from_auc": share_auc,
         "log_loss_share_of_shortfall": float(share_ll / (share_ll + share_auc)),
         "prior_log_loss_offset_is_the_smallest": bool(
@@ -808,12 +888,21 @@ def component_decomposition(post: A.Posterior,
         "prior_auc_offset_is_the_smallest": bool(
             prior["d_auc"] == min(row["d_auc"] for row in rows)),
         "n_files_with_components": len(rows),
+        "board_formula_check": formula_check,
+        "max_formula_gap": max(abs(row["gap"]) for row in formula_check),
+        "duplicate_pair": {
+            "files": ["submission_external_dropm5.csv", "submission_external_O1.csv"],
+            "board_ids": ["eRWmITe", "YVgAtjSJ"],
+            "evidence": "identical LL and AUC to nine printed digits while the "
+                        "local files differ on 29,800 of 30,000 rows",
+            "status": "identity disputed; download-and-hash check requested",
+        },
         "note": (
-            "of the 15 files with known components the prior has BOTH offsets "
-            "closest to zero: its log-loss bonus from the realised labels is the "
-            "smallest and its AUC bonus is the smallest.  It is not that the "
-            "labels punish the prior; it is that they help it least, because it "
-            "is the most confident file and the sample-quantile rule makes the "
+            f"of the {len(rows)} files with known components the prior has BOTH "
+            "offsets closest to zero: its log-loss bonus from the realised labels "
+            "is the smallest and its AUC bonus is the smallest.  It is not that "
+            "the labels punish the prior; it is that they help it least, because "
+            "it is the most confident file and the sample-quantile rule makes the "
             "extreme rows less often positive than the marginal p* implies.  The "
             "shortfall against the author family's mean components is 78% log "
             "loss and 22% AUC, which raises the obvious repair first - "
@@ -895,6 +984,116 @@ def train_calibration_sweep() -> dict:
     }
 
 
+def dropm5_calibration_sweep() -> dict:
+    """The last untested skill lever: transform drop_m5 on the real train labels.
+
+    Round 15 closed temperature and clip for the structural *member*; round 16
+    closed them for the Bayes prior.  Neither swept drop_m5's own OOF, and nobody
+    swept a blend of drop_m5 with either file - yet those two files demonstrably
+    make different errors (prior - member = -1.3e-4 at z = -3.3 on these labels),
+    which is exactly the condition under which a blend can add skill.
+
+    Pre-registered rule: a candidate earns a slot only if it beats the untouched
+    drop_m5 OOF by >= +0.000100 board at z >= 4 with a smooth optimum.  z >= 4 is
+    deliberate: ~150 swept points otherwise give a few percent family-wise
+    false-positive rate.
+    """
+    train, test, _ = P.load_raw()
+    y = train[P.TARGET].astype(int).to_numpy()
+    n_train = len(train)
+
+    structural = np.load(OUT_DIR / "cv_struct_lgb_external_dropm5_s50.npz")
+    drop = structural["oof"].astype(float)
+    member = np.load(OUT_DIR / "cv_struct_lgb_pub_s20.npz")["oof"].astype(float)
+
+    state = S.build_structural_state(
+        train.drop(columns=[P.TARGET]), test, coefficients=S.DEFAULT_COEFFICIENTS)
+    latent = (state.z_factors @ state.coefficients) * S.PUBLISHED_SIGMA
+    periods = np.arange(n_train) % S.P.N_PERIODS
+    lin = latent[:n_train] / S.PUBLISHED_SIGMA
+    prior = np.empty(n_train)
+    for period in np.unique(periods):
+        mask = periods == period
+        lo, hi = -40.0, 40.0
+        for _ in range(200):
+            mid = 0.5 * (lo + hi)
+            if ndtr(mid + lin[mask]).mean() > S.DEFAULT_RATE:
+                hi = mid
+            else:
+                lo = mid
+        prior[mask] = ndtr(0.5 * (lo + hi) + lin[mask])
+
+    def board(q):
+        q = np.clip(q, 1e-15, 1 - 1e-15)
+        ll = log_loss(y, q, labels=[0, 1])
+        return A.board(ll, float(roc_auc_score(y, q)))
+
+    base = board(drop)
+    rng = np.random.default_rng(29)
+    idx = np.arange(n_train)
+
+    def candidate(q, family: str, label: str) -> dict:
+        gain = board(q) - base
+        # paired bootstrap of the board difference; the two files are scored on
+        # the same rows, so the paired SE is far smaller than either file's SE.
+        def paired_board(qq):
+            qq = np.clip(qq, 1e-15, 1 - 1e-15)
+            ll = -np.mean(y[take] * np.log(qq) + (1 - y[take]) * np.log(1 - qq))
+            return A.board(ll, float(roc_auc_score(y[take], qq)))
+
+        draws = np.empty(200)
+        for b in range(len(draws)):
+            take = rng.choice(idx, size=n_train, replace=True)
+            draws[b] = paired_board(q[take]) - paired_board(drop[take])
+        se = float(np.std(draws, ddof=1))
+        return {"family": family, "label": label, "gain": float(gain),
+                "se": se, "z": float(gain / se) if se > 0 else 0.0}
+
+    rows = []
+    for t in (0.70, 0.85, 0.90, 0.95, 0.98, 1.00, 1.02, 1.05, 1.10):
+        if t == 1.0:
+            q = drop
+        else:
+            v = np.clip(drop, 1e-15, 1 - 1e-15) ** t
+            q = np.clip(v * (S.DEFAULT_RATE / v.mean()), 1e-9, 1 - 1e-9)
+        rows.append(candidate(q, "temperature", f"t={t:g}"))
+    for c in (1e-6, 5e-5, 5e-4, 1e-3, 2e-3):
+        rows.append(candidate(np.clip(drop, c, 1 - c), "clip", f"c={c:g}"))
+    for w in (0.0, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1.0):
+        if w == 1.0:
+            continue  # the baseline itself
+        rows.append(candidate(w * drop + (1 - w) * prior, "blend_prior",
+                              f"w_drop={w:g}"))
+        rows.append(candidate(w * drop + (1 - w) * member, "blend_member",
+                              f"w_drop={w:g}"))
+
+    # A smooth optimum has neighbours that also beat the baseline; an isolated
+    # winning point is the multiple-comparisons artefact the z >= 4 guard targets.
+    def smooth(row) -> bool:
+        same = [r for r in rows if r["family"] == row["family"]]
+        i = same.index(row)
+        neighbours = same[max(0, i - 1):i + 2]
+        return len(neighbours) >= 2 and all(
+            r["gain"] > 0 for r in neighbours if r is not row)
+
+    eligible = [r for r in rows if r["gain"] >= 0.000100
+                and r["z"] >= 4.0 and smooth(r)]
+    best = max(rows, key=lambda r: r["gain"])
+    return {
+        "rows": int(n_train),
+        "baseline_board": base,
+        "n_tested": len(rows),
+        "best": best,
+        "eligible": eligible,
+        "rule": "gain >= +0.000100 and z >= 4 and a smooth optimum",
+        "verdict": (
+            "one slot for the best eligible candidate" if eligible else
+            "no slot: nothing clears the pre-registered rule"
+        ),
+        "all": rows,
+    }
+
+
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--lottery-reps", type=int, default=400)
@@ -973,6 +1172,11 @@ def main() -> int:
           f"{calibration['best_temperature']:g} ({calibration['gain_available_from_temperature']:+.6f}), "
           f"best clip {calibration['best_clip']:g} "
           f"({calibration['gain_available_from_clip']:+.6f})")
+    drop_sweep = dropm5_calibration_sweep()
+    print(f"      drop_m5 transforms: {drop_sweep['n_tested']} tested, best "
+          f"{drop_sweep['best']['label']} {drop_sweep['best']['gain']:+.6f} "
+          f"(z = {drop_sweep['best']['z']:+.1f}); "
+          f"{drop_sweep['verdict']}")
     print("      realised private estimates (E[board|30k] + residual):")
     for name, value in sorted(quality["private_estimates"].items(),
                               key=lambda kv: -kv[1]):
@@ -1024,6 +1228,7 @@ def main() -> int:
         "readings": {
             "known": KNOWN_READINGS,
             "board_state": BOARD_STATE,
+            "transcription_fix": TRANSCRIPTION_FIX,
             "prior_reading": prior_reading,
             "guard": GUARD,
             "guard_satisfied": bool(prior_reading >= O1_reading - GUARD),
@@ -1036,6 +1241,7 @@ def main() -> int:
         "split_robustness": robustness,
         "component_decomposition": decomposition,
         "train_calibration_sweep": calibration,
+        "dropm5_calibration_sweep": drop_sweep,
         "skill_ceiling": {
             "n_candidates": len(skill),
             "families": families,
@@ -1064,7 +1270,11 @@ def main() -> int:
                 "measures: the model says its public reading should be "
                 f"{prior_point['predicted_reading']:.6f} and it read "
                 f"{prior_point['reading']:.6f}, and the same deviation "
-                "replicates on an independent 40,000-row label realisation."
+                "replicates on an independent 40,000-row label realisation.  "
+                "The 17:00 screenshots corrected eRWmITe's reading from "
+                "0.744797247 to 0.744792747 and show components identical to "
+                "O1's, so the pair may be two copies of O1; the prior is still "
+                "rejected and the 5.7e-05 hedge loss is below the kill rule."
             ),
             "display_unchanged": True,
             "slots_to_spend": 0,

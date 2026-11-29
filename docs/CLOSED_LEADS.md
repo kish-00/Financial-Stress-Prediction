@@ -2076,20 +2076,20 @@ measurement - puts the prior **last**:
 
 The best pair is **{drop_m5, O1}**: realised E[max private] **0.742003** against
 0.741953 for the round-15 pair {prior, drop_m5}, and it is *also* the pair that
-produces the highest display we can show (0.744797247).  The round-15 guard was
+produces the highest display we can show (0.744792747 after the 17:00 correction
+in §28.6).  The round-15 guard was
 evaluated and satisfied as registered; this is an amendment on new evidence, not
 a reversal of the rule - see `docs/ROUND15_PLAN.md` (round-16 amendment).
 
-### 28.3 The lost `drop_m5` reading is recovered, and it is our best public score
+### 28.3 The lost `drop_m5` reading: corrected, and the file identity is disputed
 
-`outputs/board_readings_round15.json`.  `eRWmITe` = our staged `drop_m5`, read
-**0.744797247**, identified by elimination (five of the six visible rows already
-had recorded readings) and corroborated numerically: the exact estimator predicts
-0.744876, and the residual (-0.000078) sits inside our family's
--0.000374..+0.000063 band.  The author's own figure for the same construction
-(0.744632428, with a conflicting alternate of 0.744678) was already flagged
-`repo_inconsistent` in `outputs/external_candidates_izzytech254_a8c5a35.json`;
-the board reading supersedes it.
+`outputs/board_readings_round15.json`.  `eRWmITe` was first transcribed as
+**0.744797247** and identified as our staged `drop_m5` by elimination.  The
+17:00-17:02 screenshots **correct the reading to 0.744792747** (§28.6), and show
+components identical to `YVgAtjSJ`'s, so the identification is retracted pending a
+hash of the downloaded file.  The exact estimator's prediction for drop_m5
+(0.744876) and the author's flagged `repo_inconsistent` figure (0.744632428) are
+both historical; neither can identify a row whose components collide with O1's.
 
 The same screenshots settled the platform's selection rule, and a third one
 (the submissions page's own wording) settled the display rule:
@@ -2100,11 +2100,12 @@ The same screenshots settled the platform's selection rule, and a third one
   of your current submission selections"*.
 
 Round 16 first inferred from the 29 Nov leaderboard row that the display followed
-the selection (it read 0.744792747 while the unchecked `eRWmITe` at 0.744797247
-was higher).  The platform's own wording denies that, so the row was stale or the
-rule has a selection-dependent branch.  With `{eRWmITe, YVgAtjSJ}` selected both
-readings give the same display, 0.744797247, so the ambiguity does not affect the
-selection - it only decides whether an *unselected* probe can raise the display.
+the selection, because the row read 0.744792747 while the "unchecked `eRWmITe`"
+was believed to read 0.744797247.  **Both premises were wrong**: `eRWmITe` is
+checked in the 16:11 and 17:02 screenshots, and its corrected reading is
+0.744792747.  With the correction the row equals both the best public score and
+the max of the selected pair, so the ambiguity is moot and no selection toggle is
+needed before the close.
 
 ### 28.4 The public lottery is closed, and the earlier bound was wrong
 
@@ -2194,3 +2195,37 @@ its tails are marginally *under*-confident, which is why clipping helps at all.
 property of the file.**  The selection {`eRWmITE`, `YVgAtjSJ`} stands, every
 calibration lever is closed, and the platform's own components were the last
 free evidence available.
+
+### 28.6 The 17:00 screenshots correct one digit and expose a duplicate pair
+
+The operator's three screenshots (16:11:36, 17:00:51, 17:01:53, 17:02:15) change
+two recorded facts, both now in `outputs/board_readings_round15.json` and
+`outputs/round16_public_ceiling.json` → `transcription_fix`:
+
+1. **`eRWmITe` reads 0.744792747, not 0.744797247.**  The sixth decimal was
+   misread as a 7.  The 16:11 row, the 17:00 leaderboard row and the zoomed 17:02
+   row all agree, and the platform's own formula reproduces 0.744792747 from that
+   row's components to 1.3e-09.  Our best public score is therefore
+   **0.744792747** and the rank-1 gap is **0.000618688**, unchanged in substance.
+2. **`eRWmITe` and `YVgAtjSJ` have identical components** - Log Loss 0.223487674,
+   ROC-AUC 0.925396175, to all nine printed digits - while our local `drop_m5`
+   and `O1` differ on 29,800 of 30,000 rows (mean |diff| 0.0029, analytic
+   E[LL|9k] differing by 1.1e-4).  Since the board is deterministic on file bytes
+   (`KRXU3enZ`/`D8NBR4Zw` is the control), the two rows are almost certainly the
+   same file uploaded twice.  **The identification `eRWmITe` = `drop_m5` is
+   retracted** pending a download-and-hash check, which is free and needs no
+   slot: `60c231cdeb71ce05...` means an O1 duplicate, `0ee5133e1de267194...`
+   means drop_m5.  Until then we cannot claim `drop_m5` was ever submitted.
+
+The six component pairs are all validated by the platform's formula (maximum
+gap 1.3e-09) and are recorded in `component_decomposition` with the prior's
+residual decomposition recomputed against the author family only.  The prior's
+deficit is unchanged (-0.000291), so the round-16 swap away from it stands.
+
+**Effect on the selection: none.**  If the pair is two copies of O1, expected
+private falls from 0.742003 to 0.741946 - a 5.7e-05 hedge loss, **below the
++0.000100 kill rule**, so no slot is spent to repair it.  The last untested
+skill lever is closed in the same artefact: `dropm5_calibration_sweep` tests 34
+temperature/clip/blend variants on drop_m5's own 40,000-row OOF with a paired
+bootstrap; the best is +0.000069 at z = +2.0 (pure member blend), and **nothing
+clears the pre-registered +0.000100 / z ≥ 4 / smooth-optimum rule**.  No slot.

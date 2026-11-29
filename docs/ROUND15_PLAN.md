@@ -111,7 +111,8 @@ as written: the prior read **0.744513755**, which clears the
 which existed when the rules were written:
 
 1. the lost round-12 row was recovered: `eRWmITe` = `drop_m5`, public
-   **0.744797247** - our best reading ever (`outputs/board_readings_round15.json`);
+   **0.744792747** after the 17:00 correction - tied with O1 as our best reading
+   (`outputs/board_readings_round15.json`; see §28.6 in CLOSED_LEADS);
 2. the platform's display rule was observed: the public row is the maximum over
    the **selected** submissions, so selection drives both boards;
 3. `code/analytic_skill.py` replaced the Monte-Carlo estimator with an exact one
@@ -129,7 +130,7 @@ that flattered the prior.
 
 | event | action |
 |---|---|
-| slot 1 | **`eRWmITe` (drop_m5)** - highest realised quality, `E[board|30k] + residual` = 0.741953, and the highest public reading we hold (0.744797247) |
+| slot 1 | **`eRWmITe`** - recorded as drop_m5 at the time, but its reading was corrected to 0.744792747 and its components collide with O1's, so the file identity is disputed and unverified.  No change to the selection: the alternative has no measured advantage above the kill rule |
 | slot 2 | **`YVgAtjSJ` (O1)** - second on the same measure (0.741946); the hedge value of the pair is 0.742003 against 0.741953 for {prior, drop_m5} |
 | slot 1 rejected | `e77uaeKq` (the Bayes prior) is **deselected**: its analytic advantage is the artefact the round-16 regression measures.  It stays submitted and stays in the record; it just is not selected |
 | uncheck | `TBtBEFP` (B), a leftover from the round-14 pair; the round-15 rule already dropped it |
@@ -150,10 +151,27 @@ that flattered the prior.
 
 The live selection is now exactly `eRWmITe` + `YVgAtjSJ` (the prior
 `e77uaeKq` and B `TBtBEFP` unchecked), matching the amendment.  Expected display
-0.744797247, which both candidate display rules produce for this selection.
+0.744792747 (corrected from 0.744797247), which both candidate display rules
+produce for this selection and which the 17:00 leaderboard row confirms.
+
+### Post-17:00 update - the two remaining free checks landed, and the rest is closed
+
+The operator's 17:00-17:02 screenshots supplied the components for all six
+shortlisted rows, validated to 1.3e-09 by the platform's own board formula, and
+the live board state (rank 1 `clearout` 0.745411435, rank 2 `Ethan233`
+0.745061524, us rank 3 0.744792747; close and reveal both 30 Nov, ~8 hours out
+at 17:00).  They also corrected `eRWmITe`'s reading from 0.744797247 to
+0.744792747 and revealed that its components are identical to O1's - see
+`docs/CLOSED_LEADS.md` §28.6.  The prior's residual decomposition (78% log loss,
+22% AUC) is unchanged, and the temperature/clip levers are closed on the real
+train labels.
 
 | still free, no slots | why it matters |
 |---|---|
-| expand `e77uaeKq`'s row and transcribe the platform's Log Loss and ROC-AUC | the prior's -0.000291 residual is the single number the selection change rests on; splitting it into calibration vs ranking is the last free check on it, and the platform shows both components |
-| re-read the top of the board | rank 1 has stood at 0.745411435 since 29 Nov and both leaders submitted recently |
+| download `eRWmITe`'s file and hash it | decides whether the selected pair is two distinct files or two copies of O1.  `60c231cdeb71ce05...` = O1 duplicate; `0ee5133e1de267194...` = drop_m5.  The hedge loss if it is a duplicate is 5.7e-05, **below the kill rule**, so this confirms the record rather than changing the selection |
 | transcribe `Y7BH79r`'s file if it can be identified | a seventh reading; the bound already shows it cannot beat {drop_m5, O1} by more than +0.000010 |
+
+Everything else is closed: the last untested skill lever
+(`dropm5_calibration_sweep`, 34 temperature/clip/blend variants on drop_m5's
+own 40,000-row OOF) found **nothing** clearing the pre-registered +0.000100 /
+z ≥ 4 / smooth-optimum rule - best +0.000069 at z = +2.0.  **0 of the 8 slots.**
