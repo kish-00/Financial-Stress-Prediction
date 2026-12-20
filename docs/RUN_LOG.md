@@ -104,6 +104,32 @@ Command: `N_SPLITS=3 python code/baseline_model.py`
 
 ---
 
+## Run 3 — final board readings, 20 Dec 2026
+
+Command: `python code/final_board_readings.py && python code/final_board_readings.py --check`
+
+```
+{
+  "artefact": "outputs/final_board_readings_2026-12-20.json",
+  "private_rank": 12,
+  "certificate_available": true,
+  "public_rank": 3,
+  "top_12_public_private_spearman": -0.1888111888111888,
+  "sha256": "fdbf8122604236c9a971062dae61708e643a3b34543ca10b0224a06f66f4c735"
+}
+final board artefact verified: outputs/final_board_readings_2026-12-20.json
+```
+
+The public certificate copy is `outputs/final_certificate_kish-00_redacted.png`
+(SHA-256 `80c510a950908871148c75ea39749c0c2b6f43eadd41bc7a5e86cf49ba42ca0e`):
+the avatar and QR code are solid-filled, a verification watermark is added and
+metadata is stripped; the raw image (SHA-256
+`5b25abbd177f00e48f1a81b8aa62b7a845b85dc3978991e6b25a9b04dd1e1c91`) stays local.
+It prints 12/204, "Ranked top 10%", 29 November 2026.  Contract tests:
+`python -m pytest code/test_*.py -q` → `72 passed`.
+
+---
+
 ## Environment
 
 ```

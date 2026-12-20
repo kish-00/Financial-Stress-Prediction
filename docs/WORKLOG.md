@@ -39,3 +39,21 @@ Stage Summary:
 - Final method: logistic stacking in logit space over 4 model OOFs (nested 5-fold honest estimate).
 - Deliverable: download/submission_v2.csv. Supporting: cv_*.npz, blend_metrics.json, lgb_best_params.json, feature_importance.csv, adv_val_metrics.json.
 - XGBoost gets ~zero/negative stack weight (weakest, correlated) - dropped from future iterations.
+
+---
+Task ID: 3
+Agent: main
+Task: Final board post-mortem (20 Dec 2026) — certificate and closed leaderboard
+
+Work Log:
+- Operator supplied three screenshots of the closed Zindi leaderboard (ranks 1-20) and reported receiving a certificate.
+- Cross-checked the screenshots against the unauthenticated Zindi participation API: 15 of 20 display names resolve; all 15 match on private rank, score, submission count and the final public column.
+- Corrected the final standing from the provisional 29 Nov snapshot: private rank 14 -> 12 of 214, certificate_available false -> true; public rank 3 and both scores unchanged. The operator's certificate image prints 12/204 "Ranked top 10%" dated 29 Nov 2026; its raw copy (SHA-256 5b25abbd177f00e48f1a81b8aa62b7a845b85dc3978991e6b25a9b04dd1e1c91) stays local. A public copy masks the avatar (someone else's name placard) and QR code with solid fill, adds a "kish-00 - verification copy" watermark and strips metadata: outputs/final_certificate_kish-00_redacted.png (SHA-256 80c510a950908871148c75ea39749c0c2b6f43eadd41bc7a5e86cf49ba42ca0e).
+- Established that the final board's public column is the public score of the private-scoring submission, not the live max-over-all-submissions (clearout 0.744433191 vs 0.745411435).
+- Quantified the reorder: same-file private split is harder by −0.009076 board across 7 teams; public/private rank Spearman +0.586 (top 20) but −0.189 (top 12) and −0.285 (top 10); gap to the top-10 cutoff only 0.000068; ceiling +0.000165 implies about rank 8, never the podium.
+- Added code/final_board_readings.py (pinned payload digest, --check mode) and code/test_final_board_readings.py; wrote outputs/final_board_readings_2026-12-20.json; recorded docs/CLOSED_LEADS.md §28.8 and docs/RUN_LOG.md Run 3; indexed the artefact in docs/OUTPUTS.md.
+- Ran the full local suite: 72 passed.
+
+Stage Summary:
+- Deliverables: outputs/final_board_readings_2026-12-20.json (SHA-256 fdbf8122604236c9a971062dae61708e643a3b34543ca10b0224a06f66f4c735), outputs/final_certificate_kish-00_redacted.png, docs/CLOSED_LEADS.md §28.8.
+- Key decision: no competition action remains; the competition is closed, the selection is not reopened, and the private board (rank 12, certificate) is the final verdict.

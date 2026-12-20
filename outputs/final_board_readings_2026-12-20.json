@@ -1,0 +1,436 @@
+{
+  "analysis": {
+    "ceiling": {
+      "hypothetical_private_score": 0.7356723869999999,
+      "implied_rank": 8,
+      "note": "+0.000165 on 0.735507 gives 0.735672, between rank 8 (Hero 0.735653) and rank 7 (Chipistra_1 0.735707); no candidate could have reached the podium",
+      "skill_spread_all_170_candidates": 0.000165,
+      "source": "outputs/round16_public_ceiling.json"
+    },
+    "gaps": {
+      "to_private_rank_1": 0.00024610099999999857,
+      "to_private_rank_10_code_review_cutoff": 6.77810000000445e-05,
+      "to_private_rank_8": 0.00014562400000006637
+    },
+    "public_private_rank_agreement": {
+      "10": {
+        "pearson": -0.622247336374035,
+        "spearman": -0.28484848484848485
+      },
+      "12": {
+        "pearson": -0.47487660850706437,
+        "spearman": -0.1888111888111888
+      },
+      "15": {
+        "pearson": 0.30718314944324776,
+        "spearman": 0.04285714285714286
+      },
+      "20": {
+        "pearson": 0.887088857620561,
+        "spearman": 0.5864661654135338
+      }
+    },
+    "shift_public_minus_private": {
+      "our_z": 1.0345242124910758,
+      "ours": 0.00928536000000002,
+      "top20_mean": 0.00867386790000001,
+      "top20_sd": 0.0005910853439839474
+    },
+    "verdict": "final rank 12 of 214 with a certificate is a top-6% result; the 3 -> 12 move is the public/private split reordering, not a failed selection.  The private board is the verdict and the record is closed"
+  },
+  "competition": {
+    "end_time": "2026-11-29T21:59:59.999Z",
+    "id": "financial-stress-prediction-challenge-2026-10-09",
+    "leaderboard_participations_count": 214,
+    "open": false,
+    "participations_count": 792,
+    "reward": "$300 USD",
+    "rules_split_conflict": "the rules summary states 30% public / 70% private; the full challenge rules state 20% / 80%.  code/analytic_skill.py uses 9,000 / 21,000 rows as a proxy and its top-three ranking is identical under four different split choices"
+  },
+  "display_semantics": {
+    "example": {
+      "final_board_public": 0.744433191,
+      "live_best_public": 0.745411435,
+      "team": "clearout"
+    },
+    "final_board_public_column": "the public-split score of the submission that earned the private score (best_private_submission_public_score)",
+    "live_board_public_column": "best public score of all submissions",
+    "verified_rows": 15
+  },
+  "evidence_basis": {
+    "api_endpoint": "https://api.zindi.world/v1/users/{user}/participations?per_page=100",
+    "api_rows": "15 of 20 display names resolve to an API handle; values pinned in this script",
+    "board_rows": "manual operator transcription of three closed-board screenshots, ranks 1-20",
+    "certificate_image": "outputs/final_certificate_kish-00_redacted.png",
+    "certificate_sha256": "80c510a950908871148c75ea39749c0c2b6f43eadd41bc7a5e86cf49ba42ca0e",
+    "component_source": "best_private_submission_public/private_scoring_rubric",
+    "network_required": false
+  },
+  "final_board_top_20": [
+    {
+      "api_best_public_score_of_all_submissions": 0.744505364,
+      "api_certificate_available": true,
+      "api_handle": "alioukun",
+      "api_private_rank": 1,
+      "api_private_scoring_submission_public_score": 0.744505364,
+      "api_public_rank": 12,
+      "api_verified": true,
+      "display_name": "Alioukun",
+      "private_score": 0.735753488,
+      "public_score": 0.744505364,
+      "rank": 1,
+      "submissions": 27
+    },
+    {
+      "api_best_public_score_of_all_submissions": 0.744658525,
+      "api_certificate_available": true,
+      "api_handle": "harshithvarma007",
+      "api_private_rank": 2,
+      "api_private_scoring_submission_public_score": 0.744605748,
+      "api_public_rank": 6,
+      "api_verified": true,
+      "display_name": "harshithvarma007",
+      "private_score": 0.735751964,
+      "public_score": 0.744605748,
+      "rank": 2,
+      "submissions": 14
+    },
+    {
+      "api_handle": null,
+      "api_verified": false,
+      "display_name": "Kryptonite",
+      "private_score": 0.735746957,
+      "public_score": 0.744503098,
+      "rank": 3,
+      "submissions": 81
+    },
+    {
+      "api_handle": null,
+      "api_verified": false,
+      "display_name": "JIGL",
+      "private_score": 0.735737736,
+      "public_score": 0.744516108,
+      "rank": 4,
+      "submissions": 18
+    },
+    {
+      "api_best_public_score_of_all_submissions": 0.744516664,
+      "api_certificate_available": true,
+      "api_handle": "greatabdallah_oj",
+      "api_private_rank": 5,
+      "api_private_scoring_submission_public_score": 0.744516664,
+      "api_public_rank": 10,
+      "api_verified": true,
+      "display_name": "greatabdallah_oj",
+      "private_score": 0.735735662,
+      "public_score": 0.744516664,
+      "rank": 5,
+      "submissions": 10
+    },
+    {
+      "api_handle": null,
+      "api_verified": false,
+      "display_name": "ibnoabeeb",
+      "private_score": 0.735719282,
+      "public_score": 0.744623154,
+      "rank": 6,
+      "submissions": 33
+    },
+    {
+      "api_handle": null,
+      "api_verified": false,
+      "display_name": "Chipistra_1",
+      "private_score": 0.735706832,
+      "public_score": 0.744597856,
+      "rank": 7,
+      "submissions": 92
+    },
+    {
+      "api_handle": null,
+      "api_verified": false,
+      "display_name": "Hero",
+      "private_score": 0.735653011,
+      "public_score": 0.744551693,
+      "rank": 8,
+      "submissions": 6
+    },
+    {
+      "api_best_public_score_of_all_submissions": 0.744434431,
+      "api_certificate_available": true,
+      "api_handle": "jennifer_evangelista",
+      "api_private_rank": 9,
+      "api_private_scoring_submission_public_score": 0.744434431,
+      "api_public_rank": 13,
+      "api_verified": true,
+      "display_name": "jennifer_evangelista",
+      "private_score": 0.735636695,
+      "public_score": 0.744434431,
+      "rank": 9,
+      "submissions": 12
+    },
+    {
+      "api_best_public_score_of_all_submissions": 0.745061524,
+      "api_certificate_available": true,
+      "api_handle": "ethan233",
+      "api_private_rank": 10,
+      "api_private_scoring_submission_public_score": 0.745031482,
+      "api_public_rank": 2,
+      "api_verified": true,
+      "display_name": "Ethan233",
+      "private_score": 0.735575168,
+      "public_score": 0.745031482,
+      "rank": 10,
+      "submissions": 95
+    },
+    {
+      "api_best_public_score_of_all_submissions": 0.745411435,
+      "api_certificate_available": true,
+      "api_handle": "clearout",
+      "api_private_rank": 11,
+      "api_private_scoring_submission_public_score": 0.744433191,
+      "api_public_rank": 1,
+      "api_verified": true,
+      "display_name": "clearout",
+      "private_score": 0.735573155,
+      "public_score": 0.744433191,
+      "rank": 11,
+      "submissions": 37
+    },
+    {
+      "api_best_public_score_of_all_submissions": 0.744792747,
+      "api_certificate_available": true,
+      "api_handle": "kish-00",
+      "api_private_rank": 12,
+      "api_private_scoring_submission_public_score": 0.744792747,
+      "api_public_rank": 3,
+      "api_verified": true,
+      "display_name": "Kish-00",
+      "private_score": 0.735507387,
+      "public_score": 0.744792747,
+      "rank": 12,
+      "submissions": 32
+    },
+    {
+      "api_best_public_score_of_all_submissions": 0.743777708,
+      "api_certificate_available": true,
+      "api_handle": "james_njuguna",
+      "api_private_rank": 13,
+      "api_private_scoring_submission_public_score": 0.743777708,
+      "api_public_rank": 16,
+      "api_verified": true,
+      "display_name": "james_njuguna",
+      "private_score": 0.735305092,
+      "public_score": 0.743777708,
+      "rank": 13,
+      "submissions": 34
+    },
+    {
+      "api_best_public_score_of_all_submissions": 0.744175619,
+      "api_certificate_available": true,
+      "api_handle": "adjo",
+      "api_private_rank": 14,
+      "api_private_scoring_submission_public_score": 0.744175619,
+      "api_public_rank": 14,
+      "api_verified": true,
+      "display_name": "Adjo",
+      "private_score": 0.735261761,
+      "public_score": 0.744175619,
+      "rank": 14,
+      "submissions": 5
+    },
+    {
+      "api_best_public_score_of_all_submissions": 0.744735257,
+      "api_certificate_available": true,
+      "api_handle": "alihezaveh",
+      "api_private_rank": 15,
+      "api_private_scoring_submission_public_score": 0.744635693,
+      "api_public_rank": 4,
+      "api_verified": true,
+      "display_name": "AliHezaveh",
+      "private_score": 0.735028711,
+      "public_score": 0.744635693,
+      "rank": 15,
+      "submissions": 107
+    },
+    {
+      "api_best_public_score_of_all_submissions": 0.742106367,
+      "api_certificate_available": true,
+      "api_handle": "tawanastate",
+      "api_private_rank": 16,
+      "api_private_scoring_submission_public_score": 0.742106367,
+      "api_public_rank": 20,
+      "api_verified": true,
+      "display_name": "TawanaState",
+      "private_score": 0.734794055,
+      "public_score": 0.742106367,
+      "rank": 16,
+      "submissions": 5
+    },
+    {
+      "api_best_public_score_of_all_submissions": 0.742839043,
+      "api_certificate_available": true,
+      "api_handle": "usmanali",
+      "api_private_rank": 17,
+      "api_private_scoring_submission_public_score": 0.742592225,
+      "api_public_rank": 18,
+      "api_verified": true,
+      "display_name": "usmanali",
+      "private_score": 0.734631518,
+      "public_score": 0.742592225,
+      "rank": 17,
+      "submissions": 36
+    },
+    {
+      "api_best_public_score_of_all_submissions": 0.743812798,
+      "api_certificate_available": true,
+      "api_handle": "koita",
+      "api_private_rank": 18,
+      "api_private_scoring_submission_public_score": 0.743476439,
+      "api_public_rank": 15,
+      "api_verified": true,
+      "display_name": "Koita",
+      "private_score": 0.734619912,
+      "public_score": 0.743476439,
+      "rank": 18,
+      "submissions": 15
+    },
+    {
+      "api_best_public_score_of_all_submissions": 0.742106403,
+      "api_certificate_available": true,
+      "api_handle": "hhyurdagul",
+      "api_private_rank": 19,
+      "api_private_scoring_submission_public_score": 0.742106403,
+      "api_public_rank": 19,
+      "api_verified": true,
+      "display_name": "HHYurdagul",
+      "private_score": 0.734391028,
+      "public_score": 0.742106403,
+      "rank": 19,
+      "submissions": 16
+    },
+    {
+      "api_best_public_score_of_all_submissions": 0.742006818,
+      "api_certificate_available": true,
+      "api_handle": "ghehe",
+      "api_private_rank": 20,
+      "api_private_scoring_submission_public_score": 0.742006818,
+      "api_public_rank": 21,
+      "api_verified": true,
+      "display_name": "ghehe",
+      "private_score": 0.734382036,
+      "public_score": 0.742006818,
+      "rank": 20,
+      "submissions": 23
+    }
+  ],
+  "our_result": {
+    "certificate": {
+      "image": "outputs/final_certificate_kish-00_redacted.png",
+      "note": "the certificate prints 12/204 and the label 'Ranked top 10%'; the API's leaderboard_participations_count is 214. The 10-row difference does not change our rank or the award: 12/204 and 12/214 are both inside the top 10%",
+      "printed_date": "2026-11-29",
+      "printed_denominator": 204,
+      "printed_label": "Ranked top 10%",
+      "printed_rank": 12,
+      "raw_sha256": "5b25abbd177f00e48f1a81b8aa62b7a845b85dc3978991e6b25a9b04dd1e1c91",
+      "redaction": "the avatar (photo and name placard) and the QR code are masked with solid fill, a 'kish-00 - verification copy' watermark is added, and PNG metadata is stripped; the raw certificate is retained locally and is not committed",
+      "sha256": "80c510a950908871148c75ea39749c0c2b6f43eadd41bc7a5e86cf49ba42ca0e"
+    },
+    "certificate_available": true,
+    "components": {
+      "max_formula_gap": 1.3193277581535767e-09,
+      "private": {
+        "auc": 0.91964841,
+        "log_loss": 0.23041571,
+        "recomputed_score": 0.7355073875294118
+      },
+      "public": {
+        "auc": 0.925396175,
+        "log_loss": 0.223487674,
+        "recomputed_score": 0.7447927483193277
+      }
+    },
+    "leaderboard_participations": 214,
+    "percentile_top": 5.61,
+    "private_rank": 12,
+    "private_score": 0.735507387,
+    "provisional_private_rank_29_nov": 14,
+    "public_rank": 3,
+    "public_score": 0.744792747,
+    "rank_correction": "the 29 Nov API snapshot still read private_rank 14 and certificate_available false; the final board and the 20 Dec API both read 12 and true",
+    "selected_private_slots": [
+      "eWVrmtTE = submission_external_O1.csv",
+      "YVgAtjSJ = submission_external_O1.csv"
+    ],
+    "submission_count": 32
+  },
+  "purpose": "commit the final private-board verdict and the post-mortem evidence; the competition closed 29 Nov and no slot can be spent",
+  "read_on": "2026-12-20",
+  "same_file_components": {
+    "mean_delta_auc": -0.005650305285714276,
+    "mean_delta_board": -0.009076072414405747,
+    "mean_delta_log_loss": 0.006759150714285713,
+    "n_teams": 7,
+    "note": "the private 70% split is systematically harder for every file; the shared component moves no rank, and only the small per-file residual reorders the top cluster",
+    "rows": {
+      "alihezaveh": {
+        "private_auc": 0.91944929,
+        "private_board": 0.7350287112941176,
+        "private_log_loss": 0.230811413,
+        "public_auc": 0.925326264,
+        "public_board": 0.7446356941714285,
+        "public_log_loss": 0.223615688
+      },
+      "alioukun": {
+        "private_auc": 0.919769347,
+        "private_board": 0.7357534890521009,
+        "private_log_loss": 0.230219631,
+        "public_auc": 0.925267683,
+        "public_board": 0.744505364964706,
+        "public_log_loss": 0.223721694
+      },
+      "clearout": {
+        "private_auc": 0.919742652,
+        "private_board": 0.7355731552537816,
+        "private_log_loss": 0.230387873,
+        "public_auc": 0.92521646,
+        "public_board": 0.7444331920672269,
+        "public_log_loss": 0.223772947
+      },
+      "ethan233": {
+        "private_auc": 0.919715548,
+        "private_board": 0.735575168779832,
+        "private_log_loss": 0.230375125,
+        "public_auc": 0.925608908,
+        "public_board": 0.7450314828638656,
+        "public_log_loss": 0.223335313
+      },
+      "jennifer_evangelista": {
+        "private_auc": 0.91971039,
+        "private_board": 0.7356366954957982,
+        "private_log_loss": 0.230312065,
+        "public_auc": 0.925274751,
+        "public_board": 0.7444344314924369,
+        "public_log_loss": 0.22379484
+      },
+      "jpcpresa": {
+        "private_auc": 0.919769472,
+        "private_board": 0.735738530984874,
+        "private_log_loss": 0.230234514,
+        "public_auc": 0.925267005,
+        "public_board": 0.7445127314117648,
+        "public_log_loss": 0.22371412
+      },
+      "kish-00": {
+        "private_auc": 0.91964841,
+        "private_board": 0.7355073875294118,
+        "private_log_loss": 0.23041571,
+        "public_auc": 0.925396175,
+        "public_board": 0.7447927483193277,
+        "public_log_loss": 0.223487674
+      }
+    },
+    "sd_delta_auc": 0.00018480820836542966,
+    "sd_delta_board": 0.00036300226859506006,
+    "sd_delta_log_loss": 0.0002893833376242741
+  }
+}
