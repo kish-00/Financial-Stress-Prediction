@@ -35,7 +35,10 @@ against three independent references:
 1. the committed round-15 Monte-Carlo audit (`outputs/round15_skill_audit.json`),
    which must be reproduced to ~1e-5 on all five files it scored;
 2. the author's own public receipts (exact Log Loss *and* ROC-AUC for files
-   whose sha256 is pinned in `outputs/external_raw/izzytech254_a8c5a35/`),
+   whose SHA-256 pins are recorded in the canonical manifest
+   `outputs/external_candidates_izzytech254_a8c5a35.json`; the source is the
+   public `Izzytech254/Financial-Stress-Prediction@a8c5a35` repository, whose
+   verbatim files are not vendored here — see `ATTRIBUTION.md`),
    whose residual spread measures how finely the board resolves files;
 3. the full candidate pool, where the exact Bayes prior must come out on top.
 

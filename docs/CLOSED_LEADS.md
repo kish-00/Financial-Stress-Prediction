@@ -2044,7 +2044,10 @@ marginally harder than independent Bernoulli draws at p*); it is identical to
 ### 28.2 The analytic ranking is wrong about the prior, and the board says so
 
 For every file whose public reading is known - our six plus the author's twenty,
-hash-pinned in `outputs/external_raw/izzytech254_a8c5a35/` - the offset
+hash-pinned in the canonical manifest
+`outputs/external_candidates_izzytech254_a8c5a35.json` (source: the public
+`Izzytech254/Financial-Stress-Prediction@a8c5a35` repository, not vendored here
+— see `ATTRIBUTION.md`) - the offset
 `r = reading - E[board | public split]` is computable.  Regressing the reading on
 the exact analytic expectation over all 26 files:
 

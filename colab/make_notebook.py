@@ -1,9 +1,10 @@
 """
 Generate colab/run_colab.ipynb for the Financial Stress Prediction challenge.
 
-The notebook is the interface: it clones this repository (private, read-only
-token via a Colab secret), builds the feature set, trains the GPU models that
-the 4-core development box cannot, and writes the results to Google Drive.
+The notebook is the interface: it clones this public repository (a GH_TOKEN
+Colab secret is optional, for private forks or rate limits), builds the feature
+set, trains the GPU models that the 4-core development box cannot, and writes
+the results to Google Drive.
 
     python colab/make_notebook.py
 
@@ -17,7 +18,7 @@ import json
 import re
 from pathlib import Path
 
-BUILD = "2026-11-16.1"
+BUILD = "2026-12-20.1"
 HERE = Path(__file__).resolve().parent
 
 # Platform-specific settings, keyed by --platform.  The heavy cells
@@ -231,34 +232,37 @@ else:
 '''
 
 CLONE = '''# ------------------------------------------------------------------ repository
-# Private repository: cloned over HTTPS with a read-only, repo-scoped token
-# stored as a Colab secret named GH_TOKEN.  The token must be scoped to THIS
-# repository (Contents: read) - a token minted for another project will not
-# clone it.
+# Public repository: cloned anonymously over HTTPS.  A GH_TOKEN Colab secret
+# is OPTIONAL (private forks, or to avoid anonymous rate limits); when present
+# it is used as a read-only credential, never embedded in the clone URL.
 
-import pathlib, sys, re
+import os, pathlib, sys, re
 
 if pathlib.Path(DRIVE_DIR).exists() is False and "drive" not in sys.path:
     from google.colab import drive
     drive.mount("/content/drive")
 
-from google.colab import userdata
-TOKEN = userdata.get("GH_TOKEN")
-assert TOKEN, "add a Colab secret named GH_TOKEN (fine-grained, Contents: read on this repo)"
-
 import subprocess
+try:
+    from google.colab import userdata
+    TOKEN = userdata.get("GH_TOKEN")
+except Exception:
+    TOKEN = ""
+if not TOKEN:
+    TOKEN = os.environ.get("GH_TOKEN", "")
+
 subprocess.run(["rm", "-rf", WORK_DIR], check=False)
 
-# keep the token out of the clone URL where it would show in error messages.
-# The username must be the account that owns the repository: GitHub only
-# accepts "oauth2" as the username for classic/OAuth tokens, and a
-# fine-grained PAT presented that way is rejected with "Write access to
-# repository not granted".
-GITHUB_USER = REPO.split("/")[0]
-with open("/root/.git-credentials", "w") as fh:
-    fh.write(f"https://{GITHUB_USER}:" + TOKEN + "@github.com\\n")
-os.chmod("/root/.git-credentials", 0o600)
-run("git config --global credential.helper store")
+if TOKEN:
+    # The username must be the account that owns a private fork: GitHub only
+    # accepts "oauth2" as the username for classic/OAuth tokens, and a
+    # fine-grained PAT presented that way is rejected with "Write access to
+    # repository not granted".
+    GITHUB_USER = REPO.split("/")[0]
+    with open("/root/.git-credentials", "w") as fh:
+        fh.write(f"https://{GITHUB_USER}:" + TOKEN + "@github.com\\n")
+    os.chmod("/root/.git-credentials", 0o600)
+    run("git config --global credential.helper store")
 
 cmd = f"git clone --depth 1 -b {BRANCH} https://github.com/{REPO}.git {WORK_DIR}"
 res = subprocess.run(cmd, shell=True, capture_output=True, text=True)
@@ -279,11 +283,11 @@ print(f"data     : {'present' if pathlib.Path(f'{WORK_DIR}/Data/Train.csv').exis
 '''
 
 CLONE_KAGGLE = '''# ------------------------------------------------------------------ repository
-# Kaggle: the repo is private, so it is cloned over HTTPS with a read-only,
-# repo-scoped token stored as a Kaggle secret named GH_TOKEN (Add-ons ->
-# Secrets).  If the clone is unavailable, fall back to the attached zindi-repo
-# dataset; if that is not mounted either, download it with the kaggle CLI that
-# ships authenticated in this image.
+# Kaggle: the repo is public and clones anonymously over HTTPS.  A GH_TOKEN
+# Kaggle secret (Add-ons -> Secrets) is optional: it only helps with private
+# forks or anonymous rate limits.  If the clone is unavailable, fall back to
+# the attached zindi-repo dataset; if that is not mounted either, download it
+# with the kaggle CLI that ships authenticated in this image.
 
 import os, pathlib, shutil, subprocess, sys, time, zipfile
 
@@ -308,8 +312,13 @@ if not TOKEN:
 # --- clone the repo -------------------------------------------------------
 WORK = pathlib.Path(WORK_DIR)
 if not TOKEN:
-    print("no GH_TOKEN available - skipping the clone, using the attached "
-          "zindi-repo dataset instead")
+    print("no GH_TOKEN - trying an anonymous clone of the public repository")
+    subprocess.run(["rm", "-rf", WORK_DIR], check=False)
+    res = subprocess.run(
+        ["git", "clone", "--depth", "1", "-b", BRANCH,
+         f"https://github.com/{REPO}.git", WORK_DIR],
+        capture_output=True, text=True)
+    print((res.stdout or res.stderr)[-1500:])
 else:
     subprocess.run(["rm", "-rf", WORK_DIR], check=False)
     # keep the token out of the clone URL where it would show in error messages.

@@ -694,6 +694,8 @@ Artifacts: `outputs/october_metric_constant.json`,
 `outputs/mdd_public_split.json`, `outputs/round13_recon_index.json`,
 `code/round13_evidence.py`, `code/round13_recon_evidence.py`,
 `code/test_round13_evidence.py`, `code/test_round13_recon_evidence.py`, and the
-ten newly pinned raw reports under
-`outputs/external_raw/izzytech254_a8c5a35/reports/` (the consolidated final
-report plus batches E, F, G, H, I, K, L, M, N and the already-pinned O report).
+SHA-256 pins of the ten reports (the consolidated final report plus batches E,
+F, G, H, I, K, L, M, N and the already-pinned O report) owned by
+`ROUND13_TRANSFER_REPORTS` in `code/external_candidate_evidence.py`. The reports
+come from the public `Izzytech254/Financial-Stress-Prediction@a8c5a35`
+repository; its verbatim files are not vendored here (see `ATTRIBUTION.md`).

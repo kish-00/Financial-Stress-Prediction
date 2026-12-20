@@ -22,7 +22,10 @@ Round 16 asks the two questions that decide the last two days:
 The realised-quality correction
 -------------------------------
 For every file whose public reading we know - our six plus the author's
-seventeen, hash-pinned in ``outputs/external_raw/izzytech254_a8c5a35/`` - the
+seventeen, hash-pinned in the canonical manifest
+``outputs/external_candidates_izzytech254_a8c5a35.json`` (source: the public
+``Izzytech254/Financial-Stress-Prediction@a8c5a35`` repository, not vendored
+here - see ``ATTRIBUTION.md``) - the
 offset ``r = reading - E[board | public split]`` can be computed.  Fitting
 ``reading = a + b * E[board]`` over all 23 files gives a slope of 1.09 (leave-one-
 out stable) and a residual SD of 1.2e-4.  Two results follow, and both are

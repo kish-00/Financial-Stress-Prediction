@@ -20,6 +20,18 @@ mobile-money transaction history. Output is a probability per `ID`.
 
 ---
 
+## License and attribution
+
+- **Code and docs:** MIT — see [`LICENSE`](LICENSE), © 2026 kish-00.
+- **Competition data and anything derived from it** (`Data/`, model artefacts,
+  submissions): **CC BY-SA 4.0**, credited to Zindi and the challenge
+  organisers — see [`ATTRIBUTION.md`](ATTRIBUTION.md). It is not MIT-licensed.
+- **Third-party reference:** the public `Izzytech254/Financial-Stress-Prediction`
+  work is credited but not vendored (upstream has no licence); only our own
+  hash-pinned derived numbers remain. Full details in `ATTRIBUTION.md`.
+
+---
+
 ## 2. Repository layout
 
 ```
@@ -937,11 +949,11 @@ The dev box has 4 cores / 7 GB, so a tuned CatBoost 10-fold run takes three hour
 **Your side: three clicks.** Set the runtime to GPU, press *Run all*, then
 download `MyDrive/zindi-financial-stress/out/` into the repo as `outputs_gpu/`.
 
-The repository is private, so the badge link below only opens if Colab is
-connected to your GitHub account; otherwise upload `colab/run_colab.ipynb`
-(**File → Open notebook → Upload**). The notebook needs a `GH_TOKEN` Colab
-secret scoped to **this** repository (`Contents: read`) — a token minted for
-another project cannot clone it. `colab/README.md` has the full runbook.
+The repository is public, so the badge link below opens without a GitHub
+account or token; alternatively upload `colab/run_colab.ipynb`
+(**File → Open notebook → Upload**). A `GH_TOKEN` Colab secret is optional —
+only for a private fork or to avoid anonymous clone rate limits. See
+`colab/README.md` for the full runbook.
 
 [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/kish-00/Financial-Stress-Prediction/blob/v3/colab/run_colab.ipynb)
 
