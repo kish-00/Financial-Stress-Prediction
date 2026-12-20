@@ -30,6 +30,11 @@ kaggle.json
 Kish-00-Beginner Track- Financial Stress Prediction Challenge (October Edition).png
 outputs/final_certificate_kish-00.png
 
+# verbatim third-party evidence cache (upstream has no licence): restored on
+# demand by code/fetch_external_cache.py; only our provenance note is tracked
+outputs/external_raw/izzytech254_a8c5a35/*
+!outputs/external_raw/izzytech254_a8c5a35/PROVENANCE.md
+
 # round-12 external-candidate runtime state: the shared repository lock, the
 # recoverable transaction journal, and the recoverable copy-backed staging
 # directories.  None of them carry evidence and none should be committed.

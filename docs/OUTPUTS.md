@@ -106,7 +106,10 @@ scripts named in their table rows.  The external chain is
 `structural_lgb.py` → `check_external_reproduction.py`. The round-17 slot-identity
 check is `python code/verify_slot_identity.py`. The final-board post-mortem is
 `python code/final_board_readings.py` (or `--check` to verify the committed
-artefact against its pinned payload digest); it needs no network access. The round-13 evidence
+artefact against its pinned payload digest); it needs no network access. The
+unlicensed third-party evidence cache is restored on demand by
+`python code/fetch_external_cache.py` (`--check` verifies it), and pytest does
+this automatically; its 19 files are git-ignored and never published. The round-13 evidence
 chain is `python code/round13_evidence.py` followed by
 `python code/round13_evidence.py --check` and
 `python code/test_round13_evidence.py`; it consumes only hash-pinned local

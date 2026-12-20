@@ -42,8 +42,11 @@ summarised in `outputs/transfer_table_external_a8c5a35.json`,
 
 That upstream repository carries **no explicit licence**, so its verbatim
 files are **not redistributed here**. Only our own derived measurements and
-SHA-256 pins remain; consult the upstream repository directly if you need the
-original vectors. Credit for that source belongs to its author.
+SHA-256 pins remain. For reproduction, `python code/fetch_external_cache.py`
+fetches the pinned files into a git-ignored local cache and verifies every
+digest; the test suite invokes it automatically. Consult the upstream
+repository directly if you need the original vectors. Credit for that source
+belongs to its author.
 
 ## 4. Names, badges and certificate
 
